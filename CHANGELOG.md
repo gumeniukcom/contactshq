@@ -21,6 +21,14 @@ changes may appear in a minor release.
   role to `user`, or deleting their account — from the admin screens or through
   `DELETE /api/v1/users/me` — is refused with `409` and nothing changes. It used to succeed.
 
+### Removed
+
+- **CORS middleware.** The server no longer sends `Access-Control-*` headers or answers preflight
+  requests. Nothing in the product needed them — the web interface is served from the same origin
+  as the API — but the framework's default was answering every `Origin`. If a page on another
+  site calls this API straight from the browser, that now stops: serve it from the same host, or
+  add the headers at your reverse proxy.
+
 ## [0.5.1] — 2026-12-06
 
 ### Changed

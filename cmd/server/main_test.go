@@ -3,7 +3,9 @@ package main
 import (
 	"errors"
 	"io"
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
@@ -74,4 +76,73 @@ func TestErrorHandler_UnroutedPathStays404(t *testing.T) {
 	defer func() { _ = resp.Body.Close() }()
 
 	require.Equal(t, fiber.StatusNotFound, resp.StatusCode)
+}
+
+// newMiddlewareApp is the global middleware stack over one route, so a test can see what runs
+// ahead of every route without booting the server.
+func newMiddlewareApp(t *testing.T, logs *zap.Logger) *fiber.App {
+	t.Helper()
+
+	app := fiber.New(fiber.Config{ErrorHandler: newErrorHandler(logs)})
+	registerMiddleware(app, logs)
+	app.Get("/boom", func(_ *fiber.Ctx) error {
+		panic("pq: password authentication failed for user \"contactshq\"")
+	})
+	return app
+}
+
+// A panic in a route must not take the process down, and the recovery must go through the
+// application's error handler: the panic text names internals and stays in the log.
+func TestRegisterMiddleware_RecoversAPanicWithoutDisclosingIt(t *testing.T) {
+	core, logs := observer.New(zap.ErrorLevel)
+	app := newMiddlewareApp(t, zap.New(core))
+
+	resp, err := app.Test(httptest.NewRequest("GET", "/boom", nil))
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+
+	require.Equal(t, fiber.StatusInternalServerError, resp.StatusCode)
+	require.JSONEq(t, `{"error":"internal server error"}`, string(body))
+
+	// The request logger runs ahead of the route: it assigned this request an id and echoed it.
+	require.NotEmpty(t, resp.Header.Get("X-Request-Id"))
+
+	// The panic was recorded, with the id an operator can search for.
+	require.Len(t, logs.FilterMessage("unhandled request error").All(), 1)
+	require.Contains(t, logs.All()[0].Message+" "+logs.All()[0].ContextMap()["error"].(string), "password authentication failed")
+}
+
+// Nothing in the product is served from another origin, so the server sends no CORS headers —
+// not on a simple request, and not on a preflight. It used to install the framework's default,
+// which answers every Origin.
+func TestRegisterMiddleware_SendsNoCORSHeaders(t *testing.T) {
+	app := newMiddlewareApp(t, zap.NewNop())
+
+	simple := httptest.NewRequest("GET", "/boom", nil)
+	simple.Header.Set("Origin", "https://somewhere-else.example")
+	resp, err := app.Test(simple)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+
+	for name, values := range resp.Header {
+		if strings.HasPrefix(name, "Access-Control-") {
+			t.Fatalf("simple request: unexpected CORS header %s: %v", name, values)
+		}
+	}
+
+	preflight := httptest.NewRequest(http.MethodOptions, "/boom", nil)
+	preflight.Header.Set("Origin", "https://somewhere-else.example")
+	preflight.Header.Set("Access-Control-Request-Method", "POST")
+	resp, err = app.Test(preflight)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+
+	for name, values := range resp.Header {
+		if strings.HasPrefix(name, "Access-Control-") {
+			t.Fatalf("preflight: unexpected CORS header %s: %v", name, values)
+		}
+	}
 }

@@ -210,7 +210,7 @@ without a restart, then remove it.
 3. **Given** detection is switched off, **When** the setting is saved, **Then** the scheduled job
    is removed (`internal/handler/duplicate_handler.go:267-269`).
 4. **Given** the server restarts, **When** it boots, **Then** every enabled schedule is
-   re-registered from the database (`cmd/server/main.go:177-186`).
+   re-registered from the database (`cmd/server/main.go:176-185`).
 5. **Given** pending pairs exist, **When** any page loads, **Then** the sidebar shows the count
    (`internal/handler/duplicate_handler.go:143-150`,
    `web/src/components/layout/Sidebar.vue:88-97`).
@@ -403,7 +403,7 @@ reader would expect, the entry says so and **Known Divergences** carries the adm
   or re-register when enabled, remove when disabled — with no restart.
   (`internal/handler/duplicate_handler.go:264-270`, `internal/worker/scheduler.go:161-202`)
 - **FR-028**: Enabled schedules MUST be re-registered from the database at startup.
-  (`cmd/server/main.go:177-186`)
+  (`cmd/server/main.go:176-185`)
 - **FR-029**: A scheduled firing MUST enqueue a job rather than run detection on the scheduler's
   goroutine. (`internal/worker/scheduler.go:169-176`,
   `internal/worker/jobs/dedup_job.go:61-82`)
@@ -481,7 +481,7 @@ reader would expect, the entry says so and **Known Divergences** carries the adm
   `configs/config.example.yaml:66-70`)
 - **FR-049**: Pruning MUST run on the detection job **and** once at startup, so an instance with
   no detection schedule still prunes. (`internal/worker/jobs/dedup_job.go:80`,
-  `cmd/server/main.go:142-144`)
+  `cmd/server/main.go:141-143`)
 
 **The screens**
 
@@ -1013,7 +1013,7 @@ their own history longer.
 **FR-049 has no enforcer.** `TestMergeLog_DeleteOlderThanPrunesOnlyPastTheCutoff` proves the
 repository query; nothing asserts that `PruneMergeLog` is actually invoked from the dedup job
 handler (`internal/worker/jobs/dedup_job.go:80`) or once at startup
-(`cmd/server/main.go:142-144`). `internal/worker/jobs/dedup_job_test.go` stubs the scanner only
+(`cmd/server/main.go:141-143`). `internal/worker/jobs/dedup_job_test.go` stubs the scanner only
 and never constructs the handler with a merge-log repository. Deleting either call site would
 turn no test red.
 
@@ -1025,7 +1025,7 @@ user's pair (FR-023), the count endpoint (FR-024), cron validation (FR-026), and
 re-registration on save (FR-027 — the scheduler helpers are tested, the handler's call into them
 is not). FR-016 in particular is a regression fix with no regression test.
 
-**FR-028 is unenforced.** The startup loop in `cmd/server/main.go:177-186` has no test; only the
+**FR-028 is unenforced.** The startup loop in `cmd/server/main.go:176-185` has no test; only the
 repository read it depends on (`TestDedupSettings_ListAllReturnsAll`) does.
 
 **SC-001 and SC-002 are a benchmark, not a gate.** Neither `BenchmarkDetect` nor

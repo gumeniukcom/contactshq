@@ -416,7 +416,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 - **FR-005**: A list-valued setting MUST accept both a YAML list and a single comma-separated
   string, with blanks dropped (`internal/config/config.go:265-284`).
 - **FR-006**: `Load` MUST apply validation and the server MUST refuse to start when it fails,
-  reporting the reason (`internal/config/config.go:200-211`, `cmd/server/main.go:60-63`).
+  reporting the reason (`internal/config/config.go:200-211`, `cmd/server/main.go:59-62`).
 
 **Fail-closed validation**
 
@@ -457,7 +457,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   directory carries its own schema (`migrations/embed.go`,
   `internal/repository/migrate_runner_test.go:19-36`).
 - **FR-018**: Migrations MUST be applied at startup before anything else touches the schema, and a
-  failure MUST stop the process (`cmd/server/main.go:79-82`).
+  failure MUST stop the process (`cmd/server/main.go:78-81`).
 - **FR-019**: Each migration file MUST run inside its own transaction together with the row that
   records it, so a failure part-way through leaves nothing behind
   (`internal/repository/db.go:109-119`, `internal/repository/migrate_runner_test.go:49-81`).
@@ -487,24 +487,24 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 
 - **FR-026**: Every error response MUST have the body shape `{"error": "..."}`. An error this
   application chose MUST keep its status and message; any other error MUST be logged with its cause
-  and answered with a fixed `"internal server error"` (`cmd/server/main.go:362-395`,
-  `cmd/server/main_test.go:17-80`).
+  and answered with a fixed `"internal server error"` (`cmd/server/main.go:370-403`,
+  `cmd/server/main_test.go:19-79`).
 - **FR-027**: Every request MUST carry an id — reused from `X-Request-Id` when a proxy supplied one,
   minted otherwise — echoed in the response header, available to handlers, and present in both the
   access log line and any error log line for that request
-  (`internal/handler/middleware/logger.go:30-66`, `cmd/server/main.go:380-389`).
+  (`internal/handler/middleware/logger.go:30-66`, `cmd/server/main.go:388-397`).
 - **FR-028**: A successful health check MUST NOT be logged; a failing one MUST be
   (`internal/handler/middleware/logger.go:44-46`,
   `internal/handler/middleware/logger_test.go:84-107`).
 - **FR-029**: The global request body ceiling MUST come from `server.max_body_bytes` and MUST be
-  understood as the only real memory bound (`cmd/server/main.go:205-211`).
+  understood as the only real memory bound (`cmd/server/main.go:204-210`).
 - **FR-030**: Per-route body limits MUST be resolved by a single middleware from the request path,
   never by nesting one limit inside another, and an oversized body MUST be answered `413` with a
   message naming the limit (`internal/handler/middleware/bodylimit.go:43-81`,
   `internal/handler/handler.go:75-80`, `internal/handler/middleware/bodylimit_test.go`).
 - **FR-031**: Ordinary API routes MUST be capped well below the global ceiling (2 MiB, or the
   global ceiling when that is smaller), and the import routes MUST receive
-  `server.max_import_bytes` (`cmd/server/main.go:272-275`, `:397-407`).
+  `server.max_import_bytes` (`cmd/server/main.go:269-272`, `:405-415`).
 - **FR-032**: Authentication and expensive operations MUST be rate limited per client address over
   a one-minute window, answering `429` with `{"error":"too many attempts, try again later"}`
   (`internal/handler/middleware/ratelimit.go:29-50`).
@@ -530,29 +530,31 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   hands the same list to the CardDAV adapter (FR-036).
 - **FR-036**: The same trusted-proxy list MUST be passed to the CardDAV server, which is mounted
   through an adapter and sees a `net/http` request that the framework's own proxy handling never
-  reaches (`cmd/server/main.go:286-291`).
+  reaches (`cmd/server/main.go:283-288`).
 - **FR-037**: A read timeout and an idle timeout MUST be applied so a slow or idle connection cannot
   hold a worker indefinitely, and no write timeout MUST be applied
-  (`cmd/server/main.go:212-221`).
+  (`cmd/server/main.go:211-220`).
 - **FR-038**: The WebDAV verbs (`PROPFIND`, `PROPPATCH`, `REPORT`, `MKCOL`, `COPY`, `MOVE`) MUST be
   added to the framework's routable method set, or the `/dav` mount is unreachable to every client
-  (`cmd/server/main.go:41-50`, `:223`).
-- **FR-039**: Panic recovery, CORS and the request logger MUST run ahead of every route
-  (`cmd/server/main.go:238-240`).
+  (`cmd/server/main.go:40-49`, `:222`).
+- **FR-039**: Panic recovery and the request logger MUST run ahead of every route, and the server
+  MUST NOT send CORS headers. The SPA is served from the same origin as the API, and no other
+  client — CardDAV apps, sync providers, the CLI — is a browser, so nothing in the product needs
+  cross-origin access (`cmd/server/main.go:237`, `:359-368`, `registerMiddleware`).
 - **FR-040**: Shutdown on `SIGINT`/`SIGTERM` MUST drain HTTP, stop the scheduler and stop the
-  worker, all bounded by one 30-second deadline (`cmd/server/main.go:303-339`, `:38-39`).
+  worker, all bounded by one 30-second deadline (`cmd/server/main.go:300-336`, `:37-38`).
 - **FR-041**: At boot the system MUST close backup and sync history rows left `running` by a dead
   process, **and MUST close only those that began before this process started**, so a second
-  instance's live runs are never marked interrupted (`cmd/server/main.go:84-86`, `:191-192`,
+  instance's live runs are never marked interrupted (`cmd/server/main.go:83-85`, `:190-191`,
   `cmd/server/startup.go:16-49`, `cmd/server/startup_test.go:88-136`).
 - **FR-042**: At boot the system MUST prune pipeline-run history past its retention, because that
   table gains a row per execution rather than roughly one a day
-  (`cmd/server/startup.go:51-66`, `cmd/server/main.go:193`).
+  (`cmd/server/startup.go:51-66`, `cmd/server/main.go:192`).
 
 **Background execution**
 
 - **FR-043**: Background work MUST run on an in-process pool of goroutines fed by a bounded queue
-  (4 workers, 100 slots) (`internal/worker/goroutine_worker.go:39-50`, `cmd/server/main.go:136`).
+  (4 workers, 100 slots) (`internal/worker/goroutine_worker.go:39-50`, `cmd/server/main.go:135`).
 - **FR-044**: Enqueueing MUST never block: a full queue MUST return an error immediately, and an
   enqueue after shutdown began MUST be refused rather than accepted and dropped
   (`internal/worker/goroutine_worker.go:70-97`, `internal/worker/worker.go:8-17`,
@@ -566,13 +568,13 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   (`internal/worker/goroutine_worker.go:157-203`,
   `internal/worker/goroutine_worker_semantics_test.go:19-79`, `:165-195`).
 - **FR-047**: The queue MUST carry the four job types the product schedules — pipeline, backup,
-  sync and dedup — registered at composition (`cmd/server/main.go:136-141`). The job handlers MUST
+  sync and dedup — registered at composition (`cmd/server/main.go:135-140`). The job handlers MUST
   depend on interfaces declared in the consuming package rather than on concrete services, so a
   handler's failure paths are testable without a database or a filesystem
   (`internal/worker/jobs/deps.go`).
 - **FR-048**: At startup the system MUST register a scheduled job for every enabled pipeline, every
   user with a backup schedule and every user with an enabled dedup schedule, and MUST survive any
-  of those lookups failing (`cmd/server/main.go:149-189`).
+  of those lookups failing (`cmd/server/main.go:148-188`).
 - **FR-049**: Creating, updating or deleting a schedule MUST take effect in the running scheduler
   immediately; jobs MUST be addressable by tag so they can be replaced or removed without a restart
   (`internal/worker/scheduler.go:100-106`, `:135-159`, `:188-203`).
@@ -594,13 +596,13 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   fall back to `info` rather than failing on an unparsable level (`internal/logger/logger.go`).
 - **FR-055**: On SQLite the resolved absolute database path MUST be logged at startup, with a note
   when the configured path was relative, so an operator can see which file is actually in use
-  (`cmd/server/main.go:342-360`).
+  (`cmd/server/main.go:339-357`).
 
 **CLI dispatch contract**
 
 - **FR-056**: Subcommands MUST be dispatched before the server's configuration is read, so a
   recovery command works on a deployment whose signing secret the operator does not have
-  (`cmd/server/main.go:52-58`).
+  (`cmd/server/main.go:51-57`).
 - **FR-057**: The first argument MUST be matched against a whitelist; an unrecognised one MUST print
   usage and exit `2` and MUST NEVER fall through to starting the server
   (`cmd/server/cli.go:32-63`, `cmd/server/cli_test.go:32-39`).
@@ -633,7 +635,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   the frontend is built first, then the Go binary with cgo disabled
   (`Makefile:8-15`, `Dockerfile:1-24`).
 - **FR-065**: Version and build time MUST be injected at link time and surfaced by both `/health`
-  and the `version` subcommand (`Makefile:4-6`, `cmd/server/main.go:32-36`,
+  and the `version` subcommand (`Makefile:4-6`, `cmd/server/main.go:31-35`,
   `.goreleaser.yaml:23-24`).
 - **FR-066**: SQLite MUST work without cgo, through a pure-Go driver, so one static binary runs on
   a minimal base image (`go.mod` → `modernc.org/sqlite`, `internal/repository/db.go:19`,
@@ -650,7 +652,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   owns `internal/web/templates/setup-guide.html` and the guide's content, and lists
   `internal/web/handler.go` under its References for the route registration.
 - **FR-069**: Web routes MUST be registered after the API and the CardDAV mount, so a catch-all
-  never shadows them (`cmd/server/main.go:242-301`).
+  never shadows them (`cmd/server/main.go:239-298`).
 - **FR-070**: The container image MUST run as an unprivileged user, MUST contain only the
   configuration *template* and never a real config file, MUST need no database client libraries,
   and MUST declare a health check that exercises the application's own health endpoint
@@ -740,7 +742,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   and carried into every log line for that request. The only thing tying a user's report to a log
   entry (`internal/handler/middleware/logger.go:11-39`).
 - **Error envelope** — `{"error": "..."}`. The single response shape for every failure, produced by
-  the framework error handler and consumed by the SPA (`cmd/server/main.go:362-395`,
+  the framework error handler and consumed by the SPA (`cmd/server/main.go:370-403`,
   `web/src/api/client.ts:84-93`).
 - **Body-limit policy** — a default plus path-prefix overrides, resolved per request. Policy, not a
   memory bound (`internal/handler/middleware/bodylimit.go:10-17`).
@@ -1032,7 +1034,11 @@ Cross-domain couplings:
 
 - `TestErrorHandler_InternalErrorIsNotDisclosed`,
   `TestErrorHandler_FiberErrorKeepsItsMessageAndStatus`, `TestErrorHandler_UnroutedPathStays404`
-  (`cmd/server/main_test.go:17`, `:48`, `:69`) — FR-026, SC-006.
+  (`cmd/server/main_test.go:19`, `:50`, `:71`) — FR-026, SC-006.
+- `TestRegisterMiddleware_RecoversAPanicWithoutDisclosingIt`, `TestRegisterMiddleware_SendsNoCORSHeaders`
+  (`cmd/server/main_test.go`) — FR-039. They run the stack `registerMiddleware` installs over a
+  real route. What they cannot show is the one line in `main` that calls it; that stays review-only.
+  The second test fails if the framework's CORS middleware is put back: it answers every `Origin`.
 - `TestRequestLogger_EchoesASuppliedRequestID`, `TestRequestLogger_MintsAnIDWhenNoneWasSupplied`,
   `TestRequestLogger_MakesTheIDAvailableToHandlers`, `TestRequestLogger_LogsOrdinaryRequests`
   (`internal/handler/middleware/logger_test.go:47`, `:60`, `:72`, `:108`) — FR-027, SC-007.
@@ -1205,11 +1211,6 @@ tests that do not exist.
   the mechanism, not a durability guarantee, and none is offered. The `jobs` table was dropped in
   migration 020 precisely so the schema stops implying otherwise. Only backups have a compensating
   boot-time catch-up (owned by 005).
-- **CORS is enabled with the default configuration** (`cmd/server/main.go:239`), i.e. any origin.
-  The API is bearer-token authenticated rather than cookie authenticated, so this is not the same
-  exposure it would otherwise be, but it is a framework default rather than a decision recorded in
-  code — and FR-039 currently launders it into a requirement by naming CORS among the middleware
-  that "MUST run ahead of every route".
 - **`Makefile clean` deletes `contactshq.db`** (`Makefile:29`) — convenient in development, and
   destructive if the default SQLite DSN is ever a real deployment's database.
 - **`formatDate` renders in the browser's local timezone with no timezone shown**
@@ -1221,10 +1222,10 @@ tests that do not exist.
 - **FR-001, FR-006, FR-009** have no direct test. Nothing asserts that a missing config file is
   normal, that `Load` refuses on a validation failure, or that a bad `database.driver` is rejected;
   `internal/config/config_test.go` contains no case for the driver or the DSN.
-- **FR-016, FR-018, FR-029, FR-037, FR-038, FR-039, FR-040, FR-055, FR-065, FR-066, FR-069** are
+- **FR-016, FR-018, FR-029, FR-037, FR-038, FR-040, FR-055, FR-065, FR-066, FR-069** are
   review-only. They are composition-root wiring in `cmd/server/main.go` with no test harness: the
   SQLite pragmas and single connection, migrate-before-anything-else, the global body ceiling, the
-  read/idle timeouts, the WebDAV verb registration, middleware order, the bounded shutdown, the
+  read/idle timeouts, the WebDAV verb registration, the bounded shutdown, the
   database-path log line, ldflags injection, the cgo-free driver and web-route ordering. The
   container exercise in CI covers some of them indirectly (a healthy container proves migrations
   ran and the binary is static) but asserts none of them by name.
@@ -1249,7 +1250,7 @@ tests that do not exist.
   `format.ts` half of FR-085 are covered.
 - **Trusted-proxy handling has to be applied twice and nothing enforces that the two stay in step.**
   Fiber's configuration does not reach the `/dav` mount, which is adapted from a `net/http` handler
-  and does its own client attribution (`cmd/server/main.go:288-291`,
+  and does its own client attribution (`cmd/server/main.go:285-288`,
   `internal/carddav/throttle.go:166-190`). FR-036 states the wiring; no test compares the two call
   sites.
 
@@ -1295,3 +1296,4 @@ tests that do not exist.
 | 2026-08-07 | unreleased | FR-062 extended: `openCLIDatabase` now returns the loaded `*config.Config` alongside the connection, and the unmigrated-schema refusal is required to happen before any password prompt (`set-password` opens the database first). Enforcer citations for `cmd/server/cli_test.go` re-anchored after the file grew a database fixture. | D3 |
 | 2026-12-06 | unreleased | Closed the divergence "CI still creates the SPA stub directory by hand" by deleting both `Create SPA stub` steps. The placeholder they recreated was deleted a second time in `c5172ac`, and the steps hid it from CI exactly as the divergence warned. The file is tracked again, and spec 008's claim to it is now held by the ownership check (spec 000, FR-026). Line citations into `.github/workflows/ci.yml` were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | FR-073 extended: CI runs `govulncheck` under the Go version `go.mod` pins, in a job that `build` waits on. `go.mod` moved from Go 1.25.0 to 1.27.4, because a scan under 1.25.0 reported 51 known vulnerabilities reachable from this code, 37 of them in the standard library. The `golangci-lint` pin moved to v2.14.0: v2.12.2 is built with Go 1.26 and refuses to load the config against a module that requires 1.27. | — |
+| 2026-12-06 | unreleased | CORS middleware removed, per the maintainer's decision of 2026-08-11: nothing in the product is served from another origin, and the framework's default answered every `Origin`. FR-039 now states the opposite of what it used to assume — no CORS headers are sent — and is enforced by two new tests over `registerMiddleware`, which `main` now calls instead of installing the middleware inline. Closed the divergence "CORS is enabled with the default configuration". | — |

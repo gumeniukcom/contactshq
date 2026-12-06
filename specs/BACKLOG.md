@@ -62,7 +62,6 @@ future reader needs the choice and its reason, not just the ticket.
 | Restore that failed to reconcile | **Success with a loud warning**, not 500 | `RestoreResult.warning`, surfaced prominently by the SPA |
 | Wholesale vCard on ingest | **Store verbatim.** A hub accepts; it does not nitpick | `reencode-vcards` is permanent — say so in its help and in spec 003 |
 | Unknown JSON keys | **Reject with 400.** A failure shaped like success is the worst kind | `DisallowUnknownFields` on the contact create/update path |
-| CORS | **Drop `cors.New()`** — nothing in the product needs it | Delete the middleware, reword FR-039 |
 | Changing an email | **Require the current password** — the only check that also catches a valid-but-wrong address | Add the confirmation to `PUT /users/me` |
 | Merge history | **Operator tool.** Reword Story 4 rather than build a screen for a rare recovery | Spec 007 text only |
 | `carddav.path_prefix` | **Freeze at `/dav`, delete the key** — a knob that today only breaks onboarding | Remove the config key and its uses |

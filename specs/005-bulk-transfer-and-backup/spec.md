@@ -275,7 +275,7 @@ they are in **Known Divergences**.
   fatal to the import (`internal/service/importer.go:139-142`).
 - **FR-009**: The import routes MUST be allowed a larger request body than the rest of the API,
   resolved by the single per-path body-limit middleware rather than by nesting limits
-  (`cmd/server/main.go:272-275`, `internal/handler/handler.go:75-80`,
+  (`cmd/server/main.go:269-272`, `internal/handler/handler.go:75-80`,
   `internal/handler/handler.go:148-152`).
 
 **Export**
@@ -331,7 +331,7 @@ they are in **Known Divergences**.
   `internal/worker/scheduler.go:143-158`).
 - **FR-025**: At startup the server MUST register a scheduled backup job for every user whose
   settings have backups enabled with a non-empty schedule
-  (`cmd/server/main.go:162-176`, `internal/service/backup.go:621-630`).
+  (`cmd/server/main.go:161-175`, `internal/service/backup.go:621-630`).
 
 **Backup history**
 
@@ -417,7 +417,7 @@ they are in **Known Divergences**.
   (default 128 MiB) and MUST detect the overrun by reading one byte past the limit, so an
   oversized backup is an error rather than a silent truncation
   (`internal/service/backup.go:23-28`, `:538-572`, `internal/config/config.go:137-144`,
-  `internal/config/config.go:192`, `cmd/server/main.go:115`).
+  `internal/config/config.go:192`, `cmd/server/main.go:114`).
 - **FR-048**: An oversized backup MUST be rejected before any deletion, leaving existing contacts
   intact (`internal/service/backup_integrity_test.go:83-113`).
 - **FR-049**: Restore MUST honour cancellation during parsing only. There MUST be no `ctx.Err()`
@@ -826,7 +826,7 @@ behind it. Nothing here is presented as a requirement that is met.
 - **Catch-up covers backups and nothing else.** The job queue is a buffered channel of 100 in one
   process; anything queued and not yet run is lost on restart. Catch-up is described in the code
   as "the cheap half of a durable queue" — the one job whose loss actually costs something
-  (`internal/worker/goroutine_worker.go:45`, `cmd/server/main.go:195`).
+  (`internal/worker/goroutine_worker.go:45`, `cmd/server/main.go:194`).
 
 **Requirements with no enforcer**
 

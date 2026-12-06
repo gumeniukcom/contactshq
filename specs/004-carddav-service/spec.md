@@ -189,7 +189,7 @@ failure mode.
 
 1. **Given** any client, **When** it requests `/.well-known/carddav`, **Then** the server
    answers **301** to the configured DAV prefix with a trailing slash, cacheable for a day
-   (`cmd/server/main.go:278-283`).
+   (`cmd/server/main.go:275-280`).
 2. **Given** an anonymous visitor, **When** they open `/setup`, **Then** a public guide
    covering prerequisites (HTTPS), iPhone/iPad, macOS, Thunderbird and troubleshooting is
    served without login (`internal/web/handler.go:24-33`,
@@ -267,7 +267,7 @@ or unenforced is recorded under Known Divergences instead, not here.
   the path within the authenticated user's address book. (`backend.go:371-399`)
 - **FR-011**: The address book MUST advertise `CARDDAV:max-resource-size` when a limit is
   configured, so a client learns the limit before uploading; zero omits the property.
-  (`backend.go:86-105`, `143-147`; wired at `cmd/server/main.go:286-287`; config validated
+  (`backend.go:86-105`, `143-147`; wired at `cmd/server/main.go:283-284`; config validated
   positive at `internal/config/config.go:355-360`)
 - **FR-036**: A `PUT` through `/dav` whose **stored** card exceeds
   `carddav.max_resource_bytes` MUST be refused with **413 Request Entity Too Large**, naming
@@ -277,13 +277,13 @@ or unenforced is recorded under Known Divergences instead, not here.
   `Content-Length`. A `GET` is not bounded: a resource larger than the advertised maximum may
   still be read. Three consequences the code makes true and this spec will not overstate:
   - The limit binds the `/dav` write path **only**. `POST /api/v1/contacts` (2 MiB via
-    `apiBodyLimit`, `cmd/server/main.go:397-407`, `:273`), `POST /import/*`
+    `apiBodyLimit`, `cmd/server/main.go:405-415`, `:270`), `POST /import/*`
     (`server.max_import_bytes`) and inbound sync all store cards without consulting it. The
     advertised value is therefore honest about what a *device* may upload, and says nothing
     about what the database may hold.
   - It is **policy, not protection** (constitution Principle IV). `/dav` is mounted through
-    `adaptor.HTTPHandler` under the global 32 MiB `BodyLimit` (`cmd/server/main.go:211`,
-    `:299`), and go-webdav decodes the whole body into a `vcard.Card` before the backend runs
+    `adaptor.HTTPHandler` under the global 32 MiB `BodyLimit` (`cmd/server/main.go:210`,
+    `:296`), and go-webdav decodes the whole body into a `vcard.Card` before the backend runs
     (`go-webdav@v0.7.0/carddav/server.go:671-676`, where its own max-resource-size check is
     still a `TODO`). The allocation is already spent when the check fires. What the check buys
     is that the card does not reach the database and the client is told why.
@@ -359,7 +359,7 @@ spec reads)*
 **Discovery and onboarding**
 
 - **FR-029**: `GET /.well-known/carddav` MUST answer 301 to the configured DAV prefix with a
-  trailing slash and a one-day `Cache-Control`. (`cmd/server/main.go:278-283`)
+  trailing slash and a one-day `Cache-Control`. (`cmd/server/main.go:275-280`)
 - **FR-030**: `GET /api/v1/setup/ios-profile` MUST require authentication and return a
   complete `com.apple.carddav.account` payload — host, port, TLS flag, principal URL,
   username — with stable payload identifiers per account and fresh UUIDs per download.
@@ -382,7 +382,7 @@ spec reads)*
 
 *Not a requirement of this spec, but the mount cannot work without it:* Fiber only routes
 methods listed in `RequestMethods`, so the WebDAV verbs are registered at the composition root
-(`cmd/server/main.go:41-49`, `223`). That wiring belongs to spec 008.
+(`cmd/server/main.go:40-48`, `223`). That wiring belongs to spec 008.
 
 ### Key Entities
 
@@ -629,7 +629,7 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 
 - **The iOS profile and the Settings page hard-code `/dav`.** `carddav.path_prefix` is
   configurable (`internal/config/config.go:129-130`, default `/dav` at `:188`) and the
-  `.well-known` redirect honours it (`cmd/server/main.go:279-282`), but the profile writes
+  `.well-known` redirect honours it (`cmd/server/main.go:276-279`), but the profile writes
   `/dav/{email}/` literally (`internal/handler/profile_handler.go:62`) and the Vue view builds
   `/dav/{email}/addressbooks/contacts/` literally
   (`web/src/views/settings/SetupView.vue:137-140`). Changing the prefix breaks both onboarding

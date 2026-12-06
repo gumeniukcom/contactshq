@@ -152,7 +152,7 @@ CardDAV request with the old password in the same second and confirm `401`.
    the response is `400` (`internal/handler/user_handler.go:73-75`).
 5. **Given** a successful password change, **When** a CardDAV client retries with the old password,
    **Then** it is rejected immediately because the cached verdicts for that account were dropped
-   (`internal/service/user.go:130`, `cmd/server/main.go:296`,
+   (`internal/service/user.go:130`, `cmd/server/main.go:293`,
    `internal/service/user_set_password_test.go:99`).
 6. **Given** a valid token, **When** `DELETE /api/v1/users/me` is called, **Then** the account is
    deleted (`internal/handler/user_handler.go:88-99`). No SPA screen calls this route —
@@ -417,7 +417,7 @@ the other down, and confirm from the stored rows that a second demotion is refus
   8-character minimum, and MUST answer `401` when the current password is wrong.
   (`internal/handler/user_handler.go:61-86`, `internal/service/user.go:106-117`)
 - **FR-024**: A successful password change MUST invalidate that account's cached CardDAV
-  authentication verdicts immediately. (`internal/service/user.go:130`, `cmd/server/main.go:296`)
+  authentication verdicts immediately. (`internal/service/user.go:130`, `cmd/server/main.go:293`)
 - **FR-025**: `DELETE /api/v1/users/me` MUST delete the caller's account, and the database MUST
   cascade every dependent row. (`internal/handler/user_handler.go:88-99`,
   `internal/repository/bun_user.go:48-51`, `ON DELETE CASCADE` across `migrations/`)
@@ -460,13 +460,13 @@ the other down, and confirm from the stored rows that a second demotion is refus
   (`internal/carddav/throttle.go:27`, `internal/carddav/server.go:193-198`)
 - **FR-038**: The CardDAV failure counter MUST be keyed on the client address as resolved by the
   trusted-proxy rule of FR-044, so behind a configured proxy each forwarded client gets its own
-  bucket. (`internal/carddav/throttle.go:166-196`, `cmd/server/main.go:288-291`)
+  bucket. (`internal/carddav/throttle.go:166-196`, `cmd/server/main.go:285-288`)
 - **FR-039**: There MUST NOT be a failure counter keyed on the account, because the CardDAV login is
   public and such a counter would be a denial-of-service against the owner.
   (`internal/carddav/throttle.go:21-25`)
 - **FR-040**: The credential invalidation callbacks MUST be wired from the user service and the
   app-password service to the CardDAV verdict cache in the composition root.
-  (`cmd/server/main.go:293-297`, `internal/service/user.go:30-55`)
+  (`cmd/server/main.go:290-294`, `internal/service/user.go:30-55`)
 
 **Credential-cost rate limiting**
 
@@ -482,7 +482,7 @@ the other down, and confirm from the stored rows that a second demotion is refus
 - **FR-044**: `X-Forwarded-For` MUST be believed only when the request arrived through a peer
   matching `server.trusted_proxies`; otherwise the direct peer's address is the key. This is the
   single trust rule for both per-client buckets in this domain — the credential-cost rate limiter
-  and the CardDAV failure throttle of FR-038. (`cmd/server/main.go:225-235`,
+  and the CardDAV failure throttle of FR-038. (`cmd/server/main.go:224-234`,
   `internal/handler/middleware/ratelimit.go:41`,
   `internal/handler/middleware/ratelimit_test.go:91,123`)
 

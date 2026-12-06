@@ -364,7 +364,7 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   authenticated user's address book (`internal/handler/handler.go:100`, plus FR-016).
 - **FR-043**: Ordinary JSON endpoints, including contact writes, MUST be capped at 2 MiB per
   request body — generous for a contact with an embedded photo, far below the import allowance
-  (`cmd/server/main.go:397-407`; `internal/handler/handler.go:79`).
+  (`cmd/server/main.go:405-415`; `internal/handler/handler.go:79`).
 
 #### Web UI
 

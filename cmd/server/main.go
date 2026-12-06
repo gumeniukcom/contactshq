@@ -13,7 +13,6 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
-	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	chqcarddav "github.com/gumeniukcom/contactshq/internal/carddav"
 	"github.com/gumeniukcom/contactshq/internal/config"
@@ -235,9 +234,7 @@ func main() {
 	}
 	app := fiber.New(fiberCfg)
 
-	app.Use(recover.New())
-	app.Use(cors.New())
-	app.Use(middleware.RequestLogger(logger))
+	registerMiddleware(app, logger)
 
 	handler.Register(app, handler.Services{
 		Version:           Version,
@@ -357,6 +354,17 @@ func logDatabaseLocation(logger *zap.Logger, cfg config.DatabaseConfig) {
 		fields = append(fields, zap.String("note", "relative path — resolved against the working directory"))
 	}
 	logger.Info("database", fields...)
+}
+
+// registerMiddleware installs everything that runs ahead of every route.
+//
+// CORS is deliberately not among them. The SPA is served from the same origin as the API, and
+// every other client — CardDAV apps, sync providers, the CLI — is not a browser, so nothing in
+// the product needs cross-origin access. The framework's default, which this used to install
+// without a decision, answers every Origin.
+func registerMiddleware(app *fiber.App, logger *zap.Logger) {
+	app.Use(recover.New())
+	app.Use(middleware.RequestLogger(logger))
 }
 
 // newErrorHandler renders an error to the client without disclosing what it was.
