@@ -104,7 +104,7 @@ migrations — and needs to know where it goes, without duplicating it in four p
 then drift.
 
 **Why this priority**: The repository already carries six documentation surfaces
-(`CLAUDE.md`, `README.md`, `CHANGELOG.md`, `docs/sync.md`, `docs/reverse-proxy.md`, and now
+(`AGENTS.md`, `README.md`, `CHANGELOG.md`, `docs/sync.md`, `docs/reverse-proxy.md`, and now
 `specs/`). Adding a seventh without an ownership rule makes the drift worse, not better.
 
 **Independent Test**: Take three recent facts from `CHANGELOG.md` v0.4.0 and place each
@@ -126,7 +126,7 @@ Two branches each add a spec. Neither silently reuses the other's number.
 **Why this priority**: Low frequency, cheap to fix at rebase time, but the failure mode
 (two different `009-` directories merged into one tree) is confusing enough to be worth a
 written rule. The project has been bitten by exactly this shape of problem before, with
-migration numbers (`CLAUDE.md`, "Numbers are assigned at merge time, not planning time").
+migration numbers (`AGENTS.md`, "Numbers are assigned at merge time, not planning time").
 
 **Independent Test**: Create a spec on a branch, create another on a second branch, rebase
 the second, confirm the rule produces distinct numbers.
@@ -216,7 +216,7 @@ resolver prefers it over the upstream copy.
   | `README.md` | How an operator installs, configures and runs the system | exists; `## Getting started`, `## Configuration`, `## Development`, `## Testing` |
   | `docs/*.md` | Deep operational explanation of one subsystem | exists; `docs/sync.md`, `docs/reverse-proxy.md` |
   | `CHANGELOG.md` | What changed in each release, and what breaks | exists; `[0.4.0]`, `[0.3.0]`, `[0.2.0]`, `[0.1.0]` |
-  | `CLAUDE.md` | Conventions and gotchas an agent must know before editing | exists; "Conventions & gotchas" |
+  | `AGENTS.md` | Conventions and gotchas an agent must know before editing | exists; "Conventions & gotchas" |
 
 - **FR-003**: Where the same fact appears in two documents, the table MUST name which copy is
   authoritative. Satisfied in the constitution ("When these conflict, the code wins, and
@@ -231,7 +231,7 @@ resolver prefers it over the upstream copy.
   (`specs/README.md`)
 - **FR-006**: When two branches claim the same number, the branch being rebased MUST be
   renumbered. This mirrors the migration-numbering rule already enforced by convention
-  (`CLAUDE.md`, "Numbers are assigned at merge time, not planning time"; 25 migration pairs
+  (`AGENTS.md`, "Numbers are assigned at merge time, not planning time"; 25 migration pairs
   verified in `migrations/`, and the same rule restated as constitution Principle I).
   (`specs/README.md`)
 
@@ -329,10 +329,10 @@ resolver prefers it over the upstream copy.
   Satisfied: `.dockerignore:16-18` excludes both under the comment
   "Spec-driven development artefacts: documentation, never inputs to the build", beside the
   existing `.git`, `.github`, `.gitignore`, `.claude`, `.serena` block.
-- **FR-023**: `CLAUDE.md` MUST point an agent at `specs/README.md` before it edits code, or
+- **FR-023**: `AGENTS.md` MUST point an agent at `specs/README.md` before it edits code, or
   the tree is invisible to the readers it was written for. The pointer sits directly under the
-  one-line description, above every other section, and states what `CLAUDE.md` is *not* — the
-  traps of editing, never a behavioural specification. (`CLAUDE.md`)
+  one-line description, above every other section, and states what `AGENTS.md` is *not* — the
+  traps of editing, never a behavioural specification. (`AGENTS.md`)
 
 **Coverage**
 
@@ -412,11 +412,11 @@ a few hundred files it is not a number worth committing to.
 
 - **Single maintainer, single machine per session.** `.specify/feature.json` being per-machine
   and untracked is safe under this assumption and unsafe if two people ever share a checkout
-  concurrently — matching the project's existing single-instance stance (`CLAUDE.md`,
+  concurrently — matching the project's existing single-instance stance (`AGENTS.md`,
   "Startup reconciliation is bounded by process start time … Real leases are the
   multi-instance answer and this project does not support that configuration").
 - **The primary reader is an AI agent, not a newcomer.** This is why enforcement is mechanical
-  and why `CLAUDE.md` must link the tree (FR-023): an agent that is not told to read
+  and why `AGENTS.md` must link the tree (FR-023): an agent that is not told to read
   `specs/README.md` will not.
 - **A retrospective spec's value is its traceability, not its completeness.** A spec that
   honestly records an open question is more useful than one that rationalises an accident into
@@ -458,7 +458,7 @@ and `b8b65d4` (the backlog and the UNCLAIMED.md parser fix), on top of `v0.4.0`.
   house-shape, English-only and cited-enforcer checks the original requirements did not ask for
 - `make specs`, and CI running the same checks inside `go test ./...` (FR-011)
 - `specs/README.md` (FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-012)
-- The `CLAUDE.md` pointer at `specs/README.md` (FR-023)
+- The `AGENTS.md` pointer at `specs/README.md` (FR-023)
 
 - `make specs-use` / `make specs-current` (FR-016), writing the `.specify/feature.json` shape
   `common.sh` reads
@@ -517,7 +517,7 @@ Touched by this spec, owned elsewhere:
 - `Makefile` — FR-011 and FR-016 add `specs-*` targets
 - `.gitignore` — FR-021 adds the `.claude/skills` allowlist
 - `.dockerignore` — FR-022 adds `specs` and `.specify`
-- `CLAUDE.md` — FR-023 adds the pointer to `specs/README.md`
+- `AGENTS.md` — FR-023 adds the pointer to `specs/README.md`
 
 ## Enforced By
 
@@ -555,7 +555,7 @@ review-only conventions, because a gap is what they are:
 - SC-004..SC-006, SC-009 — no enforcer. These measure adoption over time (how often the map is
   consulted, whether specs stay current) and no test can observe them.
 - FR-001..FR-006, FR-012, FR-023 — no automated enforcer; true by inspection of
-  `specs/README.md` and of the pointer in `CLAUDE.md`.
+  `specs/README.md` and of the pointer in `AGENTS.md`.
 - FR-007, FR-014, FR-015, FR-017, FR-024, FR-025 — no automated enforcer for what they say;
   true by inspection of the files cited in each requirement. Nothing would notice if one of
   those files were deleted, except where this spec claims its path: there FR-026 does.
@@ -591,7 +591,7 @@ review-only conventions, because a gap is what they are:
   `TestNoPathIsClaimedTwice` looks for overlapping claims of different shapes among audited
   files only.
 - **Shared files have no owner this model can express.** `Makefile`, `.gitignore`,
-  `.dockerignore` and `CLAUDE.md` are each amended by this feature and owned by whichever spec
+  `.dockerignore` and `AGENTS.md` are each amended by this feature and owned by whichever spec
   owns build and release. Ownership granularity is the path, so the lines this feature
   contributes to those files are invisible to the check. Spec 008 now claims `Makefile`,
   `Dockerfile`, `docker-compose.yml`, `.goreleaser.yaml` and `.github/workflows/ci.yml`;
@@ -619,6 +619,7 @@ review-only conventions, because a gap is what they are:
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-06 | unreleased | `CLAUDE.md` renamed to `AGENTS.md` — the cross-tool filename, and the one OpenCode reads natively; Claude Code reads it from v2.1.277 when no `CLAUDE.md` is present. The content did not change. FR-023 and every present-tense citation in the tree now name `AGENTS.md`; a row that records what an earlier commit did keeps the name that commit used. The constitution's "Where a fact lives" table follows the rename, and its version line moves to v1.0.1. | — |
 | 2026-12-06 | unreleased | Added FR-026 and SC-011: a `## Code Paths` claim must match a path git would keep, in any spec and at any status. The gate had only ever walked from files to claims, so `internal/web/static/spa/.gitkeep` was deleted in `c5172ac` while spec 008 kept claiming it, a fresh clone did not compile, and every check passed. Removed the eight divergences this spec still carried after they had closed — the tree unenforced, nothing committed, the dense-tree list unchecked, two `.specify/` directories unclaimed, the splits deferred, the `CLAUDE.md` pointer missing, no way to select a spec, no `tasks.md` — and the eleven `[present, uncommitted]` markers; each is recorded in `## Status` or in the 2026-08-11 row below. Recorded two gaps found on the way: `path:line` citations nothing checks, and coverage bounded by six prefixes. | — |
 | 2026-08-11 | unreleased | Closed the last three requirements and promoted the spec to `shipped`. FR-016: `make specs-use SPEC=<number-or-slug>` writes the `.specify/feature.json` shape `common.sh` reads, with ambiguity an error rather than a guess, plus `make specs-current` — the wording moved from a positional argument to a variable because a bare positional to `make` is a phony target. FR-018/019/020: the three splits landed, so `internal/carddav/auth.go` and `cmd/server/set_password.go` belong to 001 and `cmd/server/startup_sync.go` to 006; the gate demanded owners for all three the moment they existed, which is that phase's acceptance signal. Added `tasks.md`. | — |
 | 2026-08-07 | — | Initial spec, reconstructed from the implementation at `23a167c`. | — |

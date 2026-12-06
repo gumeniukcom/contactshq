@@ -85,7 +85,7 @@ Duplication that drifts is how documentation dies. Each fact has exactly one own
 |---|---|---|
 | `.specify/memory/constitution.md` | Rules that constrain future work | Descriptions of current behaviour |
 | `specs/NNN-*/spec.md` | What a capability must do, and where it diverges | Operator instructions, changelog entries |
-| `CLAUDE.md` | Orientation and traps for an agent editing this repo | Full behavioural specification |
+| `AGENTS.md` | Orientation and traps for an agent editing this repo | Full behavioural specification |
 | `README.md` | What an operator must know to run and upgrade it | Internal design rationale |
 | `docs/*.md` | Deep explanation of one subsystem | Anything a spec already states normatively |
 | `CHANGELOG.md` | What changed in a release, and what breaks | Present-tense behaviour |
@@ -106,4 +106,4 @@ behaviour the code does not have, the principle is the bug report.
 Amendments are recorded in the table of the spec they affect and in this file's version line.
 A principle may be removed — but only explicitly, never by quietly ceasing to follow it.
 
-**Version**: 1.0.0 | **Ratified**: 2026-08-07 | **Last Amended**: 2026-08-07
+**Version**: 1.0.1 | **Ratified**: 2026-08-07 | **Last Amended**: 2026-12-06

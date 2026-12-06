@@ -775,7 +775,7 @@ provider's response time, and no benchmark exists in this package — `grep` fin
   assumption the code does not defend.
 - **Single instance.** Interrupted-run reconciliation is bounded by process start time
   (`internal/repository/bun_sync_run.go` `MarkStaleInterrupted`), which is safe for one process
-  and wrong for two. Consistent with the project's stated position (`CLAUDE.md`).
+  and wrong for two. Consistent with the project's stated position (`AGENTS.md`).
 - **Self-hosted trust boundary.** Provider passwords and OAuth tokens are stored in plaintext,
   documented as a deliberate choice pending multi-tenant use
   (`internal/domain/provider_connection.go`).
@@ -784,7 +784,7 @@ provider's response time, and no benchmark exists in this package — `grep` fin
   shared one.
 - **Forward-only migrations.** `sync_states.provider_uri` and `sync_states.sync_token` are
   dead but permanent; a `.down.sql` exists for every migration and none is ever applied
-  (`CLAUDE.md`, `internal/repository/db.go`).
+  (`AGENTS.md`, `internal/repository/db.go`).
 - **Contacts are identified by UID across the internal boundary.** Conflict resolution and the
   internal provider both rely on it.
 - **A user who reaches the Google flow can register an OAuth client.** There is no
@@ -961,7 +961,7 @@ Touched or cited by this spec, owned elsewhere:
   implementation, and its "Things that moved in v0.4.0" description of stored credentials as
   grandfathered, corrected when FR-021a closed that path.
 - `CHANGELOG.md`, v0.4.0 — the breaking-change note for endpoint validation.
-- `CLAUDE.md` — project-wide rules on migrations, body limits and `write_timeout`.
+- `AGENTS.md` — project-wide rules on migrations, body limits and `write_timeout`.
 
 ## Enforced By
 
@@ -1237,7 +1237,7 @@ therefore permanent, not transitional — nothing rewrites those rows.
   `grep` for `ProviderURI` and `.SyncToken` finds no engine use — the incremental cursor lives
   in `sync_cursors`). They cannot be dropped: migrations are forward-only.
 - **Migration 019 is a bulk `UPDATE` inside a migration**, which constitution Principle I and
-  `CLAUDE.md` both now forbid. It rewrites `pipeline_steps`, swaps `sync_states` sides and
+  `AGENTS.md` both now forbid. It rewrites `pipeline_steps`, swaps `sync_states` sides and
   deletes inverted `sync_conflicts`
   (`migrations/019_normalize_pipeline_direction.up.sql`). It predates the rule; it is recorded
   here so it is not read as precedent. It is the one migration in this domain with test

@@ -25,7 +25,7 @@ Constitution: v1.0.0
   While `Status: draft`, the content assertions are waived — a half-written spec never
   reddens the build. Promote the status when the spec is finished.
 
-  Read .specify/memory/constitution.md and CLAUDE.md before filling this in.
+  Read .specify/memory/constitution.md and AGENTS.md before filling this in.
 -->
 
 ## User Scenarios & Testing *(mandatory)*

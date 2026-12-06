@@ -64,7 +64,7 @@ Exactly three values, because a fourth would be invented per-author and mean not
 `.specify/memory/constitution.md` carries the authoritative table under **"Where a fact lives"**,
 and it is not restated here — two copies of an anti-duplication rule would be a joke at its own
 expense. In outline: the constitution owns rules that constrain future work, specs own what a
-capability must do and where it diverges, `CLAUDE.md` owns traps for an agent editing the repo,
+capability must do and where it diverges, `AGENTS.md` owns traps for an agent editing the repo,
 `README.md` owns what an operator must know, `docs/` owns deep explanation of one subsystem, and
 `CHANGELOG.md` owns what changed in a release.
 

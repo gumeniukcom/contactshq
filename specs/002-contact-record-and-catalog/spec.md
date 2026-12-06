@@ -743,7 +743,7 @@ script still matches only exactly on that engine.
   unverified on PostgreSQL. **No test in this domain runs against PostgreSQL at all**: the
   PostgreSQL CI job runs `go test ./internal/repository/ -run TestPostgres`, and not one test in
   the six repository test files this spec owns carries a name matching that filter
-  (`.github/workflows/ci.yml`, job `postgres`; CLAUDE.md, "PostgreSQL coverage naming").
+  (`.github/workflows/ci.yml`, job `postgres`; AGENTS.md, "PostgreSQL coverage naming").
 - **`geo` is carried by the form but not editable in it, and an API client that omits it still
   clears `GEO`.** `ContactFields` now has a `geo` key (`internal/service/contact_fields.go:38-42`)
   and `ToParsed` copies it (`:94`), so the web form round-trips the stored value instead of

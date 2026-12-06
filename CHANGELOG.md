@@ -8,6 +8,13 @@ changes may appear in a minor release.
 
 ## [Unreleased]
 
+### Changed
+
+- **`CLAUDE.md` is now `AGENTS.md`**, with its content unchanged. `AGENTS.md` is the cross-tool
+  filename and the one OpenCode reads by default; Claude Code reads it from v2.1.277 when the
+  project has no `CLAUDE.md`. On an older Claude Code the project's instructions are not loaded
+  at all — there, add a `CLAUDE.md` containing the single line `@AGENTS.md`.
+
 ### Fixed
 
 - **Exporting or backing up an imported address book lost every contact but the first.**
