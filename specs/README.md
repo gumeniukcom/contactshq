@@ -13,7 +13,7 @@ what keep that honest, and both are enforced — see *The gate* below.
 
 | Path | What it is |
 |---|---|
-| `000-speckit-adoption/` | The tree's own spec: ownership rules, numbering, gates. `partial` — its `## Status` says which half is built |
+| `000-speckit-adoption/` | The tree's own spec: ownership rules, numbering, gates. `shipped` |
 | `001`–`008` | One domain each: identity, contacts, vCard, CardDAV, bulk transfer, sync, duplicates, runtime |
 | `UNCLAIMED.md` | The argued list of paths no spec owns *on purpose* |
 | `BACKLOG.md` | The triage of every Known Divergence: what to fix, what to decide, what is already a decision |
@@ -77,15 +77,19 @@ discovered it.**
 `internal/speckit` is a package of tests, imported by nothing, that fails the build when the tree
 stops being true. Run it alone with `make specs`; CI runs it inside `go test ./...`.
 
-It checks that every path git would keep is owned by exactly one spec or listed in
-`UNCLAIMED.md`; that no dense tree is claimed bare; that claims are literal paths (a
-`{up,down}.sql` brace once hid fourteen migrations); that every spec keeps the house shape and is
-written in English; that every test named in `## Enforced By` exists; and that a shipped spec
-does not leave `## Known Divergences` blank.
+It checks that every path git would keep under `cmd/`, `internal/`, `migrations/`, `web/src/`,
+`.specify/` or `.claude/` is owned by exactly one spec or listed in `UNCLAIMED.md`; that no dense
+tree is claimed bare; that claims are literal paths (a `{up,down}.sql` brace once hid fourteen
+migrations); that every claim matches at least one path git would keep, wherever it sits; that
+every spec keeps the house shape and is written in English; that every test named in
+`## Enforced By` exists; and that a shipped spec does not leave `## Known Divergences` blank.
 
 When it fails on an unowned path there are exactly two honest fixes: claim it in a spec, or add
-it to `UNCLAIMED.md` **with the reason**. There is no third option, and that is deliberate.
+it to `UNCLAIMED.md` **with the reason**. When it fails on a claim that matches nothing there are
+also two: correct the claim, or restore the file. A claim is added in the same change that adds
+the file, never ahead of it. There is no third option for either, and that is deliberate.
 
 **What the gate cannot check** is whether a spec's prose is true. It reads structure. `## Status`
 in particular is maintained by hand, and spec 000 spent two days claiming its own gate was
-unbuilt after the gate shipped.
+unbuilt after the gate shipped. It then kept eight closed divergences in `## Known Divergences`
+for four months, because the check on that section asks only that it not be blank.

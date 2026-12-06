@@ -1,6 +1,7 @@
 package speckit
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -123,6 +124,79 @@ func TestClaimsAreLiteralPaths(t *testing.T) {
 					"a checker matches literal paths, not shell syntax", s.name, claim)
 			}
 		}
+	}
+}
+
+// TestEveryClaimOwnsAFile is spec 000's FR-026: the direction the three tests above never look.
+//
+// They each walk from a file to its claims. None walked from a claim to its files, so a claim
+// could name a path that did not exist and the gate stayed green over it. That is not a
+// hypothetical: internal/web/static/spa/.gitkeep was deleted a second time in c5172ac while
+// spec 008 went on claiming it, a fresh clone stopped compiling at go:embed, and every ownership
+// check passed — each file it looked at had an owner, and the missing file was not there to be
+// looked at.
+//
+// A claim to a missing path is the quiet form of the bare directory claim FR-009 refuses: it
+// adopts whatever appears at that path later, and nobody has looked at that file. So the failure
+// has exactly two remedies, and the message says both.
+func TestEveryClaimOwnsAFile(t *testing.T) {
+	root := repoRoot(t)
+	paths := gitPaths(t, root)
+
+	for _, s := range loadSpecs(t, root) {
+		for _, claim := range danglingClaims(s, paths) {
+			t.Errorf("%s claims %q, but no tracked file matches it — the path was renamed or deleted,\n"+
+				"  or was never created. Correct the claim, or restore the file", s.name, claim)
+		}
+	}
+}
+
+// danglingClaims returns the claims of s that own nothing in paths.
+func danglingClaims(s spec, paths []string) []string {
+	var out []string
+	for _, claim := range s.claims() {
+		owns := false
+		for _, p := range paths {
+			if covers(claim, p) {
+				owns = true
+				break
+			}
+		}
+		if !owns {
+			out = append(out, claim)
+		}
+	}
+	return out
+}
+
+// TestDanglingClaims_ReportsOnlyAClaimThatOwnsNothing covers the rule on its own, where a failure
+// is a bug in the rule and not in a spec.
+func TestDanglingClaims_ReportsOnlyAClaimThatOwnsNothing(t *testing.T) {
+	paths := []string{
+		"cmd/server/cli.go",
+		"cmd/server/main.go",
+		"internal/web/static/spa/.gitkeep",
+	}
+
+	s := spec{
+		name: "009-example",
+		sections: map[string][]string{
+			"Code Paths": {
+				"- `cmd/server/main.go` — an exact file",
+				"- `cmd/server/` — a directory",
+				"- `cmd/*/main.go` — a pattern within one segment",
+				"- `internal/web/static/spa/.gitkeep`",
+				"- `internal/web/static/spa/.gitkeep` — a spec repeating itself is untidy, not dangling",
+				"Prose is not a claim: `nowhere/at/all.go` on this line owns nothing and dangles nothing.",
+				"- `internal/web/static/spa/placeholder.txt` — the name the file had before a rename",
+			},
+		},
+	}
+
+	got := danglingClaims(s, paths)
+	want := []string{"internal/web/static/spa/placeholder.txt"}
+	if !slices.Equal(got, want) {
+		t.Errorf("dangling claims = %q, want %q", got, want)
 	}
 }
 

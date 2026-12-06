@@ -21,6 +21,7 @@ Two categories are often mistaken for exemptions and are not:
   `.up.sql` its owning spec claims. No code applies them (`MigrateFS` globs `*.up.sql` only), but
   claiming them keeps a future spec from adopting the down half of a migration another spec
   introduced.
-- **Paths a spec claims but that do not exist yet** (`internal/speckit/`, `specs/README.md`).
-  Those are forward claims recorded in `000-speckit-adoption`, and they are listed there under
-  "not built at all" rather than hidden here.
+- **Paths a spec claims but that do not exist.** No longer a category. The gate refuses a claim
+  that matches no path git would keep, so a claim is added in the same change that adds the file.
+  (`internal/speckit/` and `specs/README.md` were forward claims while the adoption was in
+  progress; both exist and are claimed in `000-speckit-adoption`.)

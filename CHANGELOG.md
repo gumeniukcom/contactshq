@@ -26,7 +26,10 @@ changes may appear in a minor release.
 
 - **A clean checkout did not compile.** `internal/web/static/spa/.gitkeep` was deleted in
   `a0ab02f`; `go:embed all:static/spa` requires the directory to exist. CI stayed green because
-  both Go jobs recreate the file before building.
+  both Go jobs recreate the file before building. It was restored in `88e70af` and deleted again
+  in `c5172ac`, with CI green for the same reason. It is back, the two CI jobs no longer recreate
+  it, and the spec gate (`make specs`) now fails on a `## Code Paths` claim that matches no
+  tracked file — spec 008 claimed this one throughout.
 
 ## [0.5.0] — 2026-08-08
 

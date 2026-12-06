@@ -12,6 +12,9 @@
 //     neither spec is trustworthy when they disagree.
 //   - No bare claim on a dense tree. A blanket directory claim silently adopts every file added
 //     inside it later, which disarms the first rule permanently and invisibly.
+//   - Every claim matches at least one path. The rules above walk from a file to its claims; this
+//     one walks back. Without it a spec could claim a path that no longer exists and the build
+//     stayed green.
 //   - Every test named in a spec's "Enforced By" section exists. A spec that cites a test that
 //     was renamed away is claiming an assurance it does not have.
 //   - Every spec keeps the house template's shape, so the sections these checks read are
@@ -41,8 +44,9 @@ var denseTrees = []string{
 	"web/src",
 }
 
-// auditedPrefixes bounds what must be owned. Everything else in the repository — the Makefile,
-// CI workflows, README — is documentation or build plumbing that no spec claims to specify.
+// auditedPrefixes bounds what must be owned. A path outside these prefixes is never asked for
+// an owner: the Makefile and the CI workflow are claimed, by spec 008, but no test fails if they
+// are not. A claim out there is still held to name a path that exists, by TestEveryClaimOwnsAFile.
 var auditedPrefixes = []string{
 	"cmd/",
 	"internal/",
@@ -77,21 +81,42 @@ func repoRoot(t *testing.T) string {
 	}
 }
 
-// trackedFiles is the audit surface: everything git would keep, which is tracked files plus
-// untracked ones that are not ignored.
+// trackedFiles is the audit surface: the paths under auditedPrefixes, drawn from gitPaths.
 //
-// Both halves matter. Asking git rather than walking the filesystem keeps generated output
-// (web/node_modules, internal/web/static/spa) and per-machine state (.specify/feature.json) from
-// being demanded of the specs — those are ignored, and ignoring them is a decision already
-// recorded elsewhere. Including the untracked-but-unignored half is what makes the checks useful
-// while work is still in progress: a new file is claimed, and a new test counts as an enforcer,
-// before anything is staged. Without it the gate reported seven freshly written tests as missing
-// purely because they had not been added yet.
+// Bounding the surface keeps generated output (web/node_modules, internal/web/static/spa) and
+// per-machine state (.specify/feature.json) from being demanded of the specs — those are
+// ignored, and ignoring them is a decision already recorded elsewhere.
 func trackedFiles(t *testing.T, root string) []string {
 	t.Helper()
 
-	seen := map[string]bool{}
 	var files []string
+	for _, f := range gitPaths(t, root) {
+		for _, prefix := range auditedPrefixes {
+			if strings.HasPrefix(f, prefix) {
+				files = append(files, f)
+				break
+			}
+		}
+	}
+
+	if len(files) == 0 {
+		t.Fatal("no files under the audited prefixes — the audit surface cannot be empty")
+	}
+	return files
+}
+
+// gitPaths is everything git would keep, with no prefix filter: tracked files plus untracked
+// ones that are not ignored.
+//
+// Both halves matter. Including the untracked-but-unignored half is what makes the checks useful
+// while work is still in progress: a new file must be claimed, and a new test counts as an
+// enforcer, before anything is staged. Without it the gate reported seven freshly written tests
+// as missing purely because they had not been added yet.
+func gitPaths(t *testing.T, root string) []string {
+	t.Helper()
+
+	seen := map[string]bool{}
+	var paths []string
 
 	for _, args := range [][]string{
 		{"ls-files", "-z"},
@@ -104,24 +129,16 @@ func trackedFiles(t *testing.T, root string) []string {
 			t.Skipf("git %v unavailable (%v) — the ownership map cannot be audited here", args, err)
 		}
 
-		for _, f := range strings.Split(string(out), "\x00") {
-			if f == "" || seen[f] {
+		for _, p := range strings.Split(string(out), "\x00") {
+			if p == "" || seen[p] {
 				continue
 			}
-			for _, prefix := range auditedPrefixes {
-				if strings.HasPrefix(f, prefix) {
-					seen[f] = true
-					files = append(files, f)
-					break
-				}
-			}
+			seen[p] = true
+			paths = append(paths, p)
 		}
 	}
 
-	if len(files) == 0 {
-		t.Fatal("no files under the audited prefixes — the audit surface cannot be empty")
-	}
-	return files
+	return paths
 }
 
 // spec is one specs/NNN-slug/spec.md, parsed only as far as these checks need.

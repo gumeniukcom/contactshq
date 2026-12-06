@@ -66,6 +66,9 @@ a non-zero exit naming the file. Delete it, observe a pass.
    assertions against that spec are skipped, so a half-written spec never reddens the build.
 4. **Given** a path listed in `specs/UNCLAIMED.md` with a reason, **When** the check runs,
    **Then** it passes — the deferral is recorded, not hidden.
+5. **Given** a `## Code Paths` claim naming a path that no longer exists, **When** the check
+   runs, **Then** it fails, naming the claim and the two ways to resolve it: correct the claim,
+   or restore the file (FR-026).
 
 ---
 
@@ -179,16 +182,21 @@ resolver prefers it over the upstream copy.
 - **What happens when a spec is deleted?** Its claims vanish with it and every path it owned
   becomes unowned, which the check reports on the next run. That is the intended behaviour: a
   removed spec must not leave its map entries behind.
+- **What happens when a spec claims a path that does not exist?** The ownership check fails and
+  names the claim (FR-026). A claim is added in the same change that adds the file, never ahead
+  of it: written blind, it adopts whatever later appears at that path, and it is how a deleted
+  file keeps a spec asserting that it exists.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-> **Traceability note.** Each parenthetical names the artefact the requirement lives in and
-> marks it either `[present, uncommitted]` — it exists in the working tree and can be read
-> today, but is not part of any commit — or `[not built]`. FR-018..FR-023 constrain files that
-> were already committed at `23a167c` and cite them with line numbers. FR-024..FR-025 are
-> coverage requirements on the rest of the tree.
+> **Traceability note.** Each parenthetical names the artefact the requirement lives in, and
+> every one of them is committed (see `## Status`). FR-018..FR-023 constrain files that were
+> already committed at `23a167c` and cite them with line numbers. FR-024..FR-025 are coverage
+> requirements on the rest of the tree. While the adoption was in progress these parentheticals
+> carried `[present, uncommitted]` and `[not built]` markers; they were removed once none was
+> true.
 
 **The tree and its meaning**
 
@@ -203,8 +211,8 @@ resolver prefers it over the upstream copy.
 
   | Document | Owns | Verified |
   |---|---|---|
-  | `.specify/memory/constitution.md` | Non-negotiable engineering rules that outrank any single spec | exists [present, uncommitted]; seven principles, "Where a fact lives", "Language", "Governance" |
-  | `specs/NNN-*/spec.md` | What one domain does and why, plus its `## Code Paths` ownership claim | exists [present, uncommitted]; `000`–`008` |
+  | `.specify/memory/constitution.md` | Non-negotiable engineering rules that outrank any single spec | exists; seven principles, "Where a fact lives", "Language", "Governance" |
+  | `specs/NNN-*/spec.md` | What one domain does and why, plus its `## Code Paths` ownership claim | exists; `000`–`008` |
   | `README.md` | How an operator installs, configures and runs the system | exists; `## Getting started`, `## Configuration`, `## Development`, `## Testing` |
   | `docs/*.md` | Deep operational explanation of one subsystem | exists; `docs/sync.md`, `docs/reverse-proxy.md` |
   | `CHANGELOG.md` | What changed in each release, and what breaks | exists; `[0.4.0]`, `[0.3.0]`, `[0.2.0]`, `[0.1.0]` |
@@ -232,7 +240,7 @@ resolver prefers it over the upstream copy.
 - **FR-007**: Each `specs/NNN-*/spec.md` MUST carry a `## Code Paths` section, and that
   section MUST be the authoritative statement of which code the spec owns. No other file may
   assert ownership. Restated as constitution Principle VII.
-  (`.specify/templates/overrides/spec-template.md:92-106` [present, uncommitted])
+  (`.specify/templates/overrides/spec-template.md:92-106`)
 - **FR-008**: Every tracked path MUST be claimed by exactly **one** spec. Two claims on the
   same path is a failure, not a merge. (`internal/speckit/ownership_test.go`:
   `TestEveryTrackedPathIsClaimed`, `TestNoPathIsClaimedTwice`)
@@ -270,12 +278,12 @@ resolver prefers it over the upstream copy.
   it was materialised with. Verified on disk: `speckit_version` `0.15.1.dev0`, `script` `sh`,
   `here: true`, `ai: claude`, `ai_skills: true`, `feature_numbering: sequential`
   (`.specify/init-options.json`), and `invoke_separator` `-` — hence `/speckit-plan`, not
-  `/speckit.plan` (`.specify/integration.json`). [both present, uncommitted]
+  `/speckit.plan` (`.specify/integration.json`).
 - **FR-015**: Command surface: ten skills at `.claude/skills/speckit-*/SKILL.md`, each invoked
   as `/speckit-<verb>`. Verified on disk, all ten carrying exactly one `SKILL.md`: `analyze`,
   `checklist`, `clarify`, `constitution`, `converge`, `implement`, `plan`, `specify`, `tasks`,
   `taskstoissues`. Two of these (`converge`, `taskstoissues`) are beyond the upstream set,
-  which is why the count is ten and not eight. [present, uncommitted; unblocked by FR-021]
+  which is why the count is ten and not eight. [unblocked by FR-021]
 - **FR-016**: Session state MUST live in `.specify/feature.json` and MUST be treated as
   per-machine. A spec MUST be selected with `make specs-use <slug>` before every
   `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-checklist` or
@@ -287,7 +295,7 @@ resolver prefers it over the upstream copy.
   `resolve_template()` checks that directory before any preset or upstream copy and returns on
   the first hit (`.specify/scripts/bash/common.sh:406-413`). Editing the upstream template in
   place is forbidden — an upgrade overwrites it.
-  (`.specify/templates/overrides/spec-template.md` [present, uncommitted])
+  (`.specify/templates/overrides/spec-template.md`)
 
 **Prerequisite changes to files that exist today**
 
@@ -312,16 +320,15 @@ resolver prefers it over the upstream copy.
   `readNewPassword:214`, which belong to the auth domain.
 - **FR-021**: `.gitignore` MUST stop excluding the committed command skills. At `23a167c` line
   48 was a bare `.claude/`, which ignored the entire directory and made the skills
-  uncommittable. Now satisfied in the working tree by an allowlist — `!.claude/`,
-  `.claude/*`, `!.claude/skills/` (`.gitignore:60-62`) — written with a star rather than a
-  trailing slash because Git cannot re-include a path under an excluded directory.
-  [present, uncommitted]
+  uncommittable. Satisfied by an allowlist — `!.claude/`, `.claude/*`, `!.claude/skills/`
+  (`.gitignore:60-62`) — written with a star rather than a trailing slash because Git
+  cannot re-include a path under an excluded directory.
 - **FR-022**: `.dockerignore` MUST exclude `specs/` and `.specify/` from the build context.
   `Dockerfile:20` is `COPY . .`, and the build context does not honour `.gitignore`; this is
   the same hole that once leaked `configs/config.yaml` into the image (`.dockerignore:1-5`).
-  Now satisfied in the working tree: `.dockerignore:16-18` excludes both under the comment
+  Satisfied: `.dockerignore:16-18` excludes both under the comment
   "Spec-driven development artefacts: documentation, never inputs to the build", beside the
-  existing `.git`, `.github`, `.gitignore`, `.claude`, `.serena` block. [present, uncommitted]
+  existing `.git`, `.github`, `.gitignore`, `.claude`, `.serena` block.
 - **FR-023**: `CLAUDE.md` MUST point an agent at `specs/README.md` before it edits code, or
   the tree is invisible to the readers it was written for. The pointer sits directly under the
   one-line description, above every other section, and states what `CLAUDE.md` is *not* — the
@@ -330,16 +337,26 @@ resolver prefers it over the upstream copy.
 **Coverage**
 
 - **FR-024**: Eight retrospective specs (`001`–`008`) MUST cover the shipped product surface,
-  written in risk order with `003` and `006` first. Verified present in the working tree:
+  written in risk order with `003` and `006` first. Verified present:
   `001-identity-and-credentials`, `002-contact-record-and-catalog`, `003-vcard-representation`,
   `004-carddav-service`, `005-bulk-transfer-and-backup`, `006-sync-engine-and-providers`,
   `007-duplicate-detection-and-merge`, `008-runtime-configuration-and-delivery`.
-  [present, uncommitted]
 - **FR-025**: A project constitution MUST record the rules that outrank any individual spec.
-  Verified present in the working tree with seven principles: forward-only migrations, bulk
-  repairs as commands, errors that leak nothing, memory-bounding limits versus policy limits,
-  one writer per representation, a spec says where it lies, exactly one spec owns a path
-  (`.specify/memory/constitution.md`, ratified 2026-08-07, v1.0.0). [present, uncommitted]
+  Verified present with seven principles: forward-only migrations, bulk repairs as commands,
+  errors that leak nothing, memory-bounding limits versus policy limits, one writer per
+  representation, a spec says where it lies, exactly one spec owns a path
+  (`.specify/memory/constitution.md`, ratified 2026-08-07, v1.0.0).
+
+**Ownership, in the other direction**
+
+- **FR-026**: Every `## Code Paths` claim MUST match at least one path git would keep — a tracked
+  file, or an untracked one that is not ignored — wherever in the repository that path sits.
+  A claim that matches nothing owns nothing: it is how a deleted file keeps a spec asserting
+  that it exists, and it adopts whatever later appears at that path without anyone having looked
+  at it. The failure MUST be resolvable in exactly two ways: correct the claim, or restore the
+  file. A claim is therefore added in the same change that adds the file, never ahead of it, and
+  the rule holds for a `draft` spec as well (FR-013).
+  (`internal/speckit/ownership_test.go`: `TestEveryClaimOwnsAFile`)
 
 ### Key Entities
 
@@ -386,6 +403,7 @@ resolver prefers it over the upstream copy.
 - **SC-009**: The ownership check adds no new CI dependency — it runs inside the existing
   `go test ./...` step.
 - **SC-010**: Neither `specs/` nor `.specify/` appears in the built container image.
+- **SC-011**: Zero `## Code Paths` claims match no path git would keep.
 
 No performance criterion applies. The only cost is checker runtime, and against a surface of
 a few hundred files it is not a number worth committing to.
@@ -436,8 +454,8 @@ and `b8b65d4` (the backlog and the UNCLAIMED.md parser fix), on top of `v0.4.0`.
 - The `.gitignore` allowlist (FR-021) and the `.dockerignore` exclusions (FR-022)
 - `specs/UNCLAIMED.md`
 - `specs/BACKLOG.md` (FR-010)
-- `internal/speckit/` — the ownership gate (FR-008, FR-009, FR-010, FR-013), plus house-shape,
-  English-only and cited-enforcer checks the original requirements did not ask for
+- `internal/speckit/` — the ownership gate (FR-008, FR-009, FR-010, FR-013, FR-026), plus
+  house-shape, English-only and cited-enforcer checks the original requirements did not ask for
 - `make specs`, and CI running the same checks inside `go test ./...` (FR-011)
 - `specs/README.md` (FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-012)
 - The `CLAUDE.md` pointer at `specs/README.md` (FR-023)
@@ -455,9 +473,10 @@ this repository — and both live in `specs/BACKLOG.md` rather than here.
 
 **What the gate does not check.** It reads `## Code Paths`, the section set, the header and the
 cited test names. It does not and cannot check that this section is true — the failure this spec
-already suffered, when it went on claiming `UNCLAIMED.md` and `internal/speckit` were unbuilt for
-two days after they shipped. `## Status` is maintained by hand and should be read with that in
-mind.
+already suffered twice: it went on claiming `UNCLAIMED.md` and `internal/speckit` were unbuilt
+for two days after they shipped, and it kept eight closed divergences in its own
+`## Known Divergences` until 2026-12-06. `## Status` is maintained by hand and should be read
+with that in mind.
 
 ## Code Paths
 
@@ -476,7 +495,6 @@ Owned by this spec:
 - `.specify/workflows/workflow-registry.json`
 - `.specify/workflows/speckit/workflow.yml`
 - `.specify/memory/.constitution-template.json`
-- `specs/UNCLAIMED.md`
 - `.claude/skills/speckit-analyze/SKILL.md`
 - `.claude/skills/speckit-checklist/SKILL.md`
 - `.claude/skills/speckit-clarify/SKILL.md`
@@ -515,6 +533,9 @@ gaps below rather than dressed up as conventions.
 - `TestNoBareDenseDirectoryClaim` (`internal/speckit/ownership_test.go`) — FR-009.
 - `TestClaimsAreLiteralPaths` (`internal/speckit/ownership_test.go`) — added after seven
   brace-expansion entries (`migrations/013_x.{up,down}.sql`) silently owned nothing.
+- `TestEveryClaimOwnsAFile` (`internal/speckit/ownership_test.go`) — FR-026, SC-011. The
+  direction the checks above do not walk: a claim that matches no path fails the build.
+  `TestDanglingClaims_ReportsOnlyAClaimThatOwnsNothing` covers the rule itself.
 - `TestSpecHeaderIsWellFormed`, `TestSpecCarriesTheHouseSections`,
   `TestSpecHasNoTemplatePlaceholders` (`internal/speckit/shape_test.go`) — FR-012 and the
   section set the checks above read.
@@ -533,53 +554,59 @@ review-only conventions, because a gap is what they are:
 
 - SC-004..SC-006, SC-009 — no enforcer. These measure adoption over time (how often the map is
   consulted, whether specs stay current) and no test can observe them.
-- FR-001..FR-006, FR-012, FR-023 — no enforcer. Blocked on `specs/README.md` and the
-  `CLAUDE.md` edit, neither of which exists.
-- FR-007, FR-014, FR-015, FR-017, FR-024, FR-025 — no automated enforcer; true by inspection
-  of the files cited in each requirement. Nothing would notice if a file were deleted.
-- FR-021 — no enforcer. Nothing asserts that `.claude/skills/speckit-*/SKILL.md` is actually
-  tracked; the negation could regress silently and only the next fresh clone would find out.
+- FR-001..FR-006, FR-012, FR-023 — no automated enforcer; true by inspection of
+  `specs/README.md` and of the pointer in `CLAUDE.md`.
+- FR-007, FR-014, FR-015, FR-017, FR-024, FR-025 — no automated enforcer for what they say;
+  true by inspection of the files cited in each requirement. Nothing would notice if one of
+  those files were deleted, except where this spec claims its path: there FR-026 does.
+- FR-021 — enforced sideways by FR-026. This spec claims `.claude/skills/speckit-*/SKILL.md`,
+  so a negation that leaves those files out of a fresh checkout fails the build there — in CI,
+  for instance — instead of waiting for someone to clone by hand.
 - FR-022, SC-010 — no enforcer. The Docker job asserts only that `configs/config.yaml` did not
   reach the image (`.github/workflows/ci.yml:145-149`); nothing asserts the absence of
   `specs/` or `.specify/`, even though that assertion would be one more line in the same step.
-- FR-018, FR-019, FR-020 — not applicable until the splits happen; nothing prevents the three
-  files from growing further in the meantime.
+- FR-018, FR-019, FR-020 — no enforcer. The splits landed, and the ownership check demanded an
+  owner for each new file the moment it existed; nothing prevents a file from growing a second
+  domain's code again.
 - SC-007 — no enforcer, and none is cheap: it needs an actual toolkit upgrade to observe.
 
 ## Known Divergences
 
-- **The entire tree is unenforced.** This is the largest divergence and it makes every
-  ownership claim in `000`–`008` a statement of intent rather than a checked fact. Until
-  `internal/speckit` exists, Principle VII is a convention, not a gate.
-- **Nothing here is committed.** `.specify/`, `specs/` and `.claude/` are untracked and
-  `.gitignore` / `.dockerignore` are modified but unstaged. A fresh clone of `23a167c` has
-  none of this. Any claim in this spec about "the working tree" is a claim about one machine.
-- **FR-009 and SC-003 originally named four dense trees; the constitution names five.** The
-  earlier wording listed `internal/handler`, `internal/service`, `internal/repository` and
-  `web/src/components`. Constitution Principle VII and the template comment
-  (`.specify/templates/overrides/spec-template.md:97-101`) both list five: they add
-  `internal/domain` (17 entries) and widen `web/src/components` (36 files) to all of `web/src`
-  (106 files). The constitution wins, and FR-009/SC-003 above have been brought into line —
-  but no shipped checker enforces either list, so the correction is textual only.
+- **The gate reads structure, not truth, and a non-blank section passes it.** It can prove that
+  every audited path is claimed once and that every claim names a path. It cannot prove that
+  `## Status` or this section says something true, and `TestShippedSpecDeclaresItsDivergences`
+  asks only that the section not be blank — which rewards leaving a closed divergence in place
+  over deleting it. This spec showed both limits: it claimed `UNCLAIMED.md` and
+  `internal/speckit` were unbuilt for two days after they shipped, and it kept eight closed
+  divergences here until 2026-12-06.
+- **`path:line` citations rot, and nothing checks them.** The gate verifies that a cited test
+  exists, not that a cited line does. After the FR-018..FR-020 splits moved code out of
+  `internal/carddav/server.go` and `cmd/server/cli.go`, 33 citations across four specs pointed
+  past the end of the file they named, 24 of them in spec 001. Either the citations drop their
+  line numbers or the gate learns to read them; neither has happened.
+- **Coverage is bounded by six prefixes.** `auditedPrefixes` in `internal/speckit/speckit.go`
+  is `cmd/`, `internal/`, `migrations/`, `web/src/`, `.specify/` and `.claude/`. A tracked file
+  outside them — `web/package.json`, `configs/`, `.githooks/` — is never asked for an owner, and
+  a claim out there is held to name a path that exists (FR-026) but not to be the only claimant:
+  `TestNoPathIsClaimedTwice` looks for overlapping claims of different shapes among audited
+  files only.
 - **Shared files have no owner this model can express.** `Makefile`, `.gitignore`,
   `.dockerignore` and `CLAUDE.md` are each amended by this feature and owned by whichever spec
-  owns build and release. Ownership granularity is the path, so the four lines this feature
-  contributes to those files are invisible to the check. Still open: which of `001`–`008` owns
-  `Makefile`, `Dockerfile*`, `docker-compose.yml`, `.goreleaser.yaml`, `.github/`, `.githooks/`
-  and `scripts/`. This spec cannot assign them because it does not know the other eight
-  domains' boundaries.
-- **`.specify/workflows/` and `.specify/integrations/` are claimed by nobody, including this
-  spec.** Verified present: `.specify/workflows/workflow-registry.json`,
-  `.specify/workflows/speckit/workflow.yml`, `.specify/integrations/claude.manifest.json`,
-  `.specify/integrations/speckit.manifest.json`. They fall inside this spec's subject matter
-  but outside its `## Code Paths` list, so the first ownership run will flag them and they will
-  need either a claim or an `UNCLAIMED.md` entry.
+  owns build and release. Ownership granularity is the path, so the lines this feature
+  contributes to those files are invisible to the check. Spec 008 now claims `Makefile`,
+  `Dockerfile`, `docker-compose.yml`, `.goreleaser.yaml` and `.github/workflows/ci.yml`;
+  `.githooks/` and `scripts/` are owned by no spec. This spec cannot assign them because it
+  does not know the other eight domains' boundaries.
 - **A `## Code Paths` list is a claim, not a proof of correctness.** The check can prove that
-  every path is claimed exactly once. It cannot prove that the claiming spec describes what
-  that file actually does. Content accuracy stays a human review property, permanently.
+  every path is claimed exactly once and that every claim names a path. It cannot prove that
+  the claiming spec describes what that file actually does. Content accuracy stays a human
+  review property, permanently.
 - **`specs/UNCLAIMED.md` will be abused if it is free.** The written reason is the only
-  friction, and there is no mechanism for expiring entries. Open: should entries carry an owner
-  and a review date, and should the check cap their number?
+  friction, and there is no mechanism for expiring entries. A path in the table's first column
+  exempts everything beneath it, dense tree or not, and the parser cannot read an exception
+  written beside it: the row for the Vite output says "except `.gitkeep`" and exempts the
+  placeholder anyway. Open: should entries carry an owner and a review date, and should the
+  check cap their number?
 - **The pinned toolkit `0.15.1.dev0` is a development build.** Pinning to a `.dev0` version
   means the pin cannot be re-fetched from a released artefact if the local copy is lost. Open:
   is `0.15.1.dev0` reproducible from a tag or commit, and where is that recorded?
@@ -587,26 +614,12 @@ review-only conventions, because a gap is what they are:
   is a deliberate weakening: it buys the ability to land a spec skeleton without breaking
   master, and it costs the guarantee that a merged spec is complete. Open: should the check
   warn on a spec that has been `draft` across more than one release?
-- **The three file splits are deferred, and the deferral is visible in this spec's own
-  sections.** `internal/carddav/server.go` (328 lines), `cmd/server/startup.go` (168) and
-  `cmd/server/cli.go` (257) each carry two domains' worth of behaviour (verified by `wc -l`
-  and the symbol lines cited in FR-018..FR-020). Listing them under `## References` records the
-  problem; it does not solve it. Until they are split, three paths have two legitimate
-  claimants each and Principle VII cannot hold for them.
-- **`CLAUDE.md` still does not mention the tree.** FR-023 is unmet, so the primary reader this
-  feature was built for — an agent editing this repo — is not told the specs exist.
-- **There is no way to select a spec.** FR-016 requires `make specs-use <slug>` before every
-  `/speckit-*` command, and the target does not exist. The prerequisite in User Story 3's
-  acceptance scenarios is therefore documentation of an intended workflow, not a description
-  of one that runs.
-- **`tasks.md` does not exist.** The template reserves a forward-looking `tasks.md` for `meta`
-  specs and this spec's own header promises one; `specs/000-speckit-adoption/` currently holds
-  `spec.md` alone.
 
 ## Amendments
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-06 | unreleased | Added FR-026 and SC-011: a `## Code Paths` claim must match a path git would keep, in any spec and at any status. The gate had only ever walked from files to claims, so `internal/web/static/spa/.gitkeep` was deleted in `c5172ac` while spec 008 kept claiming it, a fresh clone did not compile, and every check passed. Removed the eight divergences this spec still carried after they had closed — the tree unenforced, nothing committed, the dense-tree list unchecked, two `.specify/` directories unclaimed, the splits deferred, the `CLAUDE.md` pointer missing, no way to select a spec, no `tasks.md` — and the eleven `[present, uncommitted]` markers; each is recorded in `## Status` or in the 2026-08-11 row below. Recorded two gaps found on the way: `path:line` citations nothing checks, and coverage bounded by six prefixes. | — |
 | 2026-08-11 | unreleased | Closed the last three requirements and promoted the spec to `shipped`. FR-016: `make specs-use SPEC=<number-or-slug>` writes the `.specify/feature.json` shape `common.sh` reads, with ambiguity an error rather than a guess, plus `make specs-current` — the wording moved from a positional argument to a variable because a bare positional to `make` is a phony target. FR-018/019/020: the three splits landed, so `internal/carddav/auth.go` and `cmd/server/set_password.go` belong to 001 and `cmd/server/startup_sync.go` to 006; the gate demanded owners for all three the moment they existed, which is that phase's acceptance signal. Added `tasks.md`. | — |
 | 2026-08-07 | — | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | — | Rewritten to the house template: header replaced (Kind/Status/Constitution; `Feature Branch` and `Input` removed), `Dependencies` and `Out of Scope` folded into Assumptions, `Status`/`Code Paths`/`References`/`Enforced By`/`Known Divergences`/`Amendments` added in template order. Ownership narrowed to an explicit path list. Every admission moved out of Edge Cases into Known Divergences. Status `Draft` → `partial`. Five open questions closed against files now on disk (FR-014, FR-015, FR-017, FR-024, FR-025); four left open in Known Divergences. FR-009/SC-003 aligned with the constitution's five dense trees. Status vocabulary lowercased to match the template header. | — |

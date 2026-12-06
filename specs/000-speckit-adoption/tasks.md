@@ -31,6 +31,9 @@ being true.
       commit (`356df1e`)
 - [x] T009 [US2] Read exemptions from UNCLAIMED.md's table column only — prose granting an
       exemption had silently excused all 106 files under `web/src` (`b8b65d4`)
+- [x] T018 [US2] `TestEveryClaimOwnsAFile` — a claim must match a path git would keep (FR-026).
+      Added after `internal/web/static/spa/.gitkeep` was deleted a second time (`c5172ac`)
+      while spec 008 kept claiming it and every check above stayed green (`unreleased`)
 
 **Checkpoint**: 375 paths, one owner each, enforced.
 

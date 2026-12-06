@@ -21,7 +21,8 @@ Three were too severe to file:
   three and put one back. Fixed in `935cd0f`. Found by the critic reviewing this triage — no spec
   admitted it.
 - **A clean checkout did not compile.** `internal/web/static/spa/.gitkeep` was deleted in
-  `a0ab02f`; CI stayed green because both Go jobs recreate it. Fixed in `88e70af`.
+  `a0ab02f`; CI stayed green because both Go jobs recreate it. Fixed in `88e70af`, deleted again
+  in `c5172ac` the same way, and now held in place by the claim check (spec 000, FR-026).
 - **The ownership gate could be disarmed by prose.** `unclaimed()` read every backtick in
   `UNCLAIMED.md`, and the word `web/src` inside one row's *reason* exempted all 106 files under
   it. The gate reported green over the largest tree in the repository. Tightened to read the
