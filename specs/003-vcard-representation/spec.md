@@ -4,7 +4,8 @@ Kind: component
 Status: shipped
 Constitution: v1.0.0
 
-Reconstructed from the implementation at `23a167c`, released as v0.4.0 (`CHANGELOG.md:9`). Nothing
+Reconstructed from the implementation at `23a167c`, released as v0.4.0 (`CHANGELOG.md`, section
+`[0.4.0]`). Nothing
 below was designed and then built; every requirement was read out of the shipped code and carries
 the citation that proves it. Where the code does something the requirements do not endorse, it is
 recorded under **Known Divergences** rather than promoted into a requirement.
@@ -27,7 +28,8 @@ CardDAV, or synced outward, and every value still means what it meant on the way
 **Why this priority**: this is the defect the domain exists to prevent. Before the value-type-aware
 encoder, every stored photo came out as `PHOTO:data:image/jpeg;base64\,/9j/…` and did not render on
 iOS, and `CATEGORIES:work\,friends` decoded as one category named `work,friends`
-(`internal/vcard/encoder.go:15-42`, `CHANGELOG.md:101`).
+(`internal/vcard/encoder.go:15-42`; `CHANGELOG.md`, section `[0.3.0]`, "Contact photos were
+corrupted on write").
 
 **Independent Test**: create a contact with `{"fields":{"categories":["work","friends"]}}`, export
 via `GET /api/v1/export/vcard`, and confirm the line reads `CATEGORIES:work,friends`. This is
@@ -406,7 +408,7 @@ reused, and each is replaced below by a labelled cross-reference. The surviving 
 
 ## Status
 
-Shipped at **v0.4.0** (`23a167c`, `CHANGELOG.md:9`). Every requirement stated above is true of that
+Shipped at **v0.4.0** (`23a167c`; `CHANGELOG.md`, section `[0.4.0]`). Every requirement stated above is true of that
 build. The gaps are in *enforcement*, not in behaviour — see Known Divergences for the three
 requirement groups with no automated test and the one invariant nothing checks mechanically.
 
@@ -450,7 +452,8 @@ Touched but **not** owned. Each is cited above as evidence, never claimed:
 - `internal/service/importer.go` — splits an uploaded file and injects UIDs (spec 005).
 - `cmd/server/cli.go` — the dispatch contract `reencode-vcards` is reached through (spec 008).
 
-Provenance: `CHANGELOG.md:98-104` (the defect this domain was created to fix) and
+Provenance: `CHANGELOG.md`, section `[0.3.0]`, "Contact photos were corrupted on write" (the
+defect this domain was created to fix) and
 `.github/workflows/ci.yml:224-296` (the end-to-end assertions).
 
 ## Enforced By
@@ -630,3 +633,4 @@ cards, with no data migration.
 | 2026-08-07 | v0.4.0 | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | v0.4.0 | Conformed to the house template. Withdrew FR-028, FR-029 and FR-030 to spec 007 and FR-041 to spec 008 under constitution Principle VII; numbers retired, not reused. Moved eight admissions out of Edge Cases into Known Divergences and added four more (unenforced FR-010, untested FR-020/FR-021, indirectly enforced FR-005/FR-009, untested splitter discard). | — |
 | 2026-08-07 | unreleased | Citations only; no requirement changed. Three line references into files this spec does not own were re-anchored after D1 and D3 moved them: the `sha256`/`hex` copy of the ETag formula in `internal/carddav/backend.go` (`:274` → `:287-288`, moved by the 413 check), the `cardToString` re-encode on the same PUT path (`:273` → `:274`), and `openCLIDatabase` in `cmd/server/cli.go` (`:108-136` → `:109-138`, which now also returns the loaded config). Specs 001, 004 and 008 were re-anchored by those changes; this one was missed. | D1, D3 |
+| 2026-12-06 | unreleased | Citations only; no requirement changed. The references into `CHANGELOG.md` named line numbers, and every entry added above them moved those lines — two had been pointing into a later release since v0.5.0. They now name the section and the entry, which do not move. | — |

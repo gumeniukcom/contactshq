@@ -70,7 +70,8 @@ discarded, and confirms.
 **Why this priority**: This is the payoff. It is P1 alongside Story 1 because before v0.4.0 the
 per-field choice on this screen **did nothing** — the UI sent keys like `first_name` while the
 server resolved by vCard property name, so every key missed and the winner's value always won
-(`CHANGELOG.md:107-112`). A merge screen that silently ignores the user's choices is worse than
+(`CHANGELOG.md`, section `[0.3.0]`, "Per-field choice in the merge screen did nothing"). A merge
+screen that silently ignores the user's choices is worse than
 no screen, because it destroys data while looking careful.
 
 **Independent Test**: Open a pair with a work address on one side and a home address on the
@@ -106,8 +107,8 @@ keep showing a contact that no longer exists.
 **Why this priority**: A merge that leaves the sync layer inconsistent undoes itself. Before
 v0.4.0 the merge wrote through a path that skipped seven child tables and did not advance the
 collection's change counter, so CardDAV clients never learned the surviving contact had changed
-(`CHANGELOG.md:111-113`). Leaving the loser's sync state behind makes the next export re-create
-it from the remote or raise a conflict for a contact that no longer exists
+(`CHANGELOG.md`, the same `[0.3.0]` entry). Leaving the loser's sync state behind makes the
+next export re-create it from the remote or raise a conflict for a contact that no longer exists
 (`internal/service/merge_service.go:166-169`).
 
 **Independent Test**: Merge two contacts and inspect the change journal and the sync-state rows
@@ -1089,3 +1090,4 @@ characterisation test can pin what the bucketed scan must reproduce
 | 2026-08-07 | — | Rewritten to the house template: header replaced (Kind/Status/Constitution; `Feature Branch`, `Created`, `Status: Implemented` and the scope-note comment removed), `Dependencies` and `Out of Scope` folded into Assumptions, `Open Questions` folded into Known Divergences, and `Status`/`Code Paths`/`References`/`Enforced By`/`Known Divergences`/`Amendments` added in template order. Ownership narrowed to an explicit per-file list; `References` restated as an eight-entry list with owning spec named. Every admission moved out of Edge Cases and Assumptions into Known Divergences, leaving Edge Cases as answered boundary conditions. `Enforced By` written from grep-verified test names, and five unenforced areas (handler layer, FR-028, FR-049, benchmark-only SC-001/SC-002, FR-021) recorded as gaps. FR-021, FR-032 and FR-033 restated so each is stated once and unambiguously, since sibling specs defer here. SC-001/SC-002 stripped of their test-file citations, which the template's success-criteria lint rejects. The open question about missing Spec Kit templates is closed: `.specify/templates/overrides/spec-template.md` and `.specify/memory/constitution.md` now exist and are what this rewrite followed. | — |
 | 2026-08-07 | unreleased | **D5** — detection now buckets on secondary emails and second phone numbers, not only on `contacts.email` / `contacts.phone`. Added FR-001a (union of flat and child values, never substitution — migration 014 backfilled nothing) and FR-001b (one contact per bucket at most once, because a repeated entry inflates the bucket against the cap of FR-010 rather than creating a false pair); widened FR-013 to require two narrow `(contact_id, value)` projections rather than a relation load or a join; corrected the Assumptions bullet that said the primary columns represent the contact. Removed the "Detection is blind to the child tables" divergence, which is no longer true, and replaced it with four narrower admissions: the `seen` set costs about 50% more memory on every scan (4.9 MB → 7.3 MB at 10 000 contacts, same machine and session), the bucket cap now counts secondary values and can therefore *stop* reporting a pair it used to report, only the two child tables the scorer can match on are read, and the detector and the subset check still normalise phone numbers two different ways. Restated SC-001/SC-002 with the new measurements and named the machines, since the 2026-08-06 and 2026-08-07 figures are not comparable. Added a divergence recording that no benchmark measures the new query. | — |
 | 2026-08-07 | unreleased | D4: corrected the statement that `internal/handler/` holds exactly two test files (it holds three; `backup_download_test.go` is owned by spec 005) and rewrapped the paragraph. Wording only; no requirement, enforcer or code path changed here. | D4 |
+| 2026-12-06 | unreleased | Citations only; no requirement changed. The references into `CHANGELOG.md` named line numbers, and every entry added above them moved those lines — two had been pointing into a later release since v0.5.0. They now name the section and the entry, which do not move. | — |

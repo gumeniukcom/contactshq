@@ -460,7 +460,8 @@ methods listed in `RequestMethods`, so the WebDAV verbs are registered at the co
 
 Shipped. Every requirement above is serving at `23a167c` (tag `v0.4.0`). The CardDAV surface
 and the onboarding surfaces predate that tag; the CTag and RFC 6578 `sync-collection`
-extensions shipped in v0.2.0 (`CHANGELOG.md:209-212`). Nothing in this spec is aspirational —
+extensions shipped in v0.2.0 (`CHANGELOG.md`, section `[0.2.0]`). Nothing in this spec is
+aspirational —
 where shipped behaviour is wrong or unenforced it is recorded under Known Divergences, not
 softened here.
 
@@ -706,3 +707,4 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 | 2026-08-07 | v0.4.0 | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | v0.4.0 | Restructured to the house template; ownership of `internal/carddav/server.go` recorded here in full; admissions moved from Edge Cases and Assumptions into Known Divergences; corrected the claim that the setup guide was the only server-rendered page loading a CDN asset (`landing.html:7` does too). | — |
 | 2026-08-07 | unreleased | D1: `carddav.max_resource_bytes` is now enforced on `PUT` through `/dav` with a 413 (FR-036 added, enforced by `TestPutRejectsACardOverTheAdvertisedLimit`, `TestPutAcceptsACardAtTheAdvertisedLimit`, `TestPutIsUnboundedWhenNoLimitIsSet`). The divergence that it was "advertised, never enforced" is replaced by three narrower ones: the limit binds the `/dav` write path only — so a card stored above it via the API, an import or inbound sync becomes permanently unwritable from a device; a refusal is diagnosable only from one access-log line; and `/dav` is exempt from Principle III's fixed error text, which is why the 413 body carries the byte counts. The paired divergence saying `CHANGELOG.md` was wrong to promise a 413 is removed — the changelog is now right, and carries the upgrade note and pre-flight query. FR-011 is unchanged and still untested: only enforcement gained enforcers, not the advertisement. Backend and test line citations throughout renumbered for the inserted code. | — |
+| 2026-12-06 | unreleased | Citations only; no requirement changed. The references into `CHANGELOG.md` named line numbers, and every entry added above them moved those lines — two had been pointing into a later release since v0.5.0. They now name the section and the entry, which do not move. | — |
