@@ -89,6 +89,9 @@ func (h *UserHandler) DeleteMe(c *fiber.Ctx) error {
 	userID := c.Locals("userID").(string)
 
 	if err := h.userService.Delete(c.Context(), userID); err != nil {
+		if errors.Is(err, service.ErrLastAdmin) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to delete account"})
 	}
 

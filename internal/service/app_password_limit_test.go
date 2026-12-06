@@ -189,3 +189,5 @@ func TestAppPassword_CapIsPerUser(t *testing.T) {
 	_, _, err = svc.Create(ctx, "u2", "first for this user")
 	require.NoError(t, err, "another account has its own quota")
 }
+
+func (r *stubUserRepo) CountByRole(context.Context, string) (int, error) { return 0, nil }

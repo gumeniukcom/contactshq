@@ -123,3 +123,5 @@ func TestVerifyCredentials_CancelledContextDoesNotTakeASlot(t *testing.T) {
 		t.Fatal("a cancelled request waited for a slot instead of giving up")
 	}
 }
+
+func (r *blockingUserRepo) CountByRole(context.Context, string) (int, error) { return 0, nil }

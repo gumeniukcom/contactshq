@@ -161,3 +161,5 @@ func TestDavAuth_UntrustedForwardedHeaderCannotMintBuckets(t *testing.T) {
 		davRequest(t, srv, "203.0.113.9:5000", "198.51.100.99", "wrong-x"),
 		"a spoofed X-Forwarded-For must not reset the budget")
 }
+
+func (r *countingUserRepo) CountByRole(context.Context, string) (int, error) { return 0, nil }

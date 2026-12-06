@@ -101,7 +101,7 @@ then repeat each with a non-admin token and confirm `403`.
 
 1. **Given** an administrator's access token, **When** `GET /api/v1/admin/users` is called,
    **Then** a paginated list is returned with `users`, `total`, `limit`, `offset`
-   (`internal/handler/admin_handler.go:18-33`).
+   (`internal/handler/admin_handler.go:19-34`).
 2. **Given** an instance with registration closed, **When** the administrator posts to
    `/api/v1/admin/users`, **Then** the account is created with role `user` and public
    `/auth/register` remains closed — the admin route is deliberately wired to the
@@ -113,12 +113,17 @@ then repeat each with a non-admin token and confirm `403`.
    (`internal/handler/middleware/admin.go`, `internal/handler/registration_policy_test.go:169`).
 4. **Given** an administrator, **When** `PUT /api/v1/admin/users/:id/role` is called with anything
    other than `"user"` or `"admin"`, **Then** the response is `400`
-   (`internal/handler/admin_handler.go:47-49`).
+   (`internal/handler/admin_handler.go:48-50`).
 5. **Given** an administrator deletes a user, **When** the row is removed, **Then** every table
    keyed on that user is cascaded by the database
    (`internal/repository/bun_user.go:48-51`, `ON DELETE CASCADE` in `migrations/001_init.up.sql`
    and twelve later migrations; SQLite enforcement relies on the `foreign_keys` pragma set in
    `internal/repository/db.go:33`).
+6. **Given** the instance's only administrator, **When** their role is set to `"user"` or their
+   account is deleted through any route — `PUT /api/v1/admin/users/:id/role`,
+   `DELETE /api/v1/admin/users/:id` or `DELETE /api/v1/users/me` — **Then** the request is
+   refused with `409` and nothing changes (`internal/service/user.go`, `isLastAdmin`;
+   `internal/handler/admin_handler.go`; `internal/handler/user_handler.go`).
 
 ---
 
@@ -140,17 +145,17 @@ CardDAV request with the old password in the same second and confirm `401`.
    returned and never includes the password hash (`json:"-"` on
    `internal/domain/user.go:14`).
 2. **Given** an email already used by another account, **When** `PUT /api/v1/users/me` tries to
-   take it, **Then** the response is `409` (`internal/service/user.go:73-82`).
+   take it, **Then** the response is `409` (`internal/service/user.go:83-92`).
 3. **Given** a wrong current password, **When** `PUT /api/v1/users/me/password` is called, **Then**
-   the response is `401` and nothing is written (`internal/service/user.go:105-107`).
+   the response is `401` and nothing is written (`internal/service/user.go:115-117`).
 4. **Given** a new password shorter than 8 characters, **When** the change is submitted, **Then**
    the response is `400` (`internal/handler/user_handler.go:73-75`).
 5. **Given** a successful password change, **When** a CardDAV client retries with the old password,
    **Then** it is rejected immediately because the cached verdicts for that account were dropped
-   (`internal/service/user.go:120`, `cmd/server/main.go:296`,
+   (`internal/service/user.go:130`, `cmd/server/main.go:296`,
    `internal/service/user_set_password_test.go:99`).
 6. **Given** a valid token, **When** `DELETE /api/v1/users/me` is called, **Then** the account is
-   deleted (`internal/handler/user_handler.go:88-96`). No SPA screen calls this route —
+   deleted (`internal/handler/user_handler.go:88-99`). No SPA screen calls this route —
    `web/src/api/users.ts` exposes only get/update/change-password.
 
 ---
@@ -256,17 +261,17 @@ flow anywhere in the codebase.
 
 1. **Given** an interactive terminal, **When** `set-password you@example.com` runs, **Then** the
    password is prompted twice with echo disabled and mismatches are rejected
-   (`cmd/server/cli.go:257-283`).
+   (`cmd/server/cli.go:259-285`).
 2. **Given** a pipe, **When** `--stdin` is passed, **Then** the first line of stdin is used; without
    the flag the command refuses rather than reading a non-terminal
-   (`cmd/server/cli.go:241-261`, `cmd/server/cli_test.go:76`).
+   (`cmd/server/cli.go:243-263`, `cmd/server/cli_test.go:76`).
 3. **Given** a password written as a command-line argument, **When** the command runs, **Then** it
    is a usage error: the command accepts exactly one positional, the email
-   (`cmd/server/cli.go:157-165`, `cmd/server/cli_test.go:63`). The prohibition itself is stated by
+   (`cmd/server/cli.go:159-167`, `cmd/server/cli_test.go:63`). The prohibition itself is stated by
    **008 FR-060**, which owns `cmd/server/cli.go`; this scenario records how it is observed here.
 4. **Given** a new password shorter than 8 characters, **When** it is entered, **Then** the command
    exits without writing, and it never creates an account and never changes a role
-   (`internal/service/user.go:124-155`, `internal/service/user_set_password_test.go:69`).
+   (`internal/service/user.go:134-165`, `internal/service/user_set_password_test.go:69`).
 5. **Given** an unknown email, **When** the command runs, **Then** the exit code distinguishes that
    case from a short password, an unreachable database and an unmigrated schema. The code values
    are defined by **008 FR-059** (`cmd/server/cli.go:21-29`); what this spec requires is that the
@@ -274,10 +279,40 @@ flow anywhere in the codebase.
 6. **Given** success, **When** the command finishes, **Then** it prints that existing sessions stay
    signed in — quoting the token lifetimes this process's configuration actually holds — and that a
    running server keeps cached CardDAV verdicts for up to five minutes
-   (`cmd/server/cli.go:202-238`, `cmd/server/cli_test.go:118`, `:179`).
+   (`cmd/server/cli.go:204-240`, `cmd/server/cli_test.go:118`, `:179`).
 7. **Given** a database with no schema, **When** the command runs, **Then** it exits `5` *before*
    asking for a password, so the operator is not made to type a secret twice for nothing
-   (`cmd/server/cli.go:167-177`, `cmd/server/cli_test.go:207`).
+   (`cmd/server/cli.go:169-179`, `cmd/server/cli_test.go:207`).
+
+---
+
+### User Story 8 - Appoint an administrator from the host (Priority: P2)
+
+An instance has no administrator: the last one was removed before the guard existed, or the only
+one has lost access to their account. With shell access to the host (or `docker exec`), the
+operator runs `contactshq set-role <email> admin` and that account can reach the admin screens
+again.
+
+**Why this priority**: rare, but until this command existed the only way back was editing the
+database by hand. It sits beside `set-password` for the same reason: some repairs need the host.
+
+**Independent Test**: seed a database with two users, run the command to promote one and to step
+the other down, and confirm from the stored rows that a second demotion is refused.
+
+**Acceptance Scenarios**:
+
+1. **Given** a user who is not an administrator, **When** `contactshq set-role <email> admin`
+   runs, **Then** the stored role is `admin` and the command exits `0`.
+2. **Given** an unknown email, **When** the command runs, **Then** it exits `3`, the code
+   `set-password` uses for the same outcome.
+3. **Given** the instance's only administrator, **When** the command is asked to make them a
+   plain user, **Then** it exits `1`, says that another administrator must be appointed first,
+   and leaves the role unchanged. The command line is not a way around the guard.
+4. **Given** a role other than `user` or `admin`, **When** the command runs, **Then** it exits
+   `2` without opening the database.
+5. **Given** a successful run, **When** the command finishes, **Then** it states that sessions
+   already open keep their earlier role until their access token expires, and quotes the
+   configured access-token lifetime.
 
 ---
 
@@ -377,14 +412,14 @@ flow anywhere in the codebase.
 - **FR-021**: `GET /api/v1/users/me` MUST return the caller's profile.
   (`internal/handler/user_handler.go:18-30`)
 - **FR-022**: `PUT /api/v1/users/me` MUST update display name and/or email, and MUST return `409`
-  when the requested email belongs to another account. (`internal/service/user.go:64-94`)
+  when the requested email belongs to another account. (`internal/service/user.go:74-104`)
 - **FR-023**: `PUT /api/v1/users/me/password` MUST require the current password, MUST enforce the
   8-character minimum, and MUST answer `401` when the current password is wrong.
-  (`internal/handler/user_handler.go:61-86`, `internal/service/user.go:96-107`)
+  (`internal/handler/user_handler.go:61-86`, `internal/service/user.go:106-117`)
 - **FR-024**: A successful password change MUST invalidate that account's cached CardDAV
-  authentication verdicts immediately. (`internal/service/user.go:120`, `cmd/server/main.go:296`)
+  authentication verdicts immediately. (`internal/service/user.go:130`, `cmd/server/main.go:296`)
 - **FR-025**: `DELETE /api/v1/users/me` MUST delete the caller's account, and the database MUST
-  cascade every dependent row. (`internal/handler/user_handler.go:88-96`,
+  cascade every dependent row. (`internal/handler/user_handler.go:88-99`,
   `internal/repository/bun_user.go:48-51`, `ON DELETE CASCADE` across `migrations/`)
 
 **App passwords as a second credential class**
@@ -431,7 +466,7 @@ flow anywhere in the codebase.
   (`internal/carddav/throttle.go:21-25`)
 - **FR-040**: The credential invalidation callbacks MUST be wired from the user service and the
   app-password service to the CardDAV verdict cache in the composition root.
-  (`cmd/server/main.go:293-297`, `internal/service/user.go:20-45`)
+  (`cmd/server/main.go:293-297`, `internal/service/user.go:30-55`)
 
 **Credential-cost rate limiting**
 
@@ -459,23 +494,23 @@ flow anywhere in the codebase.
   and by Constitution Principle III. This spec observes it in User Story 7 scenario 3 and measures
   its consequence in SC-008.
 - **FR-046**: *Withdrawn — cross-reference only.* Interleaved flag parsing (`parseInterleaved`
-  rather than `fs.Parse`) is a property of the shared parser at `cmd/server/cli.go:69`, used by
+  rather than `fs.Parse`) is a property of the shared parser at `cmd/server/cli.go:70`, used by
   every subcommand; it is stated by **008 FR-061**.
 - **FR-047**: `contactshq set-password` MUST enforce the same 8-character minimum as the HTTP API,
   MUST NOT create an account, and MUST NOT change a role — recovering access must not be a way to
-  grant yourself one. (`internal/service/user.go:124-155`)
+  grant yourself one. (`internal/service/user.go:134-165`)
 - **FR-048**: *Withdrawn — cross-reference only.* The exit-code table is declared once as package
   constants at `cmd/server/cli.go:21-29` and shared by every subcommand; it is stated by
   **008 FR-059**. This spec keeps only the outcome it depends on, SC-009.
 - **FR-049**: *Withdrawn — cross-reference only.* "A subcommand MUST NOT run migrations and MUST
   refuse to operate on a database with no schema" is a property of the shared helper
-  `openCLIDatabase` (`cmd/server/cli.go:109-138`); it is stated by **008 FR-062**.
+  `openCLIDatabase` (`cmd/server/cli.go:111-140`); it is stated by **008 FR-062**.
 - **FR-050**: On success `set-password` MUST state that existing sessions remain valid and that a
   running server keeps cached CardDAV verdicts. The token lifetimes it quotes MUST come from the
   configuration this process loaded — not from literals in the message — and the message MUST say
   that those are the values *this* process read, since a server started with a different
   environment or working directory is using different ones.
-  (`cmd/server/cli.go:202-238`, `internal/config/config.go:181-182`)
+  (`cmd/server/cli.go:204-240`, `internal/config/config.go:181-182`)
 
 **Web client behaviour**
 
@@ -490,6 +525,20 @@ flow anywhere in the codebase.
 - **FR-054**: The app-password screen MUST show the generated token once with an explicit
   "copy it now" warning and MUST warn on deletion that devices lose access immediately.
   (`web/src/views/settings/AppPasswordsView.vue:30-75`)
+
+**Administrators as a protected resource**
+
+- **FR-055**: An instance MUST keep at least one administrator. Setting an administrator's role
+  to `user`, or deleting an administrator's account — through `PUT /api/v1/admin/users/:id/role`,
+  `DELETE /api/v1/admin/users/:id` or `DELETE /api/v1/users/me` — MUST be refused with `409`
+  when no other administrator would remain. A promotion is never refused.
+  (`internal/service/user.go`: `isLastAdmin`, `UpdateRole`, `Delete`)
+- **FR-056**: `contactshq set-role <email> <role>` MUST set the named user's role to `user` or
+  `admin`, MUST refuse any other role before opening the database, MUST report an unknown email
+  with exit code `3`, and MUST apply the guard of FR-055: the command repairs an instance that
+  has no administrator and is not a way to produce one. On success it MUST state that sessions
+  already open keep their earlier role until their access token expires, quoting the configured
+  access-token lifetime rather than a literal. (`cmd/server/set_role.go`)
 
 ### Key Entities
 
@@ -580,6 +629,8 @@ routes (008); or the CLI dispatch contract as a class (008).
 - `internal/carddav/authcache.go`
 - `internal/carddav/auth.go`
 - `cmd/server/set_password.go`
+- `cmd/server/set_role.go`
+- `cmd/server/set_role_test.go`
 - `internal/carddav/authcache_test.go`
 - `internal/carddav/authcache_invalidate_test.go`
 - `internal/carddav/throttle.go`
@@ -605,6 +656,7 @@ routes (008); or the CLI dispatch contract as a class (008).
 - `internal/service/auth_registration_policy_test.go`
 - `internal/service/user.go`
 - `internal/service/user_set_password_test.go`
+- `internal/service/user_role_test.go`
 - `internal/service/app_password.go`
 - `internal/service/app_password_limit_test.go`
 - `migrations/017_app_passwords.up.sql`
@@ -753,6 +805,20 @@ Neighbouring specs:
 - `TestSetPassword_RefusesAnUnmigratedDatabaseBeforePrompting` (`cmd/server/cli_test.go:207`) —
   User Story 7 scenario 7. *(File owned by spec 008.)*
 
+**Administrators as a protected resource**
+
+- `TestDelete_RefusesToRemoveTheLastAdmin`, `TestDelete_AllowsAnAdminWhenAnotherRemains`,
+  `TestDelete_LeavesAnOrdinaryUserUnaffected`, `TestUpdateRole_RefusesToDemoteTheLastAdmin`,
+  `TestUpdateRole_AllowsDemotionWhenAnotherAdminRemains`, `TestUpdateRole_RejectsAnUnknownRole`,
+  `TestSetRole_AddressesTheUserByEmail` (`internal/service/user_role_test.go`) — FR-055, FR-056.
+  They assert the service's error; no test drives the HTTP handlers for the `409` itself, and
+  nothing makes two requests race.
+- `TestSetRole_RequiresAnEmailAndARole`, `TestSetRole_RejectsAnUnknownRole`,
+  `TestSetRole_AppointsDemotesAndProtectsTheLastAdmin`,
+  `TestSetRole_EpilogueQuotesTheRunningConfiguration` (`cmd/server/set_role_test.go`) — FR-056,
+  User Story 8 scenarios 1–5. The appoint-demote-refuse test reads the roles back from the
+  database rather than trusting what the command printed.
+
 **Web client**
 
 - `web/src/api/client.spec.ts` — `attaches the stored access token` (:42),
@@ -769,23 +835,23 @@ Neighbouring specs:
    even deleting the user does **not** invalidate an outstanding access token, because `JWTAuth`
    never touches the database (`internal/handler/middleware/auth.go:22-30`). The documented
    instance-wide remedy is rotating `CHQ_AUTH_JWT_SECRET` and restarting
-   (`internal/config/config.go:177-180`, `cmd/server/cli.go:202-238`). A *refresh* does re-read the
+   (`internal/config/config.go:177-180`, `cmd/server/cli.go:204-240`). A *refresh* does re-read the
    user, so a deleted account cannot mint a new pair (`internal/service/auth.go:190-196`).
 2. **A demoted administrator keeps administrator rights until their access token expires.**
    `AdminOnly` reads the `role` claim, not the stored row
    (`internal/handler/middleware/admin.go:9`), which is the FR-015 barrier operating on stale data.
 3. **Changing an email does not invalidate cached CardDAV verdicts.** `UpdateProfile` never calls
-   the credential invalidator (`internal/service/user.go:64-94`), while the cache is keyed on
+   the credential invalidator (`internal/service/user.go:74-104`), while the cache is keyed on
    `email + SHA-256(password)` (`internal/carddav/authcache.go:46-49`). The *old* address plus the
    unchanged password therefore keeps opening `/dav` for up to five minutes. Password change and
    app-password deletion both invalidate (FR-024, FR-030); this path is the inconsistency, and
    whether it should be closed is an open question.
 4. **`set-password` cannot invalidate a running server's cache**, because it is a separate process
    holding its own state. The command says so; restarting the server is the stated remedy
-   (`cmd/server/cli.go:218-221`).
+   (`cmd/server/cli.go:220-223`).
 5. **The lifetimes `set-password` prints are this process's, not provably the running server's.**
    The epilogue no longer hardcodes numbers — it quotes `auth.token_ttl` and `auth.refresh_ttl`
-   from the configuration the subcommand itself loaded (`cmd/server/cli.go:198`,
+   from the configuration the subcommand itself loaded (`cmd/server/cli.go:200`,
    `internal/config/config.go:219-228`). That is a narrower limitation than the stale literals it
    replaces, but it is still one: config lookup is working-directory relative
    (`internal/config/config.go:233-236`) and the environment is per-process, so
@@ -795,11 +861,12 @@ Neighbouring specs:
    `CHQ_AUTH_TOKEN_TTL` decodes as nanoseconds (`3600` is 3.6µs), so the epilogue will faithfully
    print an absurd value — that is the server's behaviour too, and this command only makes it
    visible.
-6. **Nothing prevents an instance from losing its last administrator.** `PUT /admin/users/:id/role`
-   and `DELETE /admin/users/:id` have no "last admin" guard and no self-protection, and
-   `set-password` deliberately never touches roles (`internal/handler/admin_handler.go:39-66`,
-   `internal/service/user.go:124-128`). No CLI subcommand can grant the admin role back; recovery
-   would mean editing the database. Whether this should be preventable is an open question.
+6. **The last-administrator guard is a count followed by a write, not one atomic statement.**
+   Two requests that each demote or delete a different administrator can both read a count of
+   two and both proceed, and the instance is left with none. Closing that needs a conditional
+   update or a row lock, which the single-instance deployment this project supports has little
+   reason to pay for; `set-role` repairs the result. Until 2026-12-06 there was no guard at
+   all, and no command to appoint an administrator afterwards.
 7. **Two registrations racing for the very first account could both come out as administrators.**
    The count and the insert are not one transaction, so FR-002 holds only under the assumption that
    a self-hosted instance's first user is its owner; the code documents this as acceptable
@@ -840,7 +907,7 @@ Neighbouring specs:
     `TestSetPassword_HashIsAcceptedByBothVerifiers`
     (`internal/carddav/server.go:251-259`, `internal/service/user_set_password_test.go:128`).
 16. **`DELETE /api/v1/users/me` has no confirmation step and no UI.** It deletes on the first call
-    (`internal/handler/user_handler.go:88-96`), so FR-025 ships as an API-only capability that no
+    (`internal/handler/user_handler.go:88-99`), so FR-025 ships as an API-only capability that no
     shipped screen exercises.
 17. **Several requirements have no enforcer at all.** Stated louder than the rest, per Constitution
     Principle VI: FR-021, FR-022 and FR-025 (profile read, the `409` on a taken email, self-delete
@@ -867,3 +934,4 @@ Neighbouring specs:
 | 2026-08-07 | v0.4.0-3-g23a167c | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | v0.4.0-3-g23a167c | Conformed to the house template; withdrew FR-045, FR-046, FR-048 and FR-049 in favour of spec 008 (FR-060, FR-061, FR-059, FR-062) and left their numbers as labelled cross-references; merged the trusted-proxy trust rule into a single statement at FR-044; folded Scope Note into Code Paths, Dependencies into References and Open Questions into Known Divergences. | — |
 | 2026-08-07 | unreleased | FR-050 now requires the `set-password` epilogue to quote `auth.token_ttl` and `auth.refresh_ttl` from the loaded configuration and to say those are *this* process's values; the hardcoded "default 24h"/"default 720h" are gone. Known Divergence 5 no longer records stale literals — it records the narrower limitation that replaced them (a subcommand cannot see the running server's environment, and config lookup is working-directory relative). Added User Story 7 scenario 7: the schema check now runs before the password prompt. | D3 |
+| 2026-12-06 | unreleased | An instance now keeps at least one administrator. Added FR-055: demoting or deleting the last administrator is refused with `409`, on all three routes that could do it. Added FR-056 and User Story 8: `contactshq set-role <email> <role>` appoints an administrator, which repairs an instance that has none and was not possible before. Closed the divergence "Nothing prevents an instance from losing its last administrator" and replaced it with the narrower one that remains: the guard is a count followed by a write. Line citations into the five files this changed were moved to follow the edit. | — |

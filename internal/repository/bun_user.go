@@ -59,6 +59,12 @@ func (r *BunUserRepository) List(ctx context.Context, limit, offset int) ([]*dom
 	return users, count, err
 }
 
+func (r *BunUserRepository) CountByRole(ctx context.Context, role string) (int, error) {
+	var count int
+	err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM users WHERE role = ?", role).Scan(&count)
+	return count, err
+}
+
 func (r *BunUserRepository) ListAllIDs(ctx context.Context) ([]string, error) {
 	var ids []string
 	rows, err := r.db.QueryContext(ctx, "SELECT id FROM users")

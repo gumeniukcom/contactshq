@@ -214,6 +214,19 @@ Exit codes: `0` success, `2` usage error, `3` no such user, `4` database unreach
 checked before the password is asked for, so an unmigrated one fails with `5` rather than
 after you have typed a password twice.
 
+### No administrator left
+
+An instance always keeps at least one administrator: the server refuses to demote or delete
+the last one. If an instance has none anyway — it lost the administrator before that rule
+existed, or the only one can no longer sign in — appoint one from the machine that runs it:
+
+```bash
+./contactshq set-role you@example.com admin
+```
+
+The role must be `admin` or `user`. Sessions that are already open keep the role they started
+with until their access token expires; signing in again applies the new one.
+
 ### Repairing vCards written by an older version
 
 Earlier releases escaped every vCard value the same way, which corrupted three kinds of

@@ -217,7 +217,8 @@ next start rather than `running`.
 ### User Story 7 - Operate the instance from a shell (Priority: P3)
 
 The same binary is the admin tool. `contactshq set-password you@example.com` recovers a locked-out
-account; `contactshq reencode-vcards` repairs stored cards; `contactshq version` and `help`
+account; `contactshq reencode-vcards` repairs stored cards; `contactshq set-role you@example.com
+admin` appoints an administrator; `contactshq version` and `help`
 explain themselves. A subcommand never needs the signing secret, never takes a password as an
 argument, and never starts a server by accident.
 
@@ -602,29 +603,29 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   (`cmd/server/main.go:52-58`).
 - **FR-057**: The first argument MUST be matched against a whitelist; an unrecognised one MUST print
   usage and exit `2` and MUST NEVER fall through to starting the server
-  (`cmd/server/cli.go:31-62`, `cmd/server/cli_test.go:32-39`).
+  (`cmd/server/cli.go:32-63`, `cmd/server/cli_test.go:32-39`).
 - **FR-058**: An argument beginning with a dash MUST be treated as a server flag, not a subcommand
-  (`cmd/server/cli.go:41-45`, `cmd/server/cli_test.go:26-31`).
+  (`cmd/server/cli.go:42-46`, `cmd/server/cli_test.go:26-31`).
 - **FR-059**: Exit codes MUST be stable and distinct, declared once as package constants:
   `0` success, `1` generic failure, `2` usage, `3` no such user, `4` database unreachable,
   `5` database not migrated (`cmd/server/cli.go:21-29`).
 - **FR-060**: A secret MUST NEVER be accepted as a command-line argument — argv is visible in the
   process list, `/proc/<pid>/cmdline`, shell history and container inspection. A password MUST be
   prompted twice without echo and the two entries compared, or read from standard input behind an
-  explicit `--stdin` (`cmd/server/cli.go:140-151`, `:240-284`, `cmd/server/cli_test.go:63-90`,
+  explicit `--stdin` (`cmd/server/cli.go:142-153`, `:240-284`, `cmd/server/cli_test.go:63-90`,
   `.github/workflows/ci.yml:211-215`).
 - **FR-061**: Flag parsing MUST accept flags written after positional arguments — `parseInterleaved`
   rather than `fs.Parse` — because the standard parser stops at the first positional and would
   otherwise ignore `--stdin` in the form the documentation itself uses
-  (`cmd/server/cli.go:64-82`, `cmd/server/cli_test.go:80-102`).
+  (`cmd/server/cli.go:65-83`, `cmd/server/cli_test.go:80-102`).
 - **FR-062**: A subcommand MUST NOT run migrations, and MUST refuse to work on a database with no
   schema, exiting `5` and telling the operator to start the server once. The refusal MUST come
   before any prompt for a secret, so a missing schema does not cost the operator two password
   entries. The shared helper also returns the configuration it loaded, so a subcommand reporting on
   runtime behaviour quotes what this process read rather than a literal that can drift
-  (`cmd/server/cli.go:109-138`, `:167-177`, `cmd/server/cli_test.go:207`).
+  (`cmd/server/cli.go:111-140`, `:167-177`, `cmd/server/cli_test.go:207`).
 - **FR-063**: `version` and `help` MUST work without a database and MUST report the version injected
-  at build time (`cmd/server/cli.go:84-106`, `cmd/server/cli_test.go:40-53`).
+  at build time (`cmd/server/cli.go:85-108`, `cmd/server/cli_test.go:40-53`).
 
 **Build and delivery**
 
@@ -755,7 +756,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 - **Health report** — status, version, build time, queue depth, database reachability, applied
   schema version (`internal/handler/handler.go:258-292`).
 - **Subcommand** — a name in a whitelist mapped to a function taking argv, stdin and two writers,
-  returning an exit code (`cmd/server/cli.go:31-39`).
+  returning an exit code (`cmd/server/cli.go:32-40`).
 - **Release artefact** — a linux binary per architecture, an archive, and a multi-architecture
   container image tagged by version and conditionally by `latest` (`.goreleaser.yaml`).
 

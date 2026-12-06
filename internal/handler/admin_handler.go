@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
@@ -49,6 +50,9 @@ func (h *AdminHandler) UpdateUserRole(c *fiber.Ctx) error {
 	}
 
 	if err := h.userService.UpdateRole(c.Context(), userID, req.Role); err != nil {
+		if errors.Is(err, service.ErrLastAdmin) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to update role"})
 	}
 
@@ -59,6 +63,9 @@ func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
 	userID := c.Params("id")
 
 	if err := h.userService.Delete(c.Context(), userID); err != nil {
+		if errors.Is(err, service.ErrLastAdmin) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to delete user"})
 	}
 

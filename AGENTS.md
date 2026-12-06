@@ -115,6 +115,7 @@ The server binary doubles as an admin CLI (`cmd/server/cli.go`, no cobra):
 ```bash
 contactshq                        # no arguments → start the server
 contactshq set-password <email>   # recover a forgotten password
+contactshq set-role <email> <role> # appoint an administrator, or step one down
 contactshq reencode-vcards        # rewrite stored vCards with the current encoder
 contactshq version | help
 ```
@@ -189,7 +190,11 @@ left alone because nothing here touched the remote side.
 - **PostgreSQL coverage naming**: CI runs only `go test ./internal/repository/ -run TestPostgres`.
   A test that must pass on PostgreSQL has to live in package `repository` *and* be named
   `TestPostgres…`; anywhere else it simply never runs against PostgreSQL.
-- **First registered user is the admin.** No other code assigns the admin role.
+- **First registered user is the admin.** No other code assigns the admin role. An instance
+  keeps at least one: demoting or deleting the last administrator is refused with `409`
+  (`service.ErrLastAdmin`), and `contactshq set-role <email> admin` is how an instance with none
+  gets one back. The guard is a count followed by a write, so two simultaneous requests can
+  still get past it.
 - **Backup history lives in `backup_runs`, written inside `BackupService.CreateWithTrigger`**
   — not in the scheduled job, because the manual `POST /backup/create` runs synchronously in
   the handler and would otherwise never be recorded. Finalisation uses

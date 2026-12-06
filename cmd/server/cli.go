@@ -28,6 +28,7 @@ const (
 // end up with a running server and a password they think they changed.
 var subcommands = map[string]func(args []string, stdin io.Reader, stdout, stderr io.Writer) int{
 	"set-password":    runSetPassword,
+	"set-role":        runSetRole,
 	"reencode-vcards": runReencodeVCards,
 	"version":         runVersion,
 	"help":            runHelp,
@@ -82,6 +83,7 @@ func printUsage(w io.Writer) {
 Usage:
   contactshq                          start the server
   contactshq set-password <email>     set a user's password (interactive)
+  contactshq set-role <email> <role>  set a user's role to "admin" or "user"
   contactshq reencode-vcards          rewrite stored vCards with the current encoder
   contactshq version                  print version information
   contactshq help                     print this message

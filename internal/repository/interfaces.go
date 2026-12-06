@@ -15,6 +15,9 @@ type UserRepository interface {
 	Delete(ctx context.Context, id string) error
 	List(ctx context.Context, limit, offset int) ([]*domain.User, int, error)
 	ListAllIDs(ctx context.Context) ([]string, error)
+	// CountByRole returns how many users hold role. It is what tells the last administrator
+	// apart from an administrator.
+	CountByRole(ctx context.Context, role string) (int, error)
 }
 
 type AddressBookRepository interface {

@@ -17,6 +17,16 @@ const MinPasswordLen = 8
 // ErrPasswordTooShort reports a password below MinPasswordLen.
 var ErrPasswordTooShort = errors.New("password is too short")
 
+// ErrLastAdmin refuses the one change an instance cannot undo from the web UI: removing its
+// last administrator. Registration gives the role to the first account only, and every later
+// appointment is made by an administrator, so with none left nobody can appoint one. The
+// command `contactshq set-role` is the way back.
+var ErrLastAdmin = errors.New("an instance must keep at least one administrator")
+
+// ErrInvalidRole reports a role that is neither "user" nor "admin". The HTTP handler checks
+// this before calling in; the CLI does not, so the service does.
+var ErrInvalidRole = errors.New("role must be 'user' or 'admin'")
+
 // CredentialInvalidator is called after a credential stops being valid.
 //
 // It exists as a function type rather than an interface on the carddav package because
@@ -154,7 +164,37 @@ func (s *UserService) SetPassword(ctx context.Context, email, newPassword string
 	return nil
 }
 
+// isLastAdmin reports whether user is the instance's only administrator. A user who is not an
+// administrator, or who does not exist, is never the last one, so callers can ask before any
+// removal without a check of their own.
+//
+// The count and the removal are two statements, so two concurrent requests could each see the
+// other administrator and both proceed. Closing that needs a transaction or a conditional
+// update; this deployment has no concurrent administrators to speak of, and the command line
+// repairs the result if it ever happens.
+func (s *UserService) isLastAdmin(ctx context.Context, user *domain.User) (bool, error) {
+	if user == nil || user.Role != RoleAdmin {
+		return false, nil
+	}
+	count, err := s.userRepo.CountByRole(ctx, RoleAdmin)
+	if err != nil {
+		return false, err
+	}
+	return count <= 1, nil
+}
+
 func (s *UserService) Delete(ctx context.Context, id string) error {
+	user, err := s.userRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	last, err := s.isLastAdmin(ctx, user)
+	if err != nil {
+		return err
+	}
+	if last {
+		return ErrLastAdmin
+	}
 	return s.userRepo.Delete(ctx, id)
 }
 
@@ -162,7 +202,12 @@ func (s *UserService) List(ctx context.Context, limit, offset int) ([]*domain.Us
 	return s.userRepo.List(ctx, limit, offset)
 }
 
+// UpdateRole sets a user's role. Demotion is the only direction that can be refused: an
+// instance with no administrator has no way to appoint one from the web UI.
 func (s *UserService) UpdateRole(ctx context.Context, id, role string) error {
+	if role != RoleUser && role != RoleAdmin {
+		return ErrInvalidRole
+	}
 	user, err := s.userRepo.GetByID(ctx, id)
 	if err != nil {
 		return err
@@ -170,7 +215,32 @@ func (s *UserService) UpdateRole(ctx context.Context, id, role string) error {
 	if user == nil {
 		return ErrUserNotFound
 	}
+	if role != RoleAdmin {
+		last, err := s.isLastAdmin(ctx, user)
+		if err != nil {
+			return err
+		}
+		if last {
+			return ErrLastAdmin
+		}
+	}
 	user.Role = role
 	user.UpdatedAt = time.Now()
 	return s.userRepo.Update(ctx, user)
+}
+
+// SetRole is the command-line entry point. It addresses the user by email, because an
+// operator at a terminal has no user id to hand.
+func (s *UserService) SetRole(ctx context.Context, email, role string) error {
+	if role != RoleUser && role != RoleAdmin {
+		return ErrInvalidRole
+	}
+	user, err := s.userRepo.GetByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return ErrUserNotFound
+	}
+	return s.UpdateRole(ctx, user.ID, role)
 }

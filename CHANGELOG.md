@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 uses [Semantic Versioning](https://semver.org/). While the major version is `0`, breaking
 changes may appear in a minor release.
 
+## [Unreleased]
+
+### Added
+
+- **`contactshq set-role <email> <role>`** appoints an administrator or steps one down. It is
+  the way back for an instance that has none: registration gives the role to the first account
+  only, and every later appointment is made through the admin API, which nobody can call by
+  then. Before this command the only way back was editing the database by hand.
+
+### Fixed
+
+- **An instance can no longer lose its last administrator.** Setting the only administrator's
+  role to `user`, or deleting their account — from the admin screens or through
+  `DELETE /api/v1/users/me` — is refused with `409` and nothing changes. It used to succeed.
+
 ## [0.5.1] — 2026-12-06
 
 ### Changed

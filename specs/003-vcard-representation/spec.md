@@ -324,7 +324,7 @@ reused, and each is replaced below by a labelled cross-reference. The surviving 
   warn against running a pipeline (`cmd/server/reencode.go:94-99`).
 - **FR-041** *(withdrawn — see 008 FR-062)*: that a subcommand must not run migrations and must
   refuse to operate on a schemaless database, exiting 5, is the CLI **dispatch contract**, owned by
-  `specs/008-runtime-configuration-and-delivery/spec.md` and implemented in `cmd/server/cli.go:109-138`
+  `specs/008-runtime-configuration-and-delivery/spec.md` and implemented in `cmd/server/cli.go:111-140`
   — a file this spec does not own. `reencode-vcards` is a caller of that contract and inherits it
   unchanged: FR-031..FR-040 state only what the command does to stored cards.
 

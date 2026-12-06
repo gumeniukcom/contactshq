@@ -240,3 +240,13 @@ func TestRegister_AdminRoleReachesTheAccessToken(t *testing.T) {
 		t.Fatalf("token role = %q, want %q", claims.Role, RoleAdmin)
 	}
 }
+
+func (m *mockUserRepo) CountByRole(_ context.Context, role string) (int, error) {
+	count := 0
+	for _, u := range m.byID {
+		if u.Role == role {
+			count++
+		}
+	}
+	return count, nil
+}
