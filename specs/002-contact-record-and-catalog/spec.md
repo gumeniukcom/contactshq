@@ -108,14 +108,14 @@ the page boundaries.
    `internal/repository/bun_contact_filter_test.go:107-123`).
 3. **Given** a selection of contacts, **When** the user confirms a bulk delete, **Then** one
    request deletes them and the response states how many of the requested ids actually existed
-   (`internal/handler/contact_handler.go:162-186`;
+   (`internal/handler/contact_handler.go:246-270`;
    `web/src/views/contacts/ContactListView.vue:347-368`).
 4. **Given** an id belonging to another user's address book in the same bulk request, **When**
    the delete runs, **Then** that contact is not touched and is not counted
    (`internal/repository/bun_contact_bulk_test.go:78-90`).
 5. **Given** a user who types the confirmation word, **When** they confirm "Delete All", **Then**
    every contact in their address book is removed
-   (`internal/handler/contact_handler.go:188-199`;
+   (`internal/handler/contact_handler.go:272-283`;
    `web/src/views/contacts/ContactListView.vue:163-172`).
 
 ---
@@ -166,7 +166,7 @@ depends on it.
 
 1. **Given** an open contact, **When** the user clicks "Download .vcf", **Then** the stored card
    is returned as `text/vcard` with a filename derived from the contact's UID
-   (`internal/handler/contact_handler.go:201-216`).
+   (`internal/handler/contact_handler.go:285-300`).
 2. **Given** an open contact, **When** the user opens the QR dialog, **Then** a PNG is fetched on
    demand and shown (`internal/handler/qrcode_handler.go:23-43`;
    `web/src/views/contacts/ContactViewView.vue:198-207`).
@@ -189,7 +189,7 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   oversized request deletes nothing (`internal/service/contact.go:280-302`;
   `internal/service/contact_bulk_test.go:64-72`).
 - **An empty id list deletes nothing**, and is never read as "everything"
-  (`internal/handler/contact_handler.go:169-171`; `internal/repository/bun_contact.go:249-251`).
+  (`internal/handler/contact_handler.go:253-255`; `internal/repository/bun_contact.go:249-251`).
 - **Deleting a contact that does not exist is not an error**; `DELETE /contacts/:id` answers 404
   only because the service checks ownership first (`internal/service/contact.go:240-247`), while
   the repository's own `Delete` is a no-op for an unknown id
@@ -289,6 +289,13 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   rest of the parsed card (`internal/service/contact.go:176-219`).
 - **FR-022**: Every update MUST recompute the ETag and set the modification time
   (`internal/service/contact.go:222-223`).
+- **FR-056**: A JSON body for a contact create or update MUST be decoded strictly. A key the
+  request type does not declare — at the top level, or inside `fields` — MUST be refused with
+  `400`, and nothing MUST be stored or changed. The error MUST name the key, and for a key inside
+  `fields` MUST name that parent too; for a top-level key it MUST also say that multi-valued and
+  structured properties go inside `fields`. Until 2026-12-06 such a key was dropped and the
+  request answered `201` or `200` as if it had been understood
+  (`internal/handler/contact_handler.go:91-108`, `:125-143`, `:157-239`).
 
 #### Delete
 
@@ -298,9 +305,9 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   delete only contacts in the caller's address book, and report how many rows were actually
   removed against how many were requested
   (`internal/service/contact.go:280-319`; `internal/repository/bun_contact.go:248-279`;
-  `internal/handler/contact_handler.go:162-186`).
+  `internal/handler/contact_handler.go:246-270`).
 - **FR-025**: An empty id list MUST delete nothing — it must never be read as "everything"
-  (`internal/handler/contact_handler.go:169-171`; `internal/repository/bun_contact.go:249-251`;
+  (`internal/handler/contact_handler.go:253-255`; `internal/repository/bun_contact.go:249-251`;
   `internal/repository/bun_contact_bulk_test.go:101-112`).
 - **FR-026**: Delete-all MUST remove every contact in the caller's address book and tombstone all
   of their UIDs (`internal/repository/bun_contact.go:123-140`).
@@ -323,7 +330,7 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
 #### List, filter, search, facets
 
 - **FR-031**: The list MUST be paginated, defaulting to 50 per page and clamping any limit
-  outside 1..200 back to 50 (`internal/handler/contact_handler.go:24-30`).
+  outside 1..200 back to 50 (`internal/handler/contact_handler.go:27-33`).
 - **FR-032**: The list MUST be sortable by name (last then first), email, organisation, creation
   time or update time, ascending or descending, with the sort column resolved against a
   whitelist (`internal/repository/bun_contact.go:14-32`).
@@ -343,15 +350,15 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   `internal/repository/bun_contact_order_test.go:146-157`).
 - **FR-037**: A facets endpoint MUST return the total contact count and the distinct categories
   and organisations of the address book, with empty results expressed as empty lists
-  (`internal/repository/bun_contact.go:201-243`; `internal/handler/contact_handler.go:74-86`).
+  (`internal/repository/bun_contact.go:201-243`; `internal/handler/contact_handler.go:77-89`).
 - **FR-038**: List and search MUST return the total matching count alongside the page, so the UI
   can paginate (`internal/repository/bun_contact.go:160-163`;
-  `internal/handler/contact_handler.go:66-71`).
+  `internal/handler/contact_handler.go:69-74`).
 
 #### Per-contact artefacts
 
 - **FR-039**: A contact's stored vCard MUST be downloadable as `text/vcard` with a filename
-  derived from its UID (`internal/handler/contact_handler.go:201-216`).
+  derived from its UID (`internal/handler/contact_handler.go:285-300`).
 - **FR-040**: A contact MUST be renderable as a scannable PNG code, default 256 px, generated on
   request (`internal/handler/qrcode_handler.go:23-43`; `internal/service/qrcode.go:17-26`).
 
@@ -506,6 +513,7 @@ the five dense trees.
 - `internal/domain/contact_field.go`
 - `internal/domain/contact_tombstone.go`
 - `internal/handler/contact_handler.go`
+- `internal/handler/contact_body_test.go`
 - `internal/handler/qrcode_handler.go`
 - `internal/repository/bun_addressbook.go`
 - `internal/repository/bun_contact.go`
@@ -662,6 +670,20 @@ changing what detection does with them is not.
   these live in a file this spec owns but enforce the export contract owned by 005; they are named
   here so nobody deletes them as unclaimed.
 
+**HTTP layer** (package `handler_test`, over an in-memory database):
+
+- `TestContactCreate_RefusesAnUnknownTopLevelKey`,
+  `TestContactCreate_NamesTheParentOfAnUnknownNestedKey`,
+  `TestContactUpdate_RefusesAnUnknownKeyAndChangesNothing`,
+  `TestContactCreate_RefusesTrailingData` (`internal/handler/contact_body_test.go`) — FR-056.
+  The update test reads the contact back after the refusal, so "nothing changes" is asserted
+  rather than inferred from the status.
+- `TestContactCreate_AcceptsEverythingTheWebFormSends`, `TestContactCreate_AcceptsTheFlatFields`
+  (`internal/handler/contact_body_test.go`) — the other half of FR-056, and the reason it is safe:
+  a strict decoder is only correct if everything the product sends still passes. The first lists
+  every key `toFieldsPayload` emits (`web/src/utils/contact-form.ts`) by hand; nothing compares
+  the two lists, so a key added to the form must be added to that test in the same change.
+
 **Frontend** (vitest, `npm run test` in the `frontend` job of `.github/workflows/ci.yml`):
 
 - `web/src/utils/contact-form.spec.ts` — `toFieldsPayload` drops blank rows, trims, converts
@@ -687,9 +709,9 @@ of this domain's HTTP layer.
   `(address_book_id, uid)` uniqueness, UID minting and injection, cross-user invisibility and the
   ETag/`updated_at` refresh on update are all read from the code only.
 - FR-031, FR-037 (handler half), FR-038 (handler half), FR-039, FR-040, FR-041, FR-042, FR-043,
-  SC-006, SC-009 — `internal/handler/contact_handler.go` and `internal/handler/qrcode_handler.go`
-  have **no test file at all**; the only tests in `internal/handler` are `health_test.go` and
-  `registration_policy_test.go`.
+  SC-006, SC-009 — `internal/handler/contact_handler.go` is exercised only where
+  `contact_body_test.go` decodes a request body (FR-056); its error mapping, and all of
+  `internal/handler/qrcode_handler.go`, are read from the code only.
 - FR-044, FR-045, FR-047, FR-049 to FR-055 — the views and the remaining components have no
   component tests; the only two `.spec.ts` files this spec owns are the two named above.
 
@@ -725,7 +747,7 @@ script still matches only exactly on that engine.
 - **An empty address book serialises `contacts` as JSON `null`, not `[]`, while
   `GET /contacts/facets` normalises its empty lists to `[]`.** The repository returns a nil slice
   when nothing matches and the handler passes it straight to the encoder
-  (`internal/repository/bun_contact.go:155-164`, `internal/handler/contact_handler.go:66-71`);
+  (`internal/repository/bun_contact.go:155-164`, `internal/handler/contact_handler.go:69-74`);
   the facets path deliberately does the opposite (`internal/repository/bun_contact.go:224-226,
   238-240`). Reproduced against Bun v1.2.18 + SQLite. The list view dereferences `.length` on that
   value (`web/src/views/contacts/ContactListView.vue:88`) —
@@ -733,7 +755,7 @@ script still matches only exactly on that engine.
   by running the app]. Two endpoints in one domain disagree about how to express "nothing".
 - **`limit` is clamped, `offset` is not.** FR-031 bounds the page size; nothing bounds the offset.
   It is whatever `strconv.Atoi` produced, including a negative number, and a parse error silently
-  becomes 0 (`internal/handler/contact_handler.go:24-30`). No test covers either.
+  becomes 0 (`internal/handler/contact_handler.go:27-33`). No test covers either.
 - **An unknown `sort_by` silently sorts by name** rather than being rejected. The column list is a
   whitelist precisely because the value reaches an `ORDER BY` expression, so this is safe, but a
   client with a typo gets a wrong order and no signal
@@ -761,13 +783,6 @@ script still matches only exactly on that engine.
   denormalised columns only, so a contact's second phone number is not in the code
   (`internal/service/qrcode.go:17-26`). FR-040 is written to say "a scannable PNG code" for that
   reason. Untested.
-- **`POST /api/v1/contacts` accepts unknown top-level keys and still answers 201.** The body is
-  decoded into `CreateContactInput`, which has exactly `first_name`, `last_name`, `email`,
-  `phone`, `org`, `title`, `note`, `vcard_data` and `fields`
-  (`internal/service/contact.go:35-48`); anything else — `categories`, `addresses`, `urls`,
-  `ims`, a second email — is discarded in silence and the response is 201 with a contact that does
-  not contain it (`internal/handler/contact_handler.go:88-105`). Multi-value data must go inside
-  `fields`, and a caller who does not know that gets no error.
 - **Nothing enforces one address book per user.** `address_books` has no `UNIQUE(user_id)`
   (`migrations/001_init.up.sql:11-19`), and `GetOrCreateByUserID` only re-reads after its own
   insert *fails* (`internal/repository/bun_addressbook.go:59-65`). Two simultaneous first-writes
@@ -824,3 +839,4 @@ script still matches only exactly on that engine.
 | 2026-08-07 | v0.4.0 | Conformed to the house template: house header, six repo sections added, `Scope Note` folded into the header prose and Code Paths/References, `Surprises` folded into Known Divergences, Success Criteria stripped of test and `.go` citations (moved to Enforced By). | — |
 | 2026-08-07 | unreleased | D6: `ContactFields` gained `geo`, so a form edit no longer erases `GEO`. FR-018 now states that `ContactFields` must be able to express the whole managed set. The divergence is narrowed, not removed: `geo` has no input in the browser (round-trip only), and a direct API caller who omits `geo` from `fields` still clears it, because `fields` remains a full replacement of the managed set. | — |
 | 2026-08-07 | unreleased | **D5** — `ContactRepository` gained `ListDedupValues`, and `internal/domain/contact.go` the `ContactValueRef` two-column projection it returns, so duplicate detection can bucket on secondary emails and phone numbers. Both live in files this spec owns; what they must return is stated by 007 FR-001a and FR-013, and the boundary paragraph under References now says so. No behaviour of this domain changed: no existing query, entity or field was touched. | — |
+| 2026-12-06 | unreleased | A JSON body with an unknown key is now refused with `400` on contact create and update, per the maintainer's decision of 2026-08-11; added FR-056, enforced by six handler-level tests in `internal/handler/contact_body_test.go`. The key used to be dropped and the request answered as if it had been understood. Closed the divergence "`POST /api/v1/contacts` accepts unknown top-level keys and still answers 201". The statement that `internal/handler` holds only two test files was already out of date and is corrected. Line citations into `internal/handler/contact_handler.go` were moved to follow the edit. | — |

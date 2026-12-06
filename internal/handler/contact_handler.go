@@ -1,7 +1,10 @@
 package handler
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -89,8 +92,8 @@ func (h *ContactHandler) Create(c *fiber.Ctx) error {
 	userID := c.Locals("userID").(string)
 
 	var input service.CreateContactInput
-	if err := c.BodyParser(&input); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
+	if err := decodeContactBody(c, &input); err != nil {
+		return rejectContactBody(c, err)
 	}
 
 	contact, err := h.contactService.Create(c.Context(), userID, input)
@@ -124,8 +127,8 @@ func (h *ContactHandler) Update(c *fiber.Ctx) error {
 	contactID := c.Params("id")
 
 	var input service.UpdateContactInput
-	if err := c.BodyParser(&input); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
+	if err := decodeContactBody(c, &input); err != nil {
+		return rejectContactBody(c, err)
 	}
 
 	contact, err := h.contactService.Update(c.Context(), userID, contactID, input)
@@ -152,6 +155,87 @@ func (h *ContactHandler) Delete(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{"message": "contact deleted"})
+}
+
+// errTrailingJSON reports a body that holds something after its first JSON value.
+var errTrailingJSON = errors.New("body must hold a single JSON value")
+
+// decodeContactBody decodes the body of a contact create or update into out.
+//
+// A JSON body is decoded strictly: a key that out does not declare is an error rather than
+// something to drop. These endpoints take multi-valued data only inside "fields", and a caller
+// that sent it at the top level used to get a 201 and a contact that did not contain it. A body
+// in any other content type goes through the framework's parser, as every other endpoint does.
+func decodeContactBody(c *fiber.Ctx, out any) error {
+	if !c.Is("json") {
+		return c.BodyParser(out)
+	}
+
+	dec := json.NewDecoder(bytes.NewReader(c.Body()))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(out); err != nil {
+		return err
+	}
+	if dec.More() {
+		return errTrailingJSON
+	}
+	return nil
+}
+
+// rejectContactBody answers a body that could not be decoded.
+//
+// An unknown key is named, with the hint that matters for these two endpoints: multi-valued and
+// structured properties have their own keys, but only inside "fields". Every other decoding
+// failure keeps the same message as before, because its text is about Go types and not for a
+// client.
+func rejectContactBody(c *fiber.Ctx, err error) error {
+	key := unknownJSONKey(err)
+	if key == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
+	}
+
+	path := unknownJSONPath(c.Body(), key)
+	message := fmt.Sprintf("unknown field %q", path)
+	if path == key {
+		message += ": multi-valued and structured properties go inside \"fields\""
+	}
+	return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": message})
+}
+
+// unknownJSONKey returns the key the decoder refused for being unknown, or "" when err is some
+// other decoding error. The standard library reports it in the error's text and in no other way.
+func unknownJSONKey(err error) string {
+	const prefix = "json: unknown field "
+	msg := err.Error()
+	if !strings.HasPrefix(msg, prefix) {
+		return ""
+	}
+	key, unquoteErr := strconv.Unquote(strings.TrimPrefix(msg, prefix))
+	if unquoteErr != nil {
+		return ""
+	}
+	return key
+}
+
+// unknownJSONPath says where in the body the unknown key was: at the top level, or inside
+// "fields", which is the only nested object these endpoints accept. The decoder names the key
+// but not its parent, and "photo" alone would send a caller looking in the wrong place.
+func unknownJSONPath(body []byte, key string) string {
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(body, &top); err != nil {
+		return key
+	}
+	if _, ok := top[key]; ok {
+		return key
+	}
+
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(top["fields"], &fields); err == nil {
+		if _, ok := fields[key]; ok {
+			return "fields." + key
+		}
+	}
+	return key
 }
 
 type bulkDeleteRequest struct {

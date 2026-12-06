@@ -28,6 +28,13 @@ changes may appear in a minor release.
   image already ran in UTC, so nothing changes there. **If you run the binary directly on a host
   in another time zone, your schedules move on upgrade**: until now they followed that host's
   clock, so `0 2 * * *` ran at 02:00 local time and now runs at 02:00 UTC.
+- **A contact create or update with an unknown JSON key is refused with `400`.** `POST
+  /api/v1/contacts` and `PUT /api/v1/contacts/:id` used to drop a key they did not recognise and
+  answer as if the request had been understood, so a caller that sent `categories`, `addresses`
+  or `urls` at the top level got back a contact without them. Those belong inside `fields`. The
+  error names the key and says so. **If a script of yours sends keys these endpoints do not
+  document, it now gets a `400` instead of a silent partial write.** The web interface is
+  unaffected: a test sends everything its form emits and expects a `201`.
 
 ### Removed
 
