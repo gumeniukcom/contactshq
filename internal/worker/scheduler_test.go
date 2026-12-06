@@ -222,3 +222,30 @@ func TestReregisterBackupForUser_EmptyRemoves(t *testing.T) {
 	sched.ReregisterBackupForUser("", "user-b1")
 	// Empty schedule effectively disables
 }
+
+// A schedule means what the interface says it means: 02:00 in a cron expression is 02:00 UTC,
+// whatever clock the host is on. The containers run in UTC and would let an unpinned scheduler
+// pass by coincidence, so the test moves the process off UTC for its duration.
+func TestScheduler_InterpretsCronInUTC(t *testing.T) {
+	// A real zone rather than a FixedZone: gocron refuses to parse a cron expression against the
+	// latter, which would fail the test for a reason that has nothing to do with the requirement.
+	zone, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		t.Skipf("this host has no time zone database (%v); CI has, and runs the test", err)
+	}
+	original := time.Local
+	time.Local = zone
+	t.Cleanup(func() { time.Local = original })
+
+	sched, _ := newTestScheduler(t)
+	defer sched.Stop()
+	sched.RegisterBackupForUser("0 2 * * *", "user-1")
+	sched.Start() // gocron does not say when a job runs next until the scheduler is running
+
+	next, ok := sched.NextBackupRun("user-1")
+	require.True(t, ok, "the backup job must have a next run")
+
+	assert.Equal(t, 2, next.UTC().Hour(), "02:00 in the schedule is 02:00 UTC")
+	assert.NotEqual(t, 2, next.In(zone).Hour(),
+		"and not 02:00 in Los Angeles, which is what an unpinned scheduler would run")
+}

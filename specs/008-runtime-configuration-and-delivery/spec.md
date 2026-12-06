@@ -368,7 +368,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   simply not run.
 - **What happens between removing and re-adding a scheduled job?** There is a moment with no job
   registered. The window is inside a mutex and is not observable from outside the process
-  (`internal/worker/scheduler.go:100-106`, `:152-159`, `:196-203`).
+  (`internal/worker/scheduler.go:106-112`, `:158-165`, `:202-209`).
 - **What happens when a second process starts against the same database?** The boot-time
   reconciliation closes only runs that began before *this* process started, so a second
   instance's live runs are never marked interrupted (`cmd/server/startup.go:16-49`,
@@ -577,11 +577,16 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   of those lookups failing (`cmd/server/main.go:148-188`).
 - **FR-049**: Creating, updating or deleting a schedule MUST take effect in the running scheduler
   immediately; jobs MUST be addressable by tag so they can be replaced or removed without a restart
-  (`internal/worker/scheduler.go:100-106`, `:135-159`, `:188-203`).
+  (`internal/worker/scheduler.go:106-112`, `:141-165`, `:194-209`).
 - **FR-050**: A schedule MUST be validated as a five-field cron expression before it is accepted
   (`internal/worker/scheduler.go:32-40`).
 - **FR-051**: "When does this run next" MUST be answered from the registered job rather than by
-  re-parsing the expression somewhere else (`internal/worker/scheduler.go:215-235`).
+  re-parsing the expression somewhere else (`internal/worker/scheduler.go:221-241`).
+- **FR-087**: A schedule MUST be interpreted in UTC, whatever time zone the host is in. The web
+  interface labels a custom schedule "(UTC)" (`web/src/components/ui/ScheduleInput.vue:27`), and a
+  job that ran at another hour would betray the label. The scheduler is pinned to UTC when it is
+  created, so the answer FR-051 reports is the UTC one as well
+  (`internal/worker/scheduler.go:50-57`, `NewScheduler`).
 
 **Observability**
 
@@ -754,7 +759,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   (`internal/worker/goroutine_worker.go:34-37`).
 - **Scheduled job** — a cron expression plus a tag of the form `pipeline:<id>`, `backup:<userID>`
   or `dedup:<userID>`. The tag is what makes immediate re-registration possible
-  (`internal/worker/scheduler.go:75-203`).
+  (`internal/worker/scheduler.go:81-209`).
 - **Health report** — status, version, build time, queue depth, database reachability, applied
   schema version (`internal/handler/handler.go:258-292`).
 - **Subcommand** — a name in a whitelist mapped to a function taking argv, stdin and two writers,
@@ -1035,7 +1040,8 @@ Cross-domain couplings:
 - `TestErrorHandler_InternalErrorIsNotDisclosed`,
   `TestErrorHandler_FiberErrorKeepsItsMessageAndStatus`, `TestErrorHandler_UnroutedPathStays404`
   (`cmd/server/main_test.go:19`, `:50`, `:71`) — FR-026, SC-006.
-- `TestRegisterMiddleware_RecoversAPanicWithoutDisclosingIt`, `TestRegisterMiddleware_SendsNoCORSHeaders`
+- `TestRegisterMiddleware_RecoversAPanicWithoutDisclosingIt`,
+  `TestRegisterMiddleware_SendsNoCORSHeaders`
   (`cmd/server/main_test.go`) — FR-039. They run the stack `registerMiddleware` installs over a
   real route. What they cannot show is the one line in `main` that calls it; that stays review-only.
   The second test fails if the framework's CORS middleware is put back: it answers every `Origin`.
@@ -1089,6 +1095,9 @@ Cross-domain couplings:
   `TestRemoveDedupForUser` (`scheduler_test.go:157`, `:168`, `:208`, `:217`, `:139`, `:148`,
   `:94`, `:130`) — FR-049, SC-015.
 - `TestValidateCron_Valid`, `TestValidateCron_Invalid` (`scheduler_test.go:179`, `:194`) — FR-050.
+- `TestScheduler_InterpretsCronInUTC` (`scheduler_test.go`) — FR-087. It moves the process to
+  `America/Los_Angeles` for its duration, because on a UTC host an unpinned scheduler is
+  indistinguishable from a pinned one. It needs a time zone database and skips without one.
 - `TestBackupPayload_Serializable`, `TestDedupPayload_Serializable` (`scheduler_test.go:105`,
   `:112`) — the payload half of FR-047.
 
@@ -1172,11 +1181,6 @@ tests that do not exist.
   config file, because every key is explicitly bound (FR-002). The *leak* concern the file exists
   for is entirely real; the override claim is not. Open: correct the comment, or narrow it to the
   one key where it is true (`server.write_timeout`, above).
-- **Cron expressions are interpreted in the scheduler's own timezone**, while the UI labels its
-  custom cron field "(UTC)" (`web/src/components/ui/ScheduleInput.vue:27`). Nothing in the server
-  pins a timezone, so the label is true only when the process runs in UTC — which the containers
-  do, and a bare binary need not. Open: pin UTC server-side, or make the label reflect the process
-  timezone.
 - **Both server-rendered pages load Tailwind from `https://cdn.tailwindcss.com`** —
   `internal/web/templates/landing.html:7` (owned here) and
   `internal/web/templates/setup-guide.html:7` (owned by spec 004). An air-gapped or offline
@@ -1232,7 +1236,7 @@ tests that do not exist.
 - **FR-042 is half enforced.** `TestPruneSyncRuns_SkippedWhenRetentionIsOff` proves only that
   pruning is skipped when retention is off; nothing asserts that rows past retention are actually
   removed.
-- **FR-051 has no test.** `NextBackupRun` (`internal/worker/scheduler.go:215-235`) is not covered
+- **FR-051 has no test.** `NextBackupRun` (`internal/worker/scheduler.go:221-241`) is not covered
   by `scheduler_test.go`. `TestSchedulePeriod` (`cmd/server/startup_test.go:172`) tests
   `schedulePeriod` in `cmd/server/startup.go`, a different function belonging to spec 005's backup
   catch-up.
@@ -1297,3 +1301,4 @@ tests that do not exist.
 | 2026-12-06 | unreleased | Closed the divergence "CI still creates the SPA stub directory by hand" by deleting both `Create SPA stub` steps. The placeholder they recreated was deleted a second time in `c5172ac`, and the steps hid it from CI exactly as the divergence warned. The file is tracked again, and spec 008's claim to it is now held by the ownership check (spec 000, FR-026). Line citations into `.github/workflows/ci.yml` were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | FR-073 extended: CI runs `govulncheck` under the Go version `go.mod` pins, in a job that `build` waits on. `go.mod` moved from Go 1.25.0 to 1.27.4, because a scan under 1.25.0 reported 51 known vulnerabilities reachable from this code, 37 of them in the standard library. The `golangci-lint` pin moved to v2.14.0: v2.12.2 is built with Go 1.26 and refuses to load the config against a module that requires 1.27. | — |
 | 2026-12-06 | unreleased | CORS middleware removed, per the maintainer's decision of 2026-08-11: nothing in the product is served from another origin, and the framework's default answered every `Origin`. FR-039 now states the opposite of what it used to assume — no CORS headers are sent — and is enforced by two new tests over `registerMiddleware`, which `main` now calls instead of installing the middleware inline. Closed the divergence "CORS is enabled with the default configuration". | — |
+| 2026-12-06 | unreleased | Cron schedules are now interpreted in UTC, per the maintainer's decision of 2026-08-11; added FR-087, enforced by `TestScheduler_InterpretsCronInUTC`. The interface always labelled a custom schedule "(UTC)", but the scheduler followed the host's time zone, so the label was true only where the process happened to run in UTC. Closed the divergence "Cron expressions are interpreted in the scheduler's own timezone". Line citations into `internal/worker/scheduler.go` were moved to follow the edit. | — |

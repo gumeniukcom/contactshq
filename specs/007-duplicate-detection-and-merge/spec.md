@@ -206,7 +206,7 @@ without a restart, then remove it.
    enabled, **Then** it is rejected (`internal/handler/duplicate_handler.go:248-252`).
 2. **Given** a valid enabled schedule is saved, **When** the response returns, **Then** the job
    is already registered in the running scheduler — no restart
-   (`internal/handler/duplicate_handler.go:264-270`, `internal/worker/scheduler.go:161-202`).
+   (`internal/handler/duplicate_handler.go:264-270`, `internal/worker/scheduler.go:167-208`).
 3. **Given** detection is switched off, **When** the setting is saved, **Then** the scheduled job
    is removed (`internal/handler/duplicate_handler.go:267-269`).
 4. **Given** the server restarts, **When** it boots, **Then** every enabled schedule is
@@ -401,11 +401,11 @@ reader would expect, the entry says so and **Known Divergences** carries the adm
   (`internal/handler/duplicate_handler.go:248-252`)
 - **FR-027**: Saving a schedule MUST take effect in the running scheduler immediately — register
   or re-register when enabled, remove when disabled — with no restart.
-  (`internal/handler/duplicate_handler.go:264-270`, `internal/worker/scheduler.go:161-202`)
+  (`internal/handler/duplicate_handler.go:264-270`, `internal/worker/scheduler.go:167-208`)
 - **FR-028**: Enabled schedules MUST be re-registered from the database at startup.
   (`cmd/server/main.go:176-185`)
 - **FR-029**: A scheduled firing MUST enqueue a job rather than run detection on the scheduler's
-  goroutine. (`internal/worker/scheduler.go:169-176`,
+  goroutine. (`internal/worker/scheduler.go:175-182`,
   `internal/worker/jobs/dedup_job.go:61-82`)
 
 **Merging: which value wins**
@@ -1073,7 +1073,7 @@ each have one, and `MigrateFS` globs `*.up.sql` only. Their presence suggests a 
 not exist.
 
 **The scheduled scan lives in an in-memory queue.** The cron job enqueues onto a buffered channel
-in one process (`internal/worker/scheduler.go:169-176`); a restart drops whatever was queued.
+in one process (`internal/worker/scheduler.go:175-182`); a restart drops whatever was queued.
 Unlike backups, there is no boot-time catch-up for a missed detection run — the pairs are simply
 found on the next firing.
 

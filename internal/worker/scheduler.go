@@ -48,8 +48,14 @@ type Scheduler struct {
 }
 
 // NewScheduler creates and returns a new Scheduler backed by gocron.
+//
+// The scheduler is pinned to UTC on purpose. gocron reads a cron expression in the process's
+// local timezone by default, while the web interface labels a custom schedule "(UTC)" — true
+// only because the containers happen to run in UTC. A bare binary on a host in another zone ran
+// every schedule at that zone's hour, and the next run it reported agreed with the clock it
+// was actually using rather than with the label.
 func NewScheduler(worker TaskWorker, logger *zap.Logger) (*Scheduler, error) {
-	s, err := gocron.NewScheduler()
+	s, err := gocron.NewScheduler(gocron.WithLocation(time.UTC))
 	if err != nil {
 		return nil, fmt.Errorf("create gocron scheduler: %w", err)
 	}

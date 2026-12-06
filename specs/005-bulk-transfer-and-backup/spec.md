@@ -26,7 +26,7 @@ The settings row is per user (`internal/domain/user_backup_settings.go`,
 `migrations/008_user_backup_settings.up.sql`) and is edited at
 `web/src/views/backup/BackupView.vue:43-68` through `web/src/api/backup.ts:24-31`. Saving it
 re-registers the job in the running scheduler (`internal/handler/backup_handler.go:166-194`,
-`internal/worker/scheduler.go:143-158`). The scheduled firing runs
+`internal/worker/scheduler.go:149-164`). The scheduled firing runs
 `internal/worker/jobs/backup_job.go:29-45`; the manual button posts to
 `internal/handler/backup_handler.go:98-109`. Both land in `BackupService.CreateWithTrigger`
 (`internal/service/backup.go:117-179`), which writes the file
@@ -328,7 +328,7 @@ they are in **Known Divergences**.
   rejected with `400` if it is not (`internal/handler/backup_handler.go:174-178`).
 - **FR-024**: Saving settings MUST re-register or remove that user's scheduled job in the running
   scheduler immediately, without a restart (`internal/handler/backup_handler.go:184-191`,
-  `internal/worker/scheduler.go:143-158`).
+  `internal/worker/scheduler.go:149-164`).
 - **FR-025**: At startup the server MUST register a scheduled backup job for every user whose
   settings have backups enabled with a non-empty schedule
   (`cmd/server/main.go:161-175`, `internal/service/backup.go:621-630`).
@@ -359,7 +359,7 @@ they are in **Known Divergences**.
 - **FR-033**: `GET /api/v1/backup/status` MUST answer "is my backup working" in one request with
   the last success, the last attempt whatever its outcome, and the next scheduled firing taken
   from the registered job (`internal/handler/backup_handler.go:71-96`,
-  `internal/repository/bun_backup_run.go:54-88`, `internal/worker/scheduler.go:215-235`).
+  `internal/repository/bun_backup_run.go:54-88`, `internal/worker/scheduler.go:221-241`).
 - **FR-034**: Only a `completed` run MUST count as the last success — a failed or still-running row
   says nothing about whether the data is safe
   (`internal/repository/bun_backup_run.go:50-70`).

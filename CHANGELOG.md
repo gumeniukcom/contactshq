@@ -21,6 +21,14 @@ changes may appear in a minor release.
   role to `user`, or deleting their account — from the admin screens or through
   `DELETE /api/v1/users/me` — is refused with `409` and nothing changes. It used to succeed.
 
+### Changed
+
+- **Schedules are read in UTC.** A cron schedule in a backup, duplicate-detection or pipeline
+  setting now means UTC on every host, as the settings screen has always said. The container
+  image already ran in UTC, so nothing changes there. **If you run the binary directly on a host
+  in another time zone, your schedules move on upgrade**: until now they followed that host's
+  clock, so `0 2 * * *` ran at 02:00 local time and now runs at 02:00 UTC.
+
 ### Removed
 
 - **CORS middleware.** The server no longer sends `Access-Control-*` headers or answers preflight

@@ -55,7 +55,6 @@ future reader needs the choice and its reason, not just the ticket.
 | Question | Decision | Work it creates |
 |---|---|---|
 | First account on a fresh install | **Build the bootstrap sign-up form**, driven by `/auth/config` | A screen that is correct exactly once in an instance's life; makes the README true |
-| Cron timezone | **UTC.** The label already says so | `WithLocation(time.UTC)`; breaking note for bare binaries in another zone |
 | Quick merge "provably lossless" | **Widen the proof** to every field a merge can discard | Extend `subsetExpr` beyond emails and phones; fewer pairs will offer the shortcut |
 | `carddav.max_resource_bytes` | **Upload policy, not a database invariant.** A PUT no larger than what is already stored is accepted | Compare against the stored size before refusing; ends the unwritable-contact trap |
 | OAuth `state` | **Bind it to the initiating user** | Store the user id with the connection, compare in the callback |

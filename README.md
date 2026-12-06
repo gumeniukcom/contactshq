@@ -269,6 +269,14 @@ CHQ_AUTH_JWT_SECRET=$(openssl rand -hex 32)   # then restart the server
 Every issued token stops verifying at once and everyone signs in again. This is the supported
 answer to "a token leaked" and to "I want everyone out now".
 
+### Schedules run in UTC
+
+A schedule is a five-field cron expression, and it is read in UTC — as the settings screen says.
+The container image runs in UTC, so there is nothing to configure. If you run the binary directly
+on a host in another time zone, the schedule still means what it says: `0 2 * * *` runs at 02:00
+UTC. Earlier versions followed the host's clock instead, so when upgrading such an installation
+check its schedules: each one now runs at a different local time than before.
+
 ### Knowing whether backups work
 
 Backups are recorded in the database, not inferred from the files on disk — retention deletes
