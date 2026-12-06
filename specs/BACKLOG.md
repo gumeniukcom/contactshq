@@ -62,7 +62,6 @@ future reader needs the choice and its reason, not just the ticket.
 | Wholesale vCard on ingest | **Store verbatim.** A hub accepts; it does not nitpick | `reencode-vcards` is permanent — say so in its help and in spec 003 |
 | Changing an email | **Require the current password** — the only check that also catches a valid-but-wrong address | Add the confirmation to `PUT /users/me` |
 | Merge history | **Operator tool.** Reword Story 4 rather than build a screen for a rare recovery | Spec 007 text only |
-| `carddav.path_prefix` | **Freeze at `/dav`, delete the key** — a knob that today only breaks onboarding | Remove the config key and its uses |
 | Tailwind CDN | **Embed a hand-written stylesheet** for the two server-rendered pages | A product that does not phone home must not phone home for its own UI |
 | Shared registries | **One owner of record, read-only citations elsewhere.** Principle VII keeps no holes | Write the rule into `specs/README.md` |
 | Toolkit pin `0.15.1.dev0` | **The committed tree is authoritative.** It is vendored, offline-capable and matches five sibling repositories | Record it; stop reading the version number as a reproducibility promise |

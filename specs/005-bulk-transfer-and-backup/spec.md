@@ -241,7 +241,7 @@ they are in **Known Divergences**.
   (`internal/service/backup.go:139`, `:175`).
 - *`backup_runs` is never pruned.* This is deliberate — roughly one row per user per day — and is
   contrasted in config with `sync_runs`, which is pruned because it grows per pipeline execution
-  (`internal/config/config.go:156`).
+  (`internal/config/config.go:153`).
 
 ## Requirements *(mandatory)*
 
@@ -416,8 +416,8 @@ they are in **Known Divergences**.
 - **FR-047**: Restore MUST cap the decompressed size it reads at `backup.max_restore_bytes`
   (default 128 MiB) and MUST detect the overrun by reading one byte past the limit, so an
   oversized backup is an error rather than a silent truncation
-  (`internal/service/backup.go:23-28`, `:538-572`, `internal/config/config.go:137-144`,
-  `internal/config/config.go:192`, `cmd/server/main.go:114`).
+  (`internal/service/backup.go:23-28`, `:538-572`, `internal/config/config.go:134-141`,
+  `internal/config/config.go:188`, `cmd/server/main.go:114`).
 - **FR-048**: An oversized backup MUST be rejected before any deletion, leaving existing contacts
   intact (`internal/service/backup_integrity_test.go:83-113`).
 - **FR-049**: Restore MUST honour cancellation during parsing only. There MUST be no `ctx.Err()`

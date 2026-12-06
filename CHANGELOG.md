@@ -43,6 +43,12 @@ changes may appear in a minor release.
   as the API — but the framework's default was answering every `Origin`. If a page on another
   site calls this API straight from the browser, that now stops: serve it from the same host, or
   add the headers at your reverse proxy.
+- **The setting `carddav.path_prefix`, and the `CHQ_CARDDAV_PATH_PREFIX` variable.** The CardDAV
+  server is always mounted at `/dav`. The setting could move the server but not the setup profile
+  or the connection instructions, which always said `/dav`, so changing it only broke onboarding.
+  **If your configuration file still sets `carddav.path_prefix` to anything other than `/dav`, the
+  server refuses to start** and says why: remove the key and point your CardDAV clients at
+  `/dav`. A value of `/dav` is harmless and can stay.
 
 ## [0.5.1] — 2026-12-06
 

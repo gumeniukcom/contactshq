@@ -33,7 +33,7 @@ stops the process at boot rather than becoming an incident later.
 **Why this priority**: This is the first thing every deployment does and the only place where a
 mistake is still cheap. A weak `auth.jwt_secret` lets anyone forge an administrator token; the
 project treats refusing to start as the correct response, and it is load-bearing enough that
-`Validate` is never relaxed, not even for the CLI (`internal/config/config.go:213-228`).
+`Validate` is never relaxed, not even for the CLI (`internal/config/config.go:209-224`).
 
 **Independent Test**: Start the binary with no `CHQ_AUTH_JWT_SECRET` and observe the refusal;
 set a 40-character random secret and observe it start; set `server.max_import_bytes` above
@@ -323,7 +323,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 
 - **What happens when three settings are wrong at once?** `Validate` returns the first failure
   only, so an operator fixes them one restart at a time
-  (`internal/config/config.go:293-304`). The order is not arbitrary: authentication is checked
+  (`internal/config/config.go:299-310`). The order is not arbitrary: authentication is checked
   first because a forgeable token is the misconfiguration with the worst consequence.
 
 **Schema and persistence**
@@ -400,52 +400,59 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 
 - **FR-001**: The system MUST read configuration from `./configs/config.yaml` or `./config.yaml`
   if present, and MUST treat a missing file as normal rather than an error
-  (`internal/config/config.go:233-258`).
+  (`internal/config/config.go:229-254`).
 - **FR-002**: Every configuration key MUST be overridable by an environment variable named by
   upper-casing the key, replacing dots with underscores and prefixing `CHQ_`, and the environment
-  MUST outrank the config file (`internal/config/config.go:240-242`; verified by loading a config
+  MUST outrank the config file (`internal/config/config.go:236-238`; verified by loading a config
   file and an environment variable for the same key).
 - **FR-003**: Every environment-overridable key MUST be bound explicitly by name, because viper's
   automatic environment lookup only reaches keys it already knows about — the defect that once made
   `CHQ_AUTH_JWT_SECRET` and every `CHQ_GOOGLE_*` variable dead on env-only deployments
-  (`internal/config/config.go:32-59`, `:244-252`; 26 keys).
+  (`internal/config/config.go:32-58`, `:240-248`; 26 keys).
 - **FR-004**: A key that has a default MUST also have a binding entry, and a test MUST fail the
   build otherwise, naming the variable that would be ignored
   (`internal/config/env_binding_test.go:121-136`). Every bound key MUST additionally be proven to
   arrive in the loaded struct (`internal/config/env_binding_test.go:94-116`).
 - **FR-005**: A list-valued setting MUST accept both a YAML list and a single comma-separated
-  string, with blanks dropped (`internal/config/config.go:265-284`).
+  string, with blanks dropped (`internal/config/config.go:271-290`).
 - **FR-006**: `Load` MUST apply validation and the server MUST refuse to start when it fails,
-  reporting the reason (`internal/config/config.go:200-211`, `cmd/server/main.go:59-62`).
+  reporting the reason (`internal/config/config.go:196-207`, `cmd/server/main.go:59-62`).
 
 **Fail-closed validation**
 
 - **FR-007**: `auth.jwt_secret` MUST be present, MUST NOT be one of the five known placeholder
   values (compared case-insensitively), and MUST be at least 32 characters; each refusal MUST name
-  the command that generates a good one (`internal/config/config.go:13-24`, `:362-381`,
+  the command that generates a good one (`internal/config/config.go:13-24`, `:371-390`,
   `internal/config/config_test.go:10-54`).
 - **FR-008**: Validation MUST report the authentication failure first, because a forgeable token is
-  the misconfiguration with the worst consequence (`internal/config/config.go:289-304`).
+  the misconfiguration with the worst consequence (`internal/config/config.go:295-310`).
 - **FR-009**: `database.driver` MUST be `sqlite` or `postgres` and `database.dsn` MUST be non-empty
-  (`internal/config/config.go:309-320`).
+  (`internal/config/config.go:318-329`).
 - **FR-010**: Every `server.trusted_proxies` entry MUST parse as an IP address or a CIDR range;
   a typo MUST stop the server rather than leave the operator believing rate limiting keys on the
-  real client (`internal/config/config.go:322-333`, `internal/config/config_test.go:55-93`).
+  real client (`internal/config/config.go:331-342`, `internal/config/config_test.go:55-93`).
 - **FR-011**: `server.max_body_bytes` and `server.max_import_bytes` MUST both be positive, and the
   import limit MUST NOT exceed the global one — a per-route limit above the global one is a promise
-  fasthttp rejects before the route's middleware runs (`internal/config/config.go:335-346`,
+  fasthttp rejects before the route's middleware runs (`internal/config/config.go:344-355`,
   `internal/config/config_test.go:124-140`).
 - **FR-012**: `server.write_timeout` MUST be zero, and a non-zero value MUST stop the server with a
   message explaining that restore and import mutate contacts synchronously inside the request
-  (`internal/config/config.go:348-351`, `internal/config/config_test.go:145-152`).
-- **FR-013**: `carddav.max_resource_bytes` MUST be positive (`internal/config/config.go:355-360`).
+  (`internal/config/config.go:357-360`, `internal/config/config_test.go:145-152`).
+- **FR-013**: `carddav.max_resource_bytes` MUST be positive (`internal/config/config.go:364-369`).
+- **FR-088**: A removed configuration key MUST NOT be ignored silently when the value left behind
+  would have changed behaviour. `carddav.path_prefix` is the worked example: the CardDAV mount is
+  now the constant `carddav.Prefix` (spec 004 FR-037), and a configuration file that still sets
+  the key to anything other than `/dav` MUST refuse startup, naming the key and saying what to
+  do (`internal/config/config.go:256-264`). The old default and an empty value are harmless and
+  load. An environment variable for a removed key is no longer bound and is therefore ignored;
+  there is no value for the guard to compare.
 - **FR-014**: A CLI subcommand MUST be able to load configuration without a signing secret, and
   that relaxation MUST be a separate entry point that validates the database section only — the
-  full validation MUST NOT be weakened (`internal/config/config.go:213-228`,
+  full validation MUST NOT be weakened (`internal/config/config.go:209-224`,
   `internal/config/load_for_cli_test.go`).
 - **FR-015**: Defaults MUST be registered in one place, separate from loading, so a test can assert
   that the set of known keys stays a subset of the bound keys
-  (`internal/config/config.go:169-198`).
+  (`internal/config/config.go:166-194`).
 
 **Persistence and schema**
 
@@ -730,10 +737,10 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 
 - **Config** — the whole settings surface, in nine sections (server, database, auth, google,
   carddav, backup, merge, sync, log). Loaded once at startup and never reloaded; changing anything
-  means restarting (`internal/config/config.go:61-167`).
+  means restarting (`internal/config/config.go:60-164`).
 - **Bound-key list** — the enumeration of which settings the environment can reach. Its existence is
   the requirement: a key missing from it is a variable that is silently ignored
-  (`internal/config/config.go:32-59`).
+  (`internal/config/config.go:32-58`).
 - **Migration** — one `NNN_name.up.sql` file, embedded, applied once, inside a transaction. Its
   identity is its filename stem. A paired `.down.sql` exists and is never applied
   (`migrations/`, `internal/repository/db.go:65-119`).
@@ -891,6 +898,7 @@ Owned by this spec:
 - `internal/config/config_test.go`
 - `internal/config/env_binding_test.go`
 - `internal/config/load_for_cli_test.go`
+- `internal/config/removed_setting_test.go`
 - `internal/logger/logger.go`
 - `internal/handler/handler.go`
 - `internal/handler/health_test.go`
@@ -970,7 +978,7 @@ Paths this spec touches but does **not** own:
 - `cmd/server/reencode.go`, `cmd/server/reencode_test.go` — the command's *dispatch contract* is
   specified here (FR-056..FR-063); what it does to stored cards is spec 003.
 - `internal/sync/endpoint.go` — provider endpoint validation, spec 006. Cited because the setting
-  that relaxes it, `sync.allow_insecure_endpoints` (`internal/config/config.go:159-161`), is part
+  that relaxes it, `sync.allow_insecure_endpoints` (`internal/config/config.go:156-158`), is part
   of this spec's configuration surface, as is `sync.runs_retention_days` behind FR-042.
 - `internal/service/backup.go` — spec 005. Cited because the boot-time reconciliation (FR-041)
   closes rows this service opens.
@@ -1010,6 +1018,7 @@ Cross-domain couplings:
 - `TestServerConfigValidate_Limits` (`config_test.go:124`) — FR-011 and FR-012; the non-zero
   `write_timeout` refusal is asserted at `:145-152` inside the same test.
 - `TestCardDAVConfigValidate` (`config_test.go:154`) — FR-013.
+- `TestLoad_RefusesARemovedPathPrefixThatMovedTheMount` (`removed_setting_test.go`) — FR-088.
 - `TestSplitList` (`config_test.go:94`) — FR-005.
 - `TestEnvBinding_EveryBoundKeyReachesConfig` (`env_binding_test.go:94`),
   `TestEnvBinding_NoDefaultedKeyIsLeftUnbound` (`env_binding_test.go:121`) — FR-002, FR-003,
@@ -1162,7 +1171,7 @@ tests that do not exist.
 
 - **`server.write_timeout` cannot be set from the environment.** It has no default and no entry in
   `envBoundKeys`, so `CHQ_SERVER_WRITE_TIMEOUT` is silently ignored; only a YAML entry reaches it
-  (`internal/config/config.go:32-59`, `:100-103`). The guard test only walks keys that have
+  (`internal/config/config.go:32-58`, `:99-102`). The guard test only walks keys that have
   defaults, so it does not catch this (`internal/config/env_binding_test.go:121-136`). The effect
   is benign — the only accepted value is the zero this produces — but it is the exact class of
   silent-ignore that FR-003 and FR-004 exist to prevent. Open: add it to `envBoundKeys` so an
@@ -1302,3 +1311,4 @@ tests that do not exist.
 | 2026-12-06 | unreleased | FR-073 extended: CI runs `govulncheck` under the Go version `go.mod` pins, in a job that `build` waits on. `go.mod` moved from Go 1.25.0 to 1.27.4, because a scan under 1.25.0 reported 51 known vulnerabilities reachable from this code, 37 of them in the standard library. The `golangci-lint` pin moved to v2.14.0: v2.12.2 is built with Go 1.26 and refuses to load the config against a module that requires 1.27. | — |
 | 2026-12-06 | unreleased | CORS middleware removed, per the maintainer's decision of 2026-08-11: nothing in the product is served from another origin, and the framework's default answered every `Origin`. FR-039 now states the opposite of what it used to assume — no CORS headers are sent — and is enforced by two new tests over `registerMiddleware`, which `main` now calls instead of installing the middleware inline. Closed the divergence "CORS is enabled with the default configuration". | — |
 | 2026-12-06 | unreleased | Cron schedules are now interpreted in UTC, per the maintainer's decision of 2026-08-11; added FR-087, enforced by `TestScheduler_InterpretsCronInUTC`. The interface always labelled a custom schedule "(UTC)", but the scheduler followed the host's time zone, so the label was true only where the process happened to run in UTC. Closed the divergence "Cron expressions are interpreted in the scheduler's own timezone". Line citations into `internal/worker/scheduler.go` were moved to follow the edit. | — |
+| 2026-12-06 | unreleased | Removed the configuration key `carddav.path_prefix` (decision of 2026-08-11; the mount is owned by spec 004, FR-037 there). Added FR-088: a removed key is refused when the value left behind would have changed behaviour, enforced by `TestLoad_RefusesARemovedPathPrefixThatMovedTheMount`. The environment binding for the key is gone with it. Line citations into `internal/config/config.go` were moved to follow the edit. | — |

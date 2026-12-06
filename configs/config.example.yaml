@@ -50,7 +50,6 @@ google:
   redirect_url: "http://localhost:8080/api/v1/auth/google/callback"
 
 carddav:
-  path_prefix: "/dav"
   # Largest single vCard a device may PUT through /dav, also announced to clients as
   # CARDDAV:max-resource-size so they learn it before uploading; a larger card is refused with
   # 413. Only this write path is checked — the REST API, import and inbound sync can store a

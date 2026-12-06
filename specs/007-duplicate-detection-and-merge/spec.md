@@ -477,8 +477,8 @@ reader would expect, the entry says so and **Known Divergences** carries the adm
   (`internal/handler/duplicate_handler.go:48-65`, `internal/repository/bun_merge_log.go:29-41`)
 - **FR-048**: Records older than a configured retention window MUST be pruned, and the window
   MUST be configurable with a default of 30 days.
-  (`internal/worker/jobs/dedup_job.go:41-59`, `internal/config/config.go:146-151,193`,
-  `configs/config.example.yaml:66-70`)
+  (`internal/worker/jobs/dedup_job.go:41-59`, `internal/config/config.go:143-148,189`,
+  `configs/config.example.yaml:65-69`)
 - **FR-049**: Pruning MUST run on the detection job **and** once at startup, so an instance with
   no detection schedule still prunes. (`internal/worker/jobs/dedup_job.go:80`,
   `cmd/server/main.go:141-143`)
@@ -642,7 +642,7 @@ are stated as such; where a limitation costs the user something, **Known Diverge
   `POST /contacts/duplicates/detect` alongside imports, backups and pipeline triggers
   (`internal/handler/handler.go:102-105,134`).
 - **Configuration (008)** — `merge.log_retention_days` / `CHQ_MERGE_LOG_RETENTION_DAYS`, bound
-  explicitly in `envBoundKeys` (`internal/config/config.go:54`).
+  explicitly in `envBoundKeys` (`internal/config/config.go:53`).
 
 **Deliberately outside this spec:**
 
@@ -723,12 +723,12 @@ Paths this spec touches but does **not** own.
 - `internal/repository/change_journal.go` — owned by 002. The journal `MergeInto` writes into
   (FR-036).
 - `internal/repository/interfaces.go` — owned by 008. Declares `MergeLogRepository`,
-  `PotentialDuplicateRepository` and `UserDedupSettingsRepository` (`:138-160`).
-- `cmd/server/main.go` — owned by 008. The startup `jobs.PruneMergeLog` call at `:142-144`
-  (FR-049) and the schedule loading at `:177-186` (FR-028).
-- `internal/worker/scheduler.go` — owned by 008. The dedup registration helpers at `:161-202`
+  `PotentialDuplicateRepository` and `UserDedupSettingsRepository` (`:135-157`).
+- `cmd/server/main.go` — owned by 008. The startup `jobs.PruneMergeLog` call at `:139-141`
+  (FR-049) and the schedule loading at `:174-183` (FR-028).
+- `internal/worker/scheduler.go` — owned by 008. The dedup registration helpers at `:158-198`
   (FR-027, FR-029).
-- `internal/handler/handler.go` — owned by 008. Registers this domain's routes at `:122-137`,
+- `internal/handler/handler.go` — owned by 008. Registers this domain's routes at `:121-134`,
   including the ordering that keeps `/duplicates/count` from being swallowed by
   `/duplicates/:id`, and the `expensive` rate limiter on `/duplicates/detect`.
 
@@ -1007,7 +1007,7 @@ not say which.
 
 **Retention pruning is global, not per user.** `DeleteOlderThan` filters on `merged_at` only
 (`internal/repository/bun_merge_log.go:47-57`), and the single knob `merge.log_retention_days`
-(default 30, `internal/config/config.go:193`) applies to the whole instance. A user cannot keep
+(default 30, `internal/config/config.go:189`) applies to the whole instance. A user cannot keep
 their own history longer.
 
 **FR-049 has no enforcer.** `TestMergeLog_DeleteOlderThanPrunesOnlyPastTheCutoff` proves the

@@ -46,7 +46,6 @@ var envBoundKeys = []string{
 	"server.max_import_bytes",
 	"server.read_timeout",
 	"server.idle_timeout",
-	"carddav.path_prefix",
 	"carddav.max_resource_bytes",
 	"backup.dir",
 	"backup.schedule",
@@ -126,8 +125,6 @@ type GoogleConfig struct {
 }
 
 type CardDAVConfig struct {
-	PathPrefix string `mapstructure:"path_prefix"`
-
 	// MaxResourceBytes bounds one vCard. It is also announced to clients as
 	// CARDDAV:max-resource-size so they learn the limit up front rather than by being
 	// refused after uploading.
@@ -185,7 +182,6 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.max_import_bytes", 32<<20)
 	v.SetDefault("server.read_timeout", "30s")
 	v.SetDefault("server.idle_timeout", "120s")
-	v.SetDefault("carddav.path_prefix", "/dav")
 	v.SetDefault("carddav.max_resource_bytes", 1<<20)
 	v.SetDefault("backup.dir", "./backups")
 	v.SetDefault("backup.schedule", "0 2 * * *")
@@ -257,6 +253,16 @@ func load() (*Config, error) {
 		}
 	}
 
+	// carddav.path_prefix was removed: the CardDAV server is always mounted at /dav (the
+	// constant is carddav.Prefix). The key is read here only to refuse it. A deployment that had
+	// moved the mount would otherwise start, serve /dav, and leave every client asking for a path
+	// that no longer answers — with nothing in the log to say why. The old default is harmless.
+	if prefix := strings.TrimSpace(v.GetString("carddav.path_prefix")); prefix != "" && prefix != "/dav" {
+		return nil, fmt.Errorf("%w: carddav.path_prefix — the CardDAV server is always mounted at "+
+			"/dav. Remove the key; if this deployment had moved the mount, repoint its CardDAV "+
+			"clients at /dav", ErrRemovedSetting)
+	}
+
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
 		return nil, err
@@ -305,6 +311,9 @@ func (c *Config) Validate() error {
 
 // ErrInvalidLimit flags a size limit that cannot be honoured.
 var ErrInvalidLimit = errors.New("invalid size limit")
+
+// ErrRemovedSetting flags a configuration key that no longer configures anything.
+var ErrRemovedSetting = errors.New("removed setting")
 
 func (d DatabaseConfig) validate() error {
 	switch d.Driver {

@@ -273,7 +273,7 @@ func main() {
 	})
 
 	// RFC 6764 — CardDAV service discovery
-	davPrefix := cfg.CardDAV.PathPrefix
+	davPrefix := chqcarddav.Prefix
 	app.Get("/.well-known/carddav", func(c *fiber.Ctx) error {
 		c.Set("Cache-Control", "max-age=86400")
 		return c.Redirect(davPrefix+"/", fiber.StatusMovedPermanently)

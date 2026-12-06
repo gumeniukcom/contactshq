@@ -12,6 +12,13 @@ import (
 	"github.com/gumeniukcom/contactshq/internal/repository"
 )
 
+// Prefix is where the CardDAV server is mounted, and the only value it takes.
+//
+// It is deliberately not configurable. The iOS profile and the Settings page write this path
+// literally, so a different value never moved the whole product — only the server, which left
+// both onboarding surfaces pointing at a path that did not answer.
+const Prefix = "/dav"
+
 type Server struct {
 	handler   *carddav.Handler
 	backend   *Backend

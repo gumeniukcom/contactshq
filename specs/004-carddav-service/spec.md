@@ -51,7 +51,7 @@ this against a real in-memory database and the real HTTP surface
    (`backend.go:371-399`; test `carddav_e2e_test.go:246`).
 6. **Given** an unauthenticated request, **When** any DAV method is issued, **Then** the
    server answers 401 with `WWW-Authenticate: Basic realm="ContactsHQ CardDAV"`
-   (`internal/carddav/server.go:72-77`; test `carddav_e2e_test.go:137`). *(The verification
+   (`internal/carddav/server.go:79-84`; test `carddav_e2e_test.go:137`). *(The verification
    itself is spec 001's subject; only the challenge shape is claimed here.)*
 
 ---
@@ -188,8 +188,7 @@ failure mode.
 **Acceptance Scenarios**:
 
 1. **Given** any client, **When** it requests `/.well-known/carddav`, **Then** the server
-   answers **301** to the configured DAV prefix with a trailing slash, cacheable for a day
-   (`cmd/server/main.go:275-280`).
+   answers **301** to `/dav/`, cacheable for a day (`cmd/server/main.go:275-280`).
 2. **Given** an anonymous visitor, **When** they open `/setup`, **Then** a public guide
    covering prerequisites (HTTPS), iPhone/iPad, macOS, Thunderbird and troubleshooting is
    served without login (`internal/web/handler.go:24-33`,
@@ -268,7 +267,7 @@ or unenforced is recorded under Known Divergences instead, not here.
 - **FR-011**: The address book MUST advertise `CARDDAV:max-resource-size` when a limit is
   configured, so a client learns the limit before uploading; zero omits the property.
   (`backend.go:86-105`, `143-147`; wired at `cmd/server/main.go:283-284`; config validated
-  positive at `internal/config/config.go:355-360`)
+  positive at `internal/config/config.go:364-369`)
 - **FR-036**: A `PUT` through `/dav` whose **stored** card exceeds
   `carddav.max_resource_bytes` MUST be refused with **413 Request Entity Too Large**, naming
   both the card's size and the limit; the contact MUST NOT be written.
@@ -358,8 +357,15 @@ spec reads)*
 
 **Discovery and onboarding**
 
-- **FR-029**: `GET /.well-known/carddav` MUST answer 301 to the configured DAV prefix with a
-  trailing slash and a one-day `Cache-Control`. (`cmd/server/main.go:275-280`)
+- **FR-029**: `GET /.well-known/carddav` MUST answer 301 to `/dav/` with a one-day
+  `Cache-Control`. (`cmd/server/main.go:275-280`)
+- **FR-037**: The CardDAV server MUST be mounted at `/dav`, and the path MUST NOT be a setting.
+  It is the constant `carddav.Prefix` (`internal/carddav/server.go:15-20`): the iOS profile and
+  the Settings page write the path literally, so a different value never moved the whole product,
+  only the server — which left both onboarding surfaces pointing at a path that did not answer.
+  A configuration file that still sets the removed key `carddav.path_prefix` to anything other
+  than `/dav` MUST refuse startup, because starting would move the mount without a word
+  (`internal/config/config.go:256-264`; the key is owned by spec 008).
 - **FR-030**: `GET /api/v1/setup/ios-profile` MUST require authentication and return a
   complete `com.apple.carddav.account` payload — host, port, TLS flag, principal URL,
   username — with stable payload identifiers per account and fresh UUIDs per download.
@@ -498,8 +504,9 @@ Paths this spec reads, cites or depends on but does **not** own:
 - `internal/handler/handler.go` — registration of `GET /api/v1/setup/ios-profile` under the
   authenticated group. Spec 008.
 - `internal/web/handler.go` — registration of the public `/setup` route. Spec 008.
-- `internal/config/config.go` — `carddav.path_prefix` and `carddav.max_resource_bytes`,
-  including the positive-limit validation behind FR-035. Spec 008.
+- `internal/config/config.go` — `carddav.max_resource_bytes`, including the positive-limit
+  validation behind FR-035, and the refusal of the removed `carddav.path_prefix` (FR-037).
+  Spec 008.
 
 External dependencies:
 
@@ -564,8 +571,10 @@ meaningless without them) — `internal/repository/change_journal_test.go`,
 Configuration:
 
 - `TestCardDAVConfigValidate` (`internal/config/config_test.go`) — FR-035's second half: a
-  non-positive `carddav.max_resource_bytes` refuses startup. The `path_prefix` half has no
-  test.
+  non-positive `carddav.max_resource_bytes` refuses startup.
+- `TestLoad_RefusesARemovedPathPrefixThatMovedTheMount`
+  (`internal/config/removed_setting_test.go`) — FR-037's refusal: `/carddav` refuses to load,
+  `/dav` and an empty value do not.
 
 Review-only and unenforced requirements are named in Known Divergences below, not padded out
 with enforcers that do not exist.
@@ -624,16 +633,6 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
   000 FR-018 requires the split; until it lands, this path is owned here by assignment rather
   than by cleanliness, and constitution Principle VII holds only because this spec claims it
   and spec 001 does not.
-
-**Configuration that only half works**
-
-- **The iOS profile and the Settings page hard-code `/dav`.** `carddav.path_prefix` is
-  configurable (`internal/config/config.go:129-130`, default `/dav` at `:188`) and the
-  `.well-known` redirect honours it (`cmd/server/main.go:276-279`), but the profile writes
-  `/dav/{email}/` literally (`internal/handler/profile_handler.go:62`) and the Vue view builds
-  `/dav/{email}/addressbooks/contacts/` literally
-  (`web/src/views/settings/SetupView.vue:137-140`). Changing the prefix breaks both onboarding
-  surfaces while the server itself keeps working.
 
 **Correctness rough edges**
 
@@ -708,3 +707,4 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 | 2026-08-07 | v0.4.0 | Restructured to the house template; ownership of `internal/carddav/server.go` recorded here in full; admissions moved from Edge Cases and Assumptions into Known Divergences; corrected the claim that the setup guide was the only server-rendered page loading a CDN asset (`landing.html:7` does too). | — |
 | 2026-08-07 | unreleased | D1: `carddav.max_resource_bytes` is now enforced on `PUT` through `/dav` with a 413 (FR-036 added, enforced by `TestPutRejectsACardOverTheAdvertisedLimit`, `TestPutAcceptsACardAtTheAdvertisedLimit`, `TestPutIsUnboundedWhenNoLimitIsSet`). The divergence that it was "advertised, never enforced" is replaced by three narrower ones: the limit binds the `/dav` write path only — so a card stored above it via the API, an import or inbound sync becomes permanently unwritable from a device; a refusal is diagnosable only from one access-log line; and `/dav` is exempt from Principle III's fixed error text, which is why the 413 body carries the byte counts. The paired divergence saying `CHANGELOG.md` was wrong to promise a 413 is removed — the changelog is now right, and carries the upgrade note and pre-flight query. FR-011 is unchanged and still untested: only enforcement gained enforcers, not the advertisement. Backend and test line citations throughout renumbered for the inserted code. | — |
 | 2026-12-06 | unreleased | Citations only; no requirement changed. The references into `CHANGELOG.md` named line numbers, and every entry added above them moved those lines — two had been pointing into a later release since v0.5.0. They now name the section and the entry, which do not move. | — |
+| 2026-12-06 | unreleased | `carddav.path_prefix` removed, per the maintainer's decision of 2026-08-11: the CardDAV mount is the constant `carddav.Prefix` (added FR-037). The key could move the server but not the iOS profile or the Settings page, which write `/dav` literally, so it only ever broke onboarding. Closed the divergence "The iOS profile and the Settings page hard-code `/dav`". FR-029 and its scenario now name `/dav/` instead of "the configured DAV prefix". Line citations into `internal/carddav/server.go` and `internal/config/config.go` were moved to follow the edit. | — |

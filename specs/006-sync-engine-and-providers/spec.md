@@ -445,7 +445,7 @@ from `## Success Criteria`, `## Assumptions` and sibling specs — keeps its mea
   `008-runtime-configuration-and-delivery` FR-042 — `pruneSyncRuns`
   (`cmd/server/startup.go:53`) is part of the boot sequence, which 008 owns. The retention
   setting itself is this spec's configuration surface: `sync.runs_retention_days`
-  (`internal/config/config.go:153-157`, default 90 at `config.go:194`; 0 or less disables), and
+  (`internal/config/config.go:150-154`, default 90 at `config.go:194`; 0 or less disables), and
   so is the repository method it drives, `DeleteOlderThan`
   (`internal/repository/bun_sync_run.go`). The table gains a row per pipeline execution, which
   is why the window exists at all.

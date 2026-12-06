@@ -400,7 +400,7 @@ reused, and each is replaced below by a labelled cross-reference. The surviving 
   quoted-printable or `ENCODING=b` forms. [NEEDS CLARIFICATION: is vCard 2.1 input intended to be
   supported, rejected, or simply undefined?]
 - Card size is bounded elsewhere, not here: `carddav.max_resource_bytes` bounds a single card on the
-  CardDAV path (`internal/config/config.go:131-134`) and `server.max_body_bytes` bounds an upload.
+  CardDAV path (`internal/config/config.go:128-131`) and `server.max_body_bytes` bounds an upload.
   Nothing in this package limits the size of a card it will encode or split.
 - A single instance owns the database while `reencode-vcards` runs. The command takes no lease and
   the surrounding documentation tells the operator to stop pipelines first
