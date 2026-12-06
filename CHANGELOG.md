@@ -12,8 +12,9 @@ changes may appear in a minor release.
 
 - **`CLAUDE.md` is now `AGENTS.md`**, with its content unchanged. `AGENTS.md` is the cross-tool
   filename and the one OpenCode reads by default; Claude Code reads it from v2.1.277 when the
-  project has no `CLAUDE.md`. On an older Claude Code the project's instructions are not loaded
-  at all — there, add a `CLAUDE.md` containing the single line `@AGENTS.md`.
+  project has no `CLAUDE.md`. A one-line `CLAUDE.md` containing `@AGENTS.md` stays in the
+  repository so that older versions, which read no `AGENTS.md`, still load the instructions
+  through the import.
 
 ### Fixed
 

@@ -67,3 +67,9 @@ internal/web/static/spa/*
 # and IS committed.
 .specify/feature.json
 .specify/extensions.yml
+
+# CLAUDE.md is a tracked one-line import of AGENTS.md, there for Claude Code versions that
+# read no AGENTS.md. A user-level core.excludesFile commonly ignores `**/CLAUDE.md`; a repo
+# .gitignore outranks it, so re-include the file here — otherwise the shim never shows up in
+# `git status` and never reaches a fresh clone.
+!CLAUDE.md
