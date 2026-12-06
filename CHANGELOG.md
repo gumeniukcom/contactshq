@@ -39,6 +39,17 @@ changes may appear in a minor release.
   it, and the spec gate (`make specs`) now fails on a `## Code Paths` claim that matches no
   tracked file — spec 008 claimed this one throughout.
 
+### Security
+
+- **Built with Go 1.27.4, and six dependencies updated.** A `govulncheck` scan of the code as it
+  was built before this change — with Go 1.25.0, the version releases were built with — reported
+  51 known vulnerabilities reachable from this code: 37 in Go's standard library, and the rest in
+  `golang.org/x/net`, `google.golang.org/grpc`, `go.opentelemetry.io/otel` and its `trace`
+  package, `github.com/andybalholm/brotli` and `golang.org/x/text`. Every one has a released
+  fix, and this change picks them all up: `govulncheck` now reports none reachable. CI runs the
+  scan on every push and fails the build on a new one. Building from source now needs Go 1.27.4
+  or newer; the container image builds with Go 1.27.
+
 ## [0.5.0] — 2026-08-08
 
 ### ⚠️ Breaking

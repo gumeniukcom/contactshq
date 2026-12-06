@@ -664,7 +664,8 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   (`.goreleaser.yaml`, `.github/workflows/release.yml`).
 - **FR-073**: CI MUST run, on every pull request: Go tests with the race detector, `go vet`, a
   pinned linter version, the PostgreSQL migration and repository suite, frontend lint, format check
-  and unit tests, and a full build (`.github/workflows/ci.yml:9-125`).
+  and unit tests, a full build (`.github/workflows/ci.yml:9-125`), and a vulnerability scan with
+  `govulncheck` under the Go version `go.mod` pins, in a job that `build` waits on.
 - **FR-074**: CI MUST additionally build the container image and exercise it end to end: prove a
   planted local config file does not reach the image, wait for the container to report healthy,
   register a user (which proves migrations ran inside the image), assert the process is not root,
@@ -1112,6 +1113,7 @@ Cross-domain couplings:
 **Delivery** (`.github/workflows/ci.yml`, by job and step name)
 
 - Job **Test**: steps `Run tests` (race detector), `go vet`, `golangci-lint` — FR-073.
+- Job **Vulnerabilities**: step `govulncheck` — FR-073. `build` lists it under `needs`.
 - Job **PostgreSQL**: step `Migration and repository tests against PostgreSQL` — FR-024.
 - Job **Frontend**: steps `Lint`, `Check formatting`, `Unit tests` — FR-073.
 - Job **Build**: steps `Build frontend`, `Build binary` — FR-064, FR-073.
@@ -1291,3 +1293,4 @@ tests that do not exist.
 | 2026-08-07 | v0.4.0-3-g23a167c | Conformed to the house template: header block replaced (Kind `journey`, Status `shipped`, Constitution v1.0.0), `**Feature Branch**` and `**Input**` removed; Dependencies folded into References, Open Questions folded into Known Divergences; ownership list restated file by file with the frontend shell subpackages, `internal/repository/interfaces.go`, `internal/worker/jobs/deps.go` and the shared test/type files added, and `web/src/api/client.ts` moved to References. Withdrew FR-033 (credential rate-limit tiers → 001 FR-041/FR-042) and FR-035 (trusted-proxy keying → 001 FR-044) as labelled cross-references; narrowed FR-068 to the landing page, leaving `/setup` to 004 FR-033. Corrected the claim that the landing page was the only server-rendered page loading a CDN asset (`setup-guide.html:7` does too) in both Edge Cases and Assumptions. Moved every admission out of Edge Cases and Assumptions into Known Divergences and added the unenforced-requirement inventory. | — |
 | 2026-08-07 | unreleased | FR-062 extended: `openCLIDatabase` now returns the loaded `*config.Config` alongside the connection, and the unmigrated-schema refusal is required to happen before any password prompt (`set-password` opens the database first). Enforcer citations for `cmd/server/cli_test.go` re-anchored after the file grew a database fixture. | D3 |
 | 2026-12-06 | unreleased | Closed the divergence "CI still creates the SPA stub directory by hand" by deleting both `Create SPA stub` steps. The placeholder they recreated was deleted a second time in `c5172ac`, and the steps hid it from CI exactly as the divergence warned. The file is tracked again, and spec 008's claim to it is now held by the ownership check (spec 000, FR-026). Line citations into `.github/workflows/ci.yml` were moved to follow the edit. | — |
+| 2026-12-06 | unreleased | FR-073 extended: CI runs `govulncheck` under the Go version `go.mod` pins, in a job that `build` waits on. `go.mod` moved from Go 1.25.0 to 1.27.4, because a scan under 1.25.0 reported 51 known vulnerabilities reachable from this code, 37 of them in the standard library. The `golangci-lint` pin moved to v2.14.0: v2.12.2 is built with Go 1.26 and refuses to load the config against a module that requires 1.27. | — |

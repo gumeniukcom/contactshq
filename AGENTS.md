@@ -20,7 +20,7 @@ make clean    # Clean artifacts
 
 ## Tech Stack
 
-- **Go 1.25+**, **Fiber v2** (HTTP), **Bun** (ORM), **SQLite/PostgreSQL**
+- **Go 1.27.4+** (the exact patch is pinned in `go.mod`), **Fiber v2** (HTTP), **Bun** (ORM), **SQLite/PostgreSQL**
 - **go-webdav** (CardDAV server), **go-vcard** (vCard parsing)
 - **JWT** auth with argon2id password hashing
 - **Viper** config (YAML + env vars)
@@ -160,6 +160,13 @@ left alone because nothing here touched the remote side.
 
 ## Conventions & gotchas
 
+- **The Go version is a patch-level pin in `go.mod`** (`go 1.27.4`). CI's `setup-go` and
+  `GOTOOLCHAIN` both honour it, so raising that number is how a standard-library vulnerability
+  gets fixed: under Go 1.25.0 `govulncheck` found 37 of them reachable from this code. The
+  `vulncheck` CI job fails the build on any reachable one. `golangci-lint` has to be built with
+  a Go at least as new as the pin — v2.12.2 is built with 1.26 and refuses to load the config
+  against a 1.27 module — so its pin in `.github/workflows/ci.yml` moves together with `go.mod`,
+  and the `golang:` image in `Dockerfile` follows the minor version.
 - **Migrations** are embedded and applied transactionally at startup; a binary can run
   from any working directory. Add a numbered `NNN_name.up.sql` + `.down.sql` pair.
 - **Migrations are forward-only.** `.down.sql` files are embedded but **no code ever applies

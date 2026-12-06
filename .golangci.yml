@@ -14,9 +14,10 @@ linters:
       - linters: [errcheck]
         source: '^\s*defer .*\.Close\(\)$'
       # bun.In still works and is what the driver documents for IN clauses; bun.List and
-      # bun.Tuple are not drop-in replacements for a plain id list.
+      # bun.Tuple are not drop-in replacements for a plain id list. Newer staticcheck releases
+      # prefix the symbol with its import path, which stopped the old pattern matching.
       - linters: [staticcheck]
-        text: 'SA1019: bun.In is deprecated'
+        text: 'SA1019: (github\.com/uptrace/)?bun\.In is deprecated'
       # Reaching through an embedded Field reads clearer than relying on promotion here.
       - linters: [staticcheck]
         text: 'QF1008'

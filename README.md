@@ -28,7 +28,7 @@ been advertising, which can make an oversized contact read-only from every devic
 ### Backend
 | Component | Technology |
 |---|---|
-| Language | Go 1.25 |
+| Language | Go 1.27 |
 | HTTP framework | [Fiber v2](https://github.com/gofiber/fiber) |
 | ORM | [Bun](https://bun.uptrace.dev) |
 | Database | SQLite (development) / PostgreSQL 16 (production) |
@@ -473,8 +473,8 @@ npm run test          # Vitest
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of the above — Go tests with `-race`,
-`golangci-lint`, the PostgreSQL suite, the frontend gates, and a Docker image build that
-must come up healthy — on every push and pull request.
+`golangci-lint`, the PostgreSQL suite, the frontend gates, a vulnerability scan (`govulncheck`),
+and a Docker image build that must come up healthy — on every push and pull request.
 
 ## License
 
