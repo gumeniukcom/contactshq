@@ -192,7 +192,7 @@ and confirm the same request now returns `401` without waiting.
    `internal/service/app_password_limit_test.go:122`).
 6. **Given** a successful CardDAV authentication with an app password, **When** the list is
    refreshed, **Then** `last_used_at` reflects that use
-   (`internal/carddav/server.go:251`, `internal/repository/bun_app_password.go:56-63`).
+   (`internal/carddav/auth.go:111`, `internal/repository/bun_app_password.go:56-63`).
 
 ---
 
@@ -216,14 +216,14 @@ confirm a correct credential from another address is unaffected.
    (`internal/carddav/server.go:78-84`).
 2. **Given** valid credentials, **When** the same credentials are presented again within five
    minutes, **Then** the verdict is served from cache with no password hashing
-   (`internal/carddav/authcache.go:18-22`, `internal/carddav/server.go:167-174`).
+   (`internal/carddav/authcache.go:18-22`, `internal/carddav/auth.go:28-34`).
 3. **Given** an account whose main password does not match, **When** app passwords exist, **Then**
    they are tried most-recently-used first so the common case hashes once
-   (`internal/carddav/server.go:228-256`,
+   (`internal/carddav/auth.go:97-115`,
    `internal/carddav/app_password_loop_test.go:86`).
 4. **Given** 10 failed attempts from one source address within five minutes, **When** the next
    attempt arrives, **Then** the response is `429` with `Retry-After: 300` and no hashing occurs
-   (`internal/carddav/throttle.go:26-31`, `internal/carddav/server.go:101-105`,
+   (`internal/carddav/throttle.go:26-31`, `internal/carddav/server.go:103-107`,
    `internal/carddav/auth_throttle_http_test.go:85`).
 5. **Given** a blocked source address, **When** a *different* address presents correct credentials,
    **Then** it is served: the counter is per address and there is deliberately no per-account
@@ -231,11 +231,11 @@ confirm a correct credential from another address is unaffected.
    `internal/carddav/auth_throttle_http_test.go:104`).
 6. **Given** a client already holding a cached positive verdict, **When** its address happens to be
    blocked, **Then** it still works — the cache is consulted before the throttle
-   (`internal/carddav/server.go:160-174`,
+   (`internal/carddav/auth.go:27-44`,
    `internal/carddav/auth_throttle_http_test.go:121`).
 7. **Given** many simultaneous credential checks, **When** they run, **Then** at most four hash at
    once, bounding peak hashing memory at 4 × 64 MiB
-   (`internal/carddav/throttle.go:27`, `internal/carddav/server.go:200-205`,
+   (`internal/carddav/throttle.go:27`, `internal/carddav/auth.go:58-65`,
    `internal/carddav/argon2_semaphore_test.go:50`).
 8. **Given** `server.trusted_proxies` names the reverse proxy, **When** requests arrive through it,
    **Then** each forwarded client gets its own failure bucket; **and given** the peer is not a
@@ -321,14 +321,14 @@ the other down, and confirm from the stored rows that a second demotion is refus
 - **What happens when an account somehow holds more app passwords than the creation cap allows?**
   Verification still tries every stored password: the loop is deliberately uncapped, because
   truncating it would silently revoke whichever passwords sorted last
-  (`internal/carddav/server.go:222-227`, `internal/carddav/app_password_loop_test.go:52`).
+  (`internal/carddav/auth.go:82-87`, `internal/carddav/app_password_loop_test.go:52`).
 - **What happens when the same account is attacked from many addresses?** Nothing: there is no
   per-account lockout, by design. The CardDAV login is the email and is usually public, so a
   counter keyed on it would be a ready-made way to lock the owner's phone out
   (`internal/carddav/throttle.go:21-25`).
 - **What happens when a client with correct credentials is behind a blocked address and holds no
   cached verdict?** It receives `429`, not `401`. The throttle is consulted before any verification
-  and does not know the credential is good (`internal/carddav/server.go:101-105`); only a cached
+  and does not know the credential is good (`internal/carddav/server.go:103-107`); only a cached
   positive short-circuits it (FR-035).
 - **How does the system handle a tampered client-side role?** The SPA decodes the JWT locally only
   to hide admin navigation (`web/src/stores/auth.ts:20-27`, `web/src/router/index.ts:166`);
@@ -400,9 +400,9 @@ the other down, and confirm from the stored rows that a second demotion is refus
   a 16-byte random salt and a 32-byte key, encoded as
   `$argon2id$v=19$m=…,t=…,p=…$salt$hash`. (`internal/service/auth.go:283-304`)
 - **FR-018**: Verification MUST use a constant-time comparison.
-  (`internal/service/auth.go:338`, `internal/carddav/server.go:317-324`)
+  (`internal/service/auth.go:338`, `internal/carddav/auth.go:177-184`)
 - **FR-019**: A hash written by the API MUST be accepted by the CardDAV verifier and vice versa,
-  since the two implementations are independent. (`internal/carddav/server.go:258-325`,
+  since the two implementations are independent. (`internal/carddav/auth.go:118-185`,
   `internal/service/user_set_password_test.go:128`)
 - **FR-020**: No API response may include a password hash. (`internal/domain/user.go:14`,
   `internal/domain/app_password.go:15`)
@@ -436,7 +436,7 @@ the other down, and confirm from the stored rows that a second demotion is refus
 - **FR-030**: Deletion MUST be scoped to the owner (`404` otherwise) and MUST invalidate that
   account's cached CardDAV verdicts. (`internal/service/app_password.go:86-106`)
 - **FR-031**: A successful authentication with an app password MUST record `last_used_at`.
-  (`internal/carddav/server.go:251`, `internal/service/app_password.go:119`)
+  (`internal/carddav/auth.go:111`, `internal/service/app_password.go:119`)
 
 **Credential verification at the CardDAV boundary**
 
@@ -444,20 +444,20 @@ the other down, and confirm from the stored rows that a second demotion is refus
   `WWW-Authenticate` challenge when they are missing or malformed.
   (`internal/carddav/server.go:78-110`)
 - **FR-033**: Verification MUST try the account's main password first and fall back to its app
-  passwords, ordered most-recently-used first. (`internal/carddav/server.go:197-256`)
+  passwords, ordered most-recently-used first. (`internal/carddav/auth.go:57-116`)
 - **FR-034**: Verdicts MUST be cached for 5 minutes when positive and 30 seconds when negative,
   keyed on the email plus a SHA-256 of the presented password so no password is held in memory as
   plaintext; the cache MUST be bounded at 1024 entries.
   (`internal/carddav/authcache.go:18-22,46-49,76-83`)
 - **FR-035**: A cached positive MUST be answered before the failure throttle is consulted, so a
   working client is never locked out by another client's failures.
-  (`internal/carddav/server.go:160-174`)
+  (`internal/carddav/auth.go:27-44`)
 - **FR-036**: 10 failed attempts from one client address within a 5-minute sliding window MUST block
   that address for 5 minutes, answered `429` with `Retry-After`; a success MUST clear the counter.
-  (`internal/carddav/throttle.go:26-31,78-117`, `internal/carddav/server.go:101-105`)
+  (`internal/carddav/throttle.go:26-31,78-117`, `internal/carddav/server.go:103-107`)
 - **FR-037**: At most 4 password verifications may run concurrently on the CardDAV path, bounding
   peak hashing memory; a cancelled request MUST NOT take a slot.
-  (`internal/carddav/throttle.go:27`, `internal/carddav/server.go:200-205`)
+  (`internal/carddav/throttle.go:27`, `internal/carddav/auth.go:58-65`)
 - **FR-038**: The CardDAV failure counter MUST be keyed on the client address as resolved by the
   trusted-proxy rule of FR-044, so behind a configured proxy each forwarded client gets its own
   bucket. (`internal/carddav/throttle.go:166-196`, `cmd/server/main.go:285-288`)
@@ -678,8 +678,8 @@ routes (008); or the CLI dispatch contract as a class (008).
 
 Paths this spec touches but does not own:
 
-- `internal/carddav/server.go` — holds `authenticate`, `verifyCredentials`, `verifyAppPassword` and
-  `VerifyArgon2id` alongside spec 004's `ServeHTTP`; see Known Divergences.
+- `internal/carddav/server.go` — spec 004 owns it. It holds the routing surface and the `Server`
+  type whose credential fields the files above fill.
 - `cmd/server/cli.go`
 - `cmd/server/cli_test.go`
 - `cmd/server/main.go`
@@ -693,7 +693,7 @@ Paths this spec touches but does not own:
 Neighbouring specs:
 
 - **Spec 004 (CardDAV protocol)** consumes the authenticated identity this spec places on the
-  request context (`WithUserID` / `WithUserEmail`, `internal/carddav/server.go:112-114`) and owns
+  request context (`WithUserID` / `WithUserEmail`, `internal/carddav/server.go:109-110`) and owns
   everything after that point.
 - **Spec 006 (outbound provider credentials, Google OAuth)** owns `/api/v1/credentials`,
   `/api/v1/auth/google/*` and the provider connection vault. The only overlap is that the Google
@@ -876,7 +876,7 @@ Neighbouring specs:
    identical response bodies are real; the latency is not identical, and nothing tests or enforces
    that it should be.
 9. **The API login path has no argon2 concurrency cap.** FR-037's 4-slot semaphore protects `/dav`
-   only (`internal/carddav/server.go:65`); `/auth/login` and `/auth/register` are bounded solely by
+   only (`internal/carddav/server.go:62`); `/auth/login` and `/auth/register` are bounded solely by
    the 10-per-minute rate limit, so the memory ceiling on that path is 10 × 64 MiB per limiter
    window per client address. SC-004 is therefore a statement about CardDAV, not about the process.
 10. **Rate-limit and throttle state is per process and in memory.** The Fiber limiter's counters and
@@ -905,7 +905,7 @@ Neighbouring specs:
     length from the stored hash, the service one uses a constant — and a hash accepted by only one
     would let a user log in but not sync. FR-019 is held together by exactly one test,
     `TestSetPassword_HashIsAcceptedByBothVerifiers`
-    (`internal/carddav/server.go:258-266`, `internal/service/user_set_password_test.go:128`).
+    (`internal/carddav/auth.go:127-185`, `internal/service/user_set_password_test.go:128`).
 16. **`DELETE /api/v1/users/me` has no confirmation step and no UI.** It deletes on the first call
     (`internal/handler/user_handler.go:88-99`), so FR-025 ships as an API-only capability that no
     shipped screen exercises.
@@ -919,14 +919,6 @@ Neighbouring specs:
     test of FR-019; FR-014 has no direct test of `JWTAuth` — it is exercised incidentally through
     the registration-policy suite; FR-053 and FR-054 have no component tests, only
     `web/src/router/routes.spec.ts` asserting that a route exists for every view file.
-18. **The credential-verification code lives in a file this spec does not own.** `authenticate`,
-    `verifyCredentials`, `verifyAppPassword` and `VerifyArgon2id` are at
-    `internal/carddav/server.go:160-335`, alongside `ServeHTTP` and `serveSyncExtensions`, which
-    belong to spec 004. Ownership is therefore split by function rather than by file, and
-    `internal/carddav/server.go` is listed under References here and owned by 004. Splitting the
-    file into `internal/carddav/auth.go` would make the ownership map match the code; until then,
-    every citation above points at the file as it actually is.
-
 ## Amendments
 
 | Date | Tag | Change | Issue/PR |
@@ -935,3 +927,4 @@ Neighbouring specs:
 | 2026-08-07 | v0.4.0-3-g23a167c | Conformed to the house template; withdrew FR-045, FR-046, FR-048 and FR-049 in favour of spec 008 (FR-060, FR-061, FR-059, FR-062) and left their numbers as labelled cross-references; merged the trusted-proxy trust rule into a single statement at FR-044; folded Scope Note into Code Paths, Dependencies into References and Open Questions into Known Divergences. | — |
 | 2026-08-07 | unreleased | FR-050 now requires the `set-password` epilogue to quote `auth.token_ttl` and `auth.refresh_ttl` from the loaded configuration and to say those are *this* process's values; the hardcoded "default 24h"/"default 720h" are gone. Known Divergence 5 no longer records stale literals — it records the narrower limitation that replaced them (a subcommand cannot see the running server's environment, and config lookup is working-directory relative). Added User Story 7 scenario 7: the schema check now runs before the password prompt. | D3 |
 | 2026-12-06 | unreleased | An instance now keeps at least one administrator. Added FR-055: demoting or deleting the last administrator is refused with `409`, on all three routes that could do it. Added FR-056 and User Story 8: `contactshq set-role <email> <role>` appoints an administrator, which repairs an instance that has none and was not possible before. Closed the divergence "Nothing prevents an instance from losing its last administrator" and replaced it with the narrower one that remains: the guard is a count followed by a write. Line citations into the five files this changed were moved to follow the edit. | — |
+| 2026-12-06 | unreleased | Citations only; no requirement changed. Thirteen references into `internal/carddav/server.go` carried line numbers from before the credential code moved to `internal/carddav/auth.go`, so they pointed past the end of the file. Each now gives the function's current lines in `auth.go`; five more that were in range but a few lines off were aligned. Closed the divergence "The credential-verification code lives in a file this spec does not own": the split it asked for has landed. | — |

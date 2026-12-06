@@ -586,7 +586,6 @@ the request path, but the client's bytes were stored unchanged — so a card cla
 UID inside was what export and sync pushed onward. `InjectUID` now runs before the size check
 and the ETag hash, so the stored bytes, the key and the hash all agree.
 
-
 **Unenforced limits**
 
 - **`carddav.max_resource_bytes` binds one write path, not the record.** FR-036 refuses an
@@ -626,13 +625,6 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
   opposite of constitution Principle III and of the API's fixed `"internal server error"`
   policy (`newErrorHandler`, `cmd/server/main.go`). Only the precondition checks build real
   `HTTPError`s (`backend.go:345`, `:357`, `:362`, `:365`).
-- **`internal/carddav/server.go` is claimed here in whole while it still holds two domains.**
-  At `23a167c` the file carries the routing surface (`ServeHTTP:71`, `serveSyncExtensions:118`,
-  `isAddressBookPath:145`) *and* the credential-verification surface (`authenticate:160`,
-  `verifyCredentials:190`, `verifyAppPassword:221`, `VerifyArgon2id:260`) in 328 lines. Spec
-  000 FR-018 requires the split; until it lands, this path is owned here by assignment rather
-  than by cleanliness, and constitution Principle VII holds only because this spec claims it
-  and spec 001 does not.
 
 **Correctness rough edges**
 
@@ -708,3 +700,4 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 | 2026-08-07 | unreleased | D1: `carddav.max_resource_bytes` is now enforced on `PUT` through `/dav` with a 413 (FR-036 added, enforced by `TestPutRejectsACardOverTheAdvertisedLimit`, `TestPutAcceptsACardAtTheAdvertisedLimit`, `TestPutIsUnboundedWhenNoLimitIsSet`). The divergence that it was "advertised, never enforced" is replaced by three narrower ones: the limit binds the `/dav` write path only — so a card stored above it via the API, an import or inbound sync becomes permanently unwritable from a device; a refusal is diagnosable only from one access-log line; and `/dav` is exempt from Principle III's fixed error text, which is why the 413 body carries the byte counts. The paired divergence saying `CHANGELOG.md` was wrong to promise a 413 is removed — the changelog is now right, and carries the upgrade note and pre-flight query. FR-011 is unchanged and still untested: only enforcement gained enforcers, not the advertisement. Backend and test line citations throughout renumbered for the inserted code. | — |
 | 2026-12-06 | unreleased | Citations only; no requirement changed. The references into `CHANGELOG.md` named line numbers, and every entry added above them moved those lines — two had been pointing into a later release since v0.5.0. They now name the section and the entry, which do not move. | — |
 | 2026-12-06 | unreleased | `carddav.path_prefix` removed, per the maintainer's decision of 2026-08-11: the CardDAV mount is the constant `carddav.Prefix` (added FR-037). The key could move the server but not the iOS profile or the Settings page, which write `/dav` literally, so it only ever broke onboarding. Closed the divergence "The iOS profile and the Settings page hard-code `/dav`". FR-029 and its scenario now name `/dav/` instead of "the configured DAV prefix". Line citations into `internal/carddav/server.go` and `internal/config/config.go` were moved to follow the edit. | — |
+| 2026-12-06 | unreleased | Closed the divergence "`internal/carddav/server.go` is claimed here in whole while it still holds two domains": the credential-verification code has had its own files, claimed by spec 001, since the split that divergence asked for. This file now holds only the routing surface and the `Server` type. | — |
