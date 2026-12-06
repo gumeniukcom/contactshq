@@ -358,7 +358,7 @@ resolver prefers it over the upstream copy.
 - **Template override** — a file in `.specify/templates/overrides/` shadowing an upstream
   template of the same name (FR-017).
 - **Ownership checker** — the `internal/speckit` Go package. Runs as a normal Go test so it
-  needs no new CI tooling: `.github/workflows/ci.yml:26` already runs
+  needs no new CI tooling: `.github/workflows/ci.yml:25` already runs
   `go test ./... -count=1 -race` (verified).
 
 ## Success Criteria *(mandatory)*
@@ -414,7 +414,7 @@ a few hundred files it is not a number worth committing to.
   it honest.
 - **Depends on Spec Kit `0.15.1.dev0`**, materialised in place (`here: true`) with `sh`
   scripts and `-` as the invoke separator (FR-014). No other new tooling: the checker is a Go
-  test package and the Go toolchain is already in CI (`.github/workflows/ci.yml:26`).
+  test package and the Go toolchain is already in CI (`.github/workflows/ci.yml:25`).
 - **Ordering the work.** FR-018, FR-019 and FR-020 (the three file splits) block FR-008;
   FR-021 blocked FR-015 and is now satisfied; the constitution (FR-025) landed before the
   eight retrospective specs so they could defer to it instead of restating the same rules
@@ -525,7 +525,7 @@ gaps below rather than dressed up as conventions.
 - `TestShippedSpecDeclaresItsDivergences` (`internal/speckit/enforcers_test.go`) —
   constitution Principle VI: a shipped spec may not leave `## Known Divergences` blank.
 - `make specs` (`Makefile:25-26`) runs the gate locally; CI runs it as part of
-  `go test ./... -count=1 -race` (`.github/workflows/ci.yml:26`), so FR-011 holds in both
+  `go test ./... -count=1 -race` (`.github/workflows/ci.yml:25`), so FR-011 holds in both
   directions without a duplicated step.
 
 Per constitution Principle VI, the requirements below are stated as gaps rather than as
@@ -540,7 +540,7 @@ review-only conventions, because a gap is what they are:
 - FR-021 — no enforcer. Nothing asserts that `.claude/skills/speckit-*/SKILL.md` is actually
   tracked; the negation could regress silently and only the next fresh clone would find out.
 - FR-022, SC-010 — no enforcer. The Docker job asserts only that `configs/config.yaml` did not
-  reach the image (`.github/workflows/ci.yml:149-153`); nothing asserts the absence of
+  reach the image (`.github/workflows/ci.yml:145-149`); nothing asserts the absence of
   `specs/` or `.specify/`, even though that assertion would be one more line in the same step.
 - FR-018, FR-019, FR-020 — not applicable until the splits happen; nothing prevents the three
   files from growing further in the meantime.

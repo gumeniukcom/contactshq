@@ -204,6 +204,13 @@ left alone because nothing here touched the remote side.
 - **Pipeline steps**: source is always an external provider, dest is always `internal`;
   `direction` is `import` / `export` / `two_way` (legacy `pull`/`push`/`bidirectional`
   still parse). Provider-to-provider steps are rejected.
+- **`internal/web/static/spa/.gitkeep` is tracked on purpose — never commit its deletion.**
+  `go:embed all:static/spa` (`internal/web/embed.go`) fails to compile without that directory,
+  and in a clean checkout the file is the only thing that creates it. It has been deleted twice
+  (`a0ab02f`, `c5172ac`), both times unnoticed: the gitignored build output keeps a developer's
+  checkout compiling, and CI used to recreate the file before building. CI no longer does, and
+  `make specs` fails on spec 008's claim the moment the file is gone. `make clean` keeps it;
+  removing the whole `internal/web/static/spa` directory does not.
 - **vCard encoding goes through `internal/vcard` only.** `EncodeCard` is the single writer;
   `gvcard.NewEncoder` must not be called anywhere else. go-vcard escapes every value the same
   way, which corrupts URI values (`PHOTO:…base64\,…` — this broke photos on iOS), list

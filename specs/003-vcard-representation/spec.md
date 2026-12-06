@@ -31,7 +31,7 @@ iOS, and `CATEGORIES:work\,friends` decoded as one category named `work,friends`
 
 **Independent Test**: create a contact with `{"fields":{"categories":["work","friends"]}}`, export
 via `GET /api/v1/export/vcard`, and confirm the line reads `CATEGORIES:work,friends`. This is
-exactly what CI asserts against a live container (`.github/workflows/ci.yml:231-251`).
+exactly what CI asserts against a live container (`.github/workflows/ci.yml:227-247`).
 
 **Acceptance Scenarios**:
 
@@ -93,7 +93,7 @@ because it is a one-off migration path, not a daily operation.
 
 **Independent Test**: run the command with no flags against a database holding a legacy card and
 confirm it prints a count and `Dry run — nothing was written`
-(`.github/workflows/ci.yml:277-278`).
+(`.github/workflows/ci.yml:273-274`).
 
 **Acceptance Scenarios**:
 
@@ -102,12 +102,12 @@ confirm it prints a count and `Dry run — nothing was written`
 2. **Given** `--apply` without `--reconcile-sync-state`, **When** the command runs, **Then** it
    exits 2 and explains that the next export would rewrite the whole remote address book
    (`cmd/server/reencode.go:54-61`, `cmd/server/reencode_test.go:156-163`,
-   `.github/workflows/ci.yml:280-284`).
+   `.github/workflows/ci.yml:276-280`).
 3. **Given** `--apply --reconcile-sync-state`, **When** the command finishes, **Then** each rewritten
    contact carries the ETag the ordinary write paths would have produced
    (`cmd/server/reencode.go:164`, `cmd/server/reencode_test.go:90-106`).
 4. **Given** the command has already been applied, **When** it is run again, **Then** it reports
-   `0 of N` — the rewrite is a fixed point (`.github/workflows/ci.yml:286-288`,
+   `0 of N` — the rewrite is a fixed point (`.github/workflows/ci.yml:282-284`,
    `cmd/server/reencode_test.go:44-47`).
 5. **Given** a stored card the decoder cannot read, **When** the command applies, **Then** that row
    is counted and left byte-for-byte alone (`cmd/server/reencode.go:144-148`,
@@ -319,7 +319,7 @@ reused, and each is replaced below by a labelled cross-reference. The surviving 
   and nothing local touched the remote side (`cmd/server/reencode.go:180-184`,
   `cmd/server/reencode_test.go:150-151`).
 - **FR-039**: A second run over already-repaired data MUST report nothing to do
-  (`cmd/server/reencode.go:107-119`, `.github/workflows/ci.yml:286-288`).
+  (`cmd/server/reencode.go:107-119`, `.github/workflows/ci.yml:282-284`).
 - **FR-040**: If the rewrite succeeds but reconciliation fails, the command MUST exit non-zero and
   warn against running a pipeline (`cmd/server/reencode.go:94-99`).
 - **FR-041** *(withdrawn — see 008 FR-062)*: that a subcommand must not run migrations and must
@@ -451,7 +451,7 @@ Touched but **not** owned. Each is cited above as evidence, never claimed:
 - `cmd/server/cli.go` — the dispatch contract `reencode-vcards` is reached through (spec 008).
 
 Provenance: `CHANGELOG.md:98-104` (the defect this domain was created to fix) and
-`.github/workflows/ci.yml:228-300` (the end-to-end assertions).
+`.github/workflows/ci.yml:224-296` (the end-to-end assertions).
 
 ## Enforced By
 

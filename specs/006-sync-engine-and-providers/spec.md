@@ -965,7 +965,7 @@ Touched or cited by this spec, owned elsewhere:
 
 ## Enforced By
 
-CI runs `go test ./... -count=1 -race` (`.github/workflows/ci.yml:26`); the PostgreSQL job runs
+CI runs `go test ./... -count=1 -race` (`.github/workflows/ci.yml:25`); the PostgreSQL job runs
 only `go test ./internal/repository/ -count=1 -run TestPostgres` (`:74`), and no test in this
 domain matches that prefix, so none of the repository behaviour below is exercised against
 PostgreSQL.

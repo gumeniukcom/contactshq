@@ -474,7 +474,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   (`internal/repository/migrate_postgres_test.go:49-110`; 25 tables).
 - **FR-024**: Migrations MUST be exercised against PostgreSQL in CI, since every migration is
   written in SQLite-flavoured SQL and the documented install runs PostgreSQL
-  (`.github/workflows/ci.yml:40-74`).
+  (`.github/workflows/ci.yml:39-70`).
 - **FR-025**: A new migration MUST restrict itself to what a forward-only, transactional runner can
   carry: creating tables and indexes, and adding columns with a default. Dropping or renaming a
   column, adding a `NOT NULL` column without a default, creating an index concurrently (rejected
@@ -612,7 +612,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   process list, `/proc/<pid>/cmdline`, shell history and container inspection. A password MUST be
   prompted twice without echo and the two entries compared, or read from standard input behind an
   explicit `--stdin` (`cmd/server/cli.go:140-151`, `:240-284`, `cmd/server/cli_test.go:63-90`,
-  `.github/workflows/ci.yml:215-219`).
+  `.github/workflows/ci.yml:211-215`).
 - **FR-061**: Flag parsing MUST accept flags written after positional arguments — `parseInterleaved`
   rather than `fs.Parse` — because the standard parser stops at the first positional and would
   otherwise ignore `--stdin` in the form the documentation itself uses
@@ -664,14 +664,14 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   (`.goreleaser.yaml`, `.github/workflows/release.yml`).
 - **FR-073**: CI MUST run, on every pull request: Go tests with the race detector, `go vet`, a
   pinned linter version, the PostgreSQL migration and repository suite, frontend lint, format check
-  and unit tests, and a full build (`.github/workflows/ci.yml:9-129`).
+  and unit tests, and a full build (`.github/workflows/ci.yml:9-125`).
 - **FR-074**: CI MUST additionally build the container image and exercise it end to end: prove a
   planted local config file does not reach the image, wait for the container to report healthy,
   register a user (which proves migrations ran inside the image), assert the process is not root,
   change a password through the CLI and prove the old one stops working, prove the password reaches
   neither the process inspection output nor the logs, and prove the vCard encoder and the
   re-encode command behave over a real round trip
-  (`.github/workflows/ci.yml:131-301`).
+  (`.github/workflows/ci.yml:127-297`).
 
 **Web application shell**
 
@@ -1254,16 +1254,12 @@ tests that do not exist.
 
 - **Nothing verifies that a migration is SQLite-and-PostgreSQL clean before it ships** except the
   PostgreSQL CI job, and that job runs only tests named `TestPostgres…` inside package `repository`
-  (`.github/workflows/ci.yml:71-74`). A test written anywhere else never runs against PostgreSQL,
+  (`.github/workflows/ci.yml:67-70`). A test written anywhere else never runs against PostgreSQL,
   and the contributor gets no warning.
 - **The Docker CI job does not depend on the PostgreSQL job** (`needs: [test, frontend]`,
-  `.github/workflows/ci.yml:134`), so a container image can be built and exercised while the
+  `.github/workflows/ci.yml:130`), so a container image can be built and exercised while the
   PostgreSQL suite is still running or failing. The `build` job does depend on it. Open: is that
   deliberate — faster feedback on the image — or an oversight?
-- **CI still creates the SPA stub directory by hand** (`.github/workflows/ci.yml:22-23`, `:68-69`)
-  even though `internal/web/static/spa/.gitkeep` is committed and un-ignored (`.gitignore:42-43`).
-  The step is redundant, not wrong; it also masks, for CI alone, what a clean checkout would show
-  if the placeholder were ever deleted.
 - **Rate-limit counters are in-process and in-memory.** A restart resets every bucket, and two
   instances would each hand out a full budget. SC-009 and SC-011 hold per process, not per
   deployment.
@@ -1294,3 +1290,4 @@ tests that do not exist.
 | 2026-08-07 | v0.4.0-3-g23a167c | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | v0.4.0-3-g23a167c | Conformed to the house template: header block replaced (Kind `journey`, Status `shipped`, Constitution v1.0.0), `**Feature Branch**` and `**Input**` removed; Dependencies folded into References, Open Questions folded into Known Divergences; ownership list restated file by file with the frontend shell subpackages, `internal/repository/interfaces.go`, `internal/worker/jobs/deps.go` and the shared test/type files added, and `web/src/api/client.ts` moved to References. Withdrew FR-033 (credential rate-limit tiers → 001 FR-041/FR-042) and FR-035 (trusted-proxy keying → 001 FR-044) as labelled cross-references; narrowed FR-068 to the landing page, leaving `/setup` to 004 FR-033. Corrected the claim that the landing page was the only server-rendered page loading a CDN asset (`setup-guide.html:7` does too) in both Edge Cases and Assumptions. Moved every admission out of Edge Cases and Assumptions into Known Divergences and added the unenforced-requirement inventory. | — |
 | 2026-08-07 | unreleased | FR-062 extended: `openCLIDatabase` now returns the loaded `*config.Config` alongside the connection, and the unmigrated-schema refusal is required to happen before any password prompt (`set-password` opens the database first). Enforcer citations for `cmd/server/cli_test.go` re-anchored after the file grew a database fixture. | D3 |
+| 2026-12-06 | unreleased | Closed the divergence "CI still creates the SPA stub directory by hand" by deleting both `Create SPA stub` steps. The placeholder they recreated was deleted a second time in `c5172ac`, and the steps hid it from CI exactly as the divergence warned. The file is tracked again, and spec 008's claim to it is now held by the ownership check (spec 000, FR-026). Line citations into `.github/workflows/ci.yml` were moved to follow the edit. | — |

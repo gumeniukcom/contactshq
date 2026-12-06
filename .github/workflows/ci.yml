@@ -19,9 +19,8 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Create SPA stub
-        run: mkdir -p internal/web/static/spa && touch internal/web/static/spa/.gitkeep
-
+      # No stub step for internal/web/static/spa. The placeholder there is tracked, and
+      # recreating it here hid its deletion twice (a0ab02f, c5172ac) behind a green build.
       - name: Run tests
         run: go test ./... -count=1 -race
 
@@ -64,9 +63,6 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-
-      - name: Create SPA stub
-        run: mkdir -p internal/web/static/spa && touch internal/web/static/spa/.gitkeep
 
       - name: Migration and repository tests against PostgreSQL
         env:
