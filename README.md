@@ -2,10 +2,9 @@
 
 A self-hosted contact management hub with a CardDAV server, multi-provider sync engine, and a modern web UI. Designed to be the single source of truth for all your contacts — no matter where they originally live.
 
-Current release: **v0.5.0**. [CHANGELOG.md](CHANGELOG.md) lists what changed and what has to
-be checked *before* upgrading — 0.5.0 starts enforcing the CardDAV card-size limit it had only
-been advertising, which can make an oversized contact read-only from every device, and refuses
-`http://` sync credentials stored before 0.4.0.
+Current release: **v0.5.1**. [CHANGELOG.md](CHANGELOG.md) lists what changed and what has to
+be checked *before* upgrading — for 0.5.1 that is only the toolchain. Nothing in the
+configuration changes, and building from source now needs Go 1.27.4 or newer.
 
 ## What it does
 
