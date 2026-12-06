@@ -39,6 +39,51 @@ changes may appear in a minor release.
   it, and the spec gate (`make specs`) now fails on a `## Code Paths` claim that matches no
   tracked file — spec 008 claimed this one throughout.
 
+- **Editing a contact in the web form moved its preferred email, phone or address to the
+  first one.** The form sent each row without its `pref` and `label` values, and `fields`
+  replaces the managed vCard properties in full, so the server marked the first row as preferred
+  on every save. A contact whose preferred address was its second one lost that on its first
+  edit from the web UI, and the next sync pushed the loss to Google or CardDAV. Both values now
+  survive a form round trip. A preference lost before this fix is not restored by it and has to
+  be set again.
+
+- **A `PUT /contacts/:id` that sent flat fields deleted every vCard property it did not
+  model.** A request such as `{"first_name":"X"}` rebuilt the card from the modelled properties
+  alone, removing `PHOTO`, `KEY`, `X-ABLabel` and anything else the stored card carried. The
+  update now merges into the stored card. A rename also left the display name (`FN`) reading the
+  old name; it now follows a change to the name, and a display name set deliberately is left
+  alone on every other edit.
+
+- **A vCard file cut off mid-card imported as one contact fewer, with no error.** The splitter
+  emitted a card only on `END:VCARD`, so a truncated file lost its last contact silently — on a
+  backup restore too, where `replace` mode has already deleted the originals. The partial card
+  is now parsed and reported as the failure it is. In the same round, a CardDAV `PUT` could
+  store a card whose `UID` differed from the one in its URL, and that is the card export and
+  sync pushed onward; the `UID` is now made to agree before the card is stored.
+
+- **An empty contact list left the list screen on its loading state.** A search with no matches
+  was serialised as JSON `null`, and the list reads `.length` from the response. It is now `[]`.
+
+- **Search ignored case only on SQLite.** `john` did not find `John Smith` on PostgreSQL, which
+  docker-compose provisions, because its `LIKE` is case-sensitive where SQLite's is not. Both
+  sides of the comparison are now lower-cased.
+
+- **`make clean` deleted the database.** `contactshq.db` is the default location for anyone
+  running the bare binary from a checkout, and the target removed it along with the build
+  artifacts. It is `make clean-db` now, named for what it destroys; `make clean` keeps the
+  database.
+
+- **Backup retention could delete a file that was not a backup.** Retention recognised backups
+  by their suffix, so a `.vcf` placed in the backup directory was counted as one and deleted as
+  one when the retention limit was reached. Deletion is now limited to the `backup-<timestamp>`
+  names the service writes itself; listing and restoring still accept any `.vcf` there.
+
+- **`reencode-vcards` did not reach the clients it repairs.** The command wrote without
+  advancing the address book's change counter, which is the `CTAG` clients poll. iOS and other
+  CTag-polling clients therefore never fetched the rewritten cards, while the operator was told
+  the repair had succeeded. Rewrites now advance the counter once per address book. Cards
+  rewritten by an earlier run are fetched the next time that address book changes.
+
 ### Security
 
 - **Built with Go 1.27.4, and six dependencies updated.** A `govulncheck` scan of the code as it
