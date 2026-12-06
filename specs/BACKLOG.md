@@ -54,7 +54,6 @@ future reader needs the choice and its reason, not just the ticket.
 
 | Question | Decision | Work it creates |
 |---|---|---|
-| Recovery when the only admin is lost | **Guard *and* CLI.** Each alone leaves a hole: the guard protects new instances, the command repairs bricked ones | Count remaining admins in `UpdateRole`/`DeleteUser`; add `contactshq set-role <email> <role>` |
 | First account on a fresh install | **Build the bootstrap sign-up form**, driven by `/auth/config` | A screen that is correct exactly once in an instance's life; makes the README true |
 | Cron timezone | **UTC.** The label already says so | `WithLocation(time.UTC)`; breaking note for bare binaries in another zone |
 | Quick merge "provably lossless" | **Widen the proof** to every field a merge can discard | Extend `subsetExpr` beyond emails and phones; fewer pairs will offer the shortcut |
