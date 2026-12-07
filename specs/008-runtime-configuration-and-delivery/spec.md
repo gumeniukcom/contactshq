@@ -664,7 +664,12 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   falling back to the application shell so client-side routing works on a page reload. The embed
   directory MUST contain a committed placeholder, or the package does not compile
   (`internal/web/embed.go`, `internal/web/handler.go:48-58`,
-  `internal/web/static/spa/.gitkeep`, `.gitignore:42-43`).
+  `internal/web/static/spa/.gitkeep`, `.gitignore:42-43`). The frontend build MUST NOT leave the
+  placeholder deleted: vite's `emptyOutDir` removes it on every build, and the `contacts-gitkeep`
+  plugin restores it once the bundle is written (`web/vite.config.ts`, `gitkeepPlugin`) — a
+  deleted tracked file is what Go's VCS stamping sees, so without the plugin every build after
+  `make build-frontend` reports `vcs.modified=true` and the release binary's module version reads
+  `vX.Y.Z+dirty`, as every release up to and including v0.5.2 did.
 - **FR-068**: A landing page MUST be served at `/`, from a template embedded in the binary and
   parsed at startup; a template that fails to parse MUST stop the process rather than serve a
   broken page (`internal/web/handler.go:12-46`, `internal/web/templates/landing.html`). The
@@ -948,6 +953,9 @@ Owned by this spec:
 - `web/src/style.css`
 - `web/src/types/index.ts`
 - `web/src/test/setup.ts`
+- `web/vite.config.ts`
+- `web/vite.gitkeep.spec.ts`
+- `web/vitest.config.ts`
 - `web/src/router/`
 - `web/src/composables/`
 - `web/src/components/layout/`
@@ -1171,6 +1179,10 @@ Cross-domain couplings:
 
 **Web shell**
 
+- `web/vite.gitkeep.spec.ts` — `ensureGitkeep` and `gitkeepPlugin` — FR-067's build half: the
+  placeholder is recreated after an empty-out, and `closeBundle`, the hook vite calls last, is
+  what does it. Declared `@vitest-environment node`: it imports `vite.config.ts`, whose esbuild
+  dependency refuses jsdom.
 - `web/src/router/routes.spec.ts` — `has a route for every screen under views/` and
   `routes the sync providers screen` — FR-086, SC-021.
 - `web/src/utils/cron.spec.ts` — `humanizeCron` and `schedule presets` — the humanising half of
@@ -1322,3 +1334,4 @@ tests that do not exist.
 | 2026-12-06 | unreleased | Cron schedules are now interpreted in UTC, per the maintainer's decision of 2026-08-11; added FR-087, enforced by `TestScheduler_InterpretsCronInUTC`. The interface always labelled a custom schedule "(UTC)", but the scheduler followed the host's time zone, so the label was true only where the process happened to run in UTC. Closed the divergence "Cron expressions are interpreted in the scheduler's own timezone". Line citations into `internal/worker/scheduler.go` were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | Removed the configuration key `carddav.path_prefix` (decision of 2026-08-11; the mount is owned by spec 004, FR-037 there). Added FR-088: a removed key is refused when the value left behind would have changed behaviour, enforced by `TestLoad_RefusesARemovedPathPrefixThatMovedTheMount`. The environment binding for the key is gone with it. Line citations into `internal/config/config.go` were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | The two server-rendered pages load an embedded hand-written stylesheet from the same origin instead of Tailwind's CDN, per the maintainer's decision of 2026-08-11; added FR-089, enforced by three new tests in `internal/web/handler_test.go`. The class coverage is asserted, so a class added to a template without a rule fails the build. Closed the divergence "Both server-rendered pages load Tailwind from `https://cdn.tailwindcss.com`" and removed the matching admission from Assumptions. Line citations into `internal/web/handler.go` were moved to follow the edit. | — |
+| 2026-12-07 | unreleased | The frontend build no longer deletes the tracked `internal/web/static/spa/.gitkeep`: vite's `emptyOutDir` removed it on every build and the new `contacts-gitkeep` plugin in `web/vite.config.ts` restores it in `closeBundle`. A tracked deletion was what Go's VCS stamping saw, so every build after `make build-frontend` reported `vcs.modified=true` and every release binary up to and including v0.5.2 carried the module version `vX.Y.Z+dirty`. FR-067 extended and enforced by `web/vite.gitkeep.spec.ts`; `web/src/test/setup.ts` no longer assumes jsdom (a node-environment spec has no `window`). Three build files claimed. | — |

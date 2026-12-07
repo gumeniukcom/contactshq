@@ -17,7 +17,11 @@ function installLocalStorage() {
   }
 
   Object.defineProperty(globalThis, 'localStorage', { value: storage, writable: true, configurable: true })
-  Object.defineProperty(window, 'localStorage', { value: storage, writable: true, configurable: true })
+  // A spec that declares `@vitest-environment node` (see web/vite.gitkeep.spec.ts) has no
+  // `window` to install onto; the globalThis property is enough for it.
+  if (typeof window !== 'undefined') {
+    Object.defineProperty(window, 'localStorage', { value: storage, writable: true, configurable: true })
+  }
 }
 
 if (typeof globalThis.localStorage?.getItem !== 'function') {

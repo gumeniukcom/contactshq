@@ -8,6 +8,15 @@ changes may appear in a minor release.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Release binaries no longer report a `+dirty` module version.** The frontend build deleted
+  the tracked `internal/web/static/spa/.gitkeep` placeholder on every run (vite's
+  `emptyOutDir`), so Go's VCS stamping saw a dirty tree and stamped every release from v0.5.0
+  to v0.5.2 as `vX.Y.Z+dirty` — visible in `go version -m` and `debug.ReadBuildInfo`. The
+  placeholder is now restored by the build itself, and a local `make build-frontend` no longer
+  leaves a tracked deletion in your working tree.
+
 ## [0.5.2] — 2026-12-07
 
 ### Added

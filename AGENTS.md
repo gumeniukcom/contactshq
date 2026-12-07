@@ -222,7 +222,13 @@ left alone because nothing here touched the remote side.
   (`a0ab02f`, `c5172ac`), both times unnoticed: the gitignored build output keeps a developer's
   checkout compiling, and CI used to recreate the file before building. CI no longer does, and
   `make specs` fails on spec 008's claim the moment the file is gone. `make clean` keeps it;
-  removing the whole `internal/web/static/spa` directory does not.
+  removing the whole `internal/web/static/spa` directory does not. Vite's `emptyOutDir` deletes
+  the file on **every** frontend build; the `contacts-gitkeep` plugin in `web/vite.config.ts`
+  restores it in `closeBundle`. Remove that plugin and every build leaves a tracked deletion in
+  the tree — which Go's VCS stamping reads as dirty, so release binaries get a `vX.Y.Z+dirty`
+  module version (this is exactly what v0.5.0–v0.5.2 shipped). Related trap: vite prefers
+  `vite.config.js` over `vite.config.ts`, so a stale compiled `web/vite.config.js` on disk
+  silently overrides every edit to the `.ts` — delete it.
 - **vCard encoding goes through `internal/vcard` only.** `EncodeCard` is the single writer;
   `gvcard.NewEncoder` must not be called anywhere else. go-vcard escapes every value the same
   way, which corrupts URI values (`PHOTO:…base64\,…` — this broke photos on iOS), list
