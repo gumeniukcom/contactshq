@@ -78,6 +78,16 @@ func AddressObjectPath(prefix, email, uid string) string {
 	return AddressBookPath(prefix, email) + uid + ".vcf"
 }
 
+// errNotFound marks a backend miss that go-webdav must answer as 404 rather than its default
+// 500 with the internal message. It is deliberately not a plain fmt.Errorf: go-webdav maps any
+// non-HTTPError to 500 and puts err.Error() into the body, which is the opposite of what the
+// API's central error handler promises (constitution Principle III).
+var errNotFound = webdav.NewHTTPError(http.StatusNotFound, nil)
+
+// errMethodNotAllowed marks an operation the single-address-book product does not offer.
+// 403, not 500: the request is valid and understood, and the answer is a policy, not a failure.
+var errMethodNotAllowed = webdav.NewHTTPError(http.StatusForbidden, nil)
+
 type Backend struct {
 	userRepo    repository.UserRepository
 	abRepo      repository.AddressBookRepository
@@ -171,11 +181,11 @@ func (b *Backend) GetAddressBook(ctx context.Context, path string) (*carddav.Add
 }
 
 func (b *Backend) CreateAddressBook(ctx context.Context, addressBook *carddav.AddressBook) error {
-	return fmt.Errorf("creating additional address books is not supported")
+	return errMethodNotAllowed
 }
 
 func (b *Backend) DeleteAddressBook(ctx context.Context, path string) error {
-	return fmt.Errorf("deleting address books is not supported")
+	return errMethodNotAllowed
 }
 
 func (b *Backend) GetAddressObject(ctx context.Context, path string, req *carddav.AddressDataRequest) (*carddav.AddressObject, error) {
@@ -194,7 +204,7 @@ func (b *Backend) GetAddressObject(ctx context.Context, path string, req *cardda
 
 	uid := extractUIDFromPath(path)
 	if uid == "" {
-		return nil, fmt.Errorf("invalid path")
+		return nil, errNotFound
 	}
 
 	contact, err := b.contactRepo.GetByUID(ctx, ab.ID, uid)
@@ -202,7 +212,7 @@ func (b *Backend) GetAddressObject(ctx context.Context, path string, req *cardda
 		return nil, err
 	}
 	if contact == nil {
-		return nil, fmt.Errorf("contact not found")
+		return nil, errNotFound
 	}
 
 	return contactToAddressObject(contact, path)
@@ -242,8 +252,21 @@ func (b *Backend) ListAddressObjects(ctx context.Context, path string, req *card
 }
 
 func (b *Backend) QueryAddressObjects(ctx context.Context, path string, query *carddav.AddressBookQuery) ([]carddav.AddressObject, error) {
-	// For simplicity, return all objects and let the library filter
-	return b.ListAddressObjects(ctx, path, &query.DataRequest)
+	objects, err := b.ListAddressObjects(ctx, path, &query.DataRequest)
+	if err != nil {
+		return nil, err
+	}
+	if query == nil || len(query.PropFilters) == 0 {
+		return objects, nil
+	}
+
+	out := make([]carddav.AddressObject, 0, len(objects))
+	for _, obj := range objects {
+		if matchQuery(obj.Card, query) {
+			out = append(out, obj)
+		}
+	}
+	return out, nil
 }
 
 func (b *Backend) PutAddressObject(ctx context.Context, path string, card vcard.Card, opts *carddav.PutAddressObjectOptions) (*carddav.AddressObject, error) {
@@ -387,7 +410,7 @@ func (b *Backend) DeleteAddressObject(ctx context.Context, path string) error {
 
 	uid := extractUIDFromPath(path)
 	if uid == "" {
-		return fmt.Errorf("invalid path")
+		return errNotFound
 	}
 
 	contact, err := b.contactRepo.GetByUID(ctx, ab.ID, uid)
@@ -395,7 +418,7 @@ func (b *Backend) DeleteAddressObject(ctx context.Context, path string) error {
 		return err
 	}
 	if contact == nil {
-		return fmt.Errorf("contact not found")
+		return errNotFound
 	}
 
 	return b.contactRepo.Delete(ctx, contact.ID)

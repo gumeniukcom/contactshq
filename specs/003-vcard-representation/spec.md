@@ -562,7 +562,7 @@ cards, with no data migration.
    `ContentHash` (`internal/sync/engine.go:663`) and `ContactETag`
    (`internal/service/contact.go:348`) — and beyond those two exported functions at least six
    further private copies of the same two formulas exist:
-   `internal/carddav/backend.go:287-288`, `internal/sync/internal_provider.go:47,73,93`,
+   `internal/carddav/backend.go:310-311`, `internal/sync/internal_provider.go:47,73,93`,
    `internal/sync/carddav_client.go:242,391`, `internal/service/sync_conflict.go:163,168`.
    Nothing keeps them in step; an encoder change that moved hashes would have to be traced through
    all eight sites by hand.
@@ -582,7 +582,7 @@ cards, with no data migration.
    stores the file's own card text (`internal/service/importer.go:76,91`), and
    `PUT /contacts/:id` with `vcard_data` stores the caller's string
    (`internal/service/contact.go:170-171`). Cards arriving over CardDAV or from a remote CardDAV
-   server *are* re-encoded (`internal/carddav/backend.go:274`,
+   server *are* re-encoded (`internal/carddav/backend.go:297`,
    `internal/sync/carddav_client.go:390`). So legacy escaping can still enter the database through
    import, and `reencode-vcards` remains a live remedy rather than a one-off migration.
 

@@ -104,11 +104,17 @@ func escape(s string) string {
 
 // --- PROPFIND with CTag ---
 
-// handlePropfindCTag answers a Depth:0 PROPFIND on the address book that asks for the
-// CTag or a sync token. Anything else it is asked for comes back as 404, which is what a
-// DAV server is supposed to say about properties it does not have.
+// handlePropfindCTag answers a Depth:0 PROPFIND on the address book that asks for any property
+// this side owns: the CTag, the sync token, or the supported-report-set. Anything else it is
+// asked for comes back as 404, which is what a DAV server is supposed to say about properties it
+// does not have.
 //
 // Returns false when the request is not one of ours, so the caller delegates.
+//
+// supported-report-set is answered even when nothing else in the request needs this handler.
+// Clients decide whether to use RFC 6578 by asking for that property alone (tsdav does; DAVx5
+// documents the same sequence), and a client that gets a 404 for it falls back to re-listing
+// the whole collection on every poll — the very cost the extension exists to remove.
 func (s *Server) handlePropfindCTag(w http.ResponseWriter, r *http.Request, body []byte) bool {
 	if depth := r.Header.Get("Depth"); depth != "" && depth != "0" {
 		return false
@@ -120,7 +126,8 @@ func (s *Server) handlePropfindCTag(w http.ResponseWriter, r *http.Request, body
 	}
 	wantsCTag := req.Prop.has(nsCalServ, "getctag")
 	wantsSyncToken := req.Prop.has(nsDAV, "sync-token")
-	if !wantsCTag && !wantsSyncToken {
+	wantsReports := req.Prop.has(nsDAV, "supported-report-set")
+	if !wantsCTag && !wantsSyncToken && !wantsReports {
 		return false
 	}
 
@@ -149,6 +156,8 @@ func (s *Server) handlePropfindCTag(w http.ResponseWriter, r *http.Request, body
 			`<D:supported-report><D:report><C:addressbook-multiget/></D:report></D:supported-report>` +
 			`</D:supported-report-set>`)
 	}
+	// A PROPFIND that asks only for the supported-report-set has nothing else to say about the
+	// collection, and asking go-webdav for it would answer 404: the property lives here.
 
 	for _, name := range req.Prop.Raw {
 		switch {

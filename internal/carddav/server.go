@@ -117,9 +117,34 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.handler.ServeHTTP(w, r)
 }
 
+// serveOptionsAnswersFor replaces go-webdav's OPTIONS listing on this mount.
+//
+// The library hard-codes two Allow lists: address book paths get "OPTIONS, PROPFIND, REPORT,
+// DELETE, MKCOL" and object paths a GET/PUT set without REPORT — neither is what this server
+// actually answers. The truth is simpler: one Allow for the whole mount, because every path
+// below it accepts the same verbs, plus the two capabilities a CardDAV client looks for. An
+// honest Allow header is not decoration: some clients use it to decide whether to attempt a
+// write at all.
+func (s *Server) serveOptionsFor(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodOptions {
+		return false
+	}
+
+	w.Header().Add("DAV", "1, 3, addressbook")
+	w.Header().Add("Allow", strings.Join([]string{
+		http.MethodOptions, http.MethodGet, http.MethodHead, http.MethodPut,
+		http.MethodDelete, "PROPFIND", "REPORT",
+	}, ", "))
+	w.WriteHeader(http.StatusNoContent)
+	return true
+}
+
 // serveSyncExtensions answers the two requests go-webdav cannot: the CalendarServer CTag
 // and RFC 6578 sync-collection. Everything else falls through untouched.
 func (s *Server) serveSyncExtensions(w http.ResponseWriter, r *http.Request) bool {
+	if s.serveOptionsFor(w, r) {
+		return true
+	}
 	if r.Method != "PROPFIND" && r.Method != "REPORT" {
 		return false
 	}

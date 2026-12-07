@@ -34,7 +34,7 @@ this against a real in-memory database and the real HTTP surface
 
 1. **Given** a client with valid credentials, **When** it PROPFINDs `/dav/` at Depth 0,
    **Then** the response names the principal `/dav/{email}/`
-   (`internal/carddav/backend.go:107-113`; test `carddav_e2e_test.go:173`).
+   (`internal/carddav/backend.go:117-123`; test `carddav_e2e_test.go:173`).
 2. **Given** the principal, **When** the client PROPFINDs the home set
    `/dav/{email}/addressbooks/` at Depth 1, **Then** the one address book
    `/dav/{email}/addressbooks/contacts/` is listed
@@ -73,7 +73,7 @@ then PUT with the stale ETag in `If-Match` and observe 412 plus the surviving ot
 
 1. **Given** a contact whose ETag has moved on, **When** a client PUTs with the old value in
    `If-Match`, **Then** the server answers **412 Precondition Failed** and the stored card is
-   the other device's version (`internal/carddav/backend.go:351-368`; test
+   the other device's version (`internal/carddav/backend.go:374-391`; test
    `carddav_e2e_test.go:337`).
 2. **Given** a contact at its current ETag, **When** a client PUTs with that value in
    `If-Match`, **Then** the write succeeds (test `carddav_e2e_test.go:364`).
@@ -251,8 +251,26 @@ or unenforced is recorded under Known Divergences instead, not here.
   the request context, never from the email segment in the URL; the segment is decorative.
   (`backend.go:107-242`, `249-261`, `371-383` — all read `GetUserID`/`GetUserEmail`)
 - **FR-006**: Each user MUST have exactly one address book, named from the stored record;
-  creating an additional one and deleting one MUST be refused.
-  (`backend.go:123-148`, `173-179`)
+  creating an additional one and deleting one MUST be refused — with **403**, a policy
+  refusal, not a 500. (`backend.go:123-148`, `173-179`, `errMethodNotAllowed`)
+- **FR-038**: A missing resource MUST be answered with **404**, on every path that can name
+  one: `GET` of a card that is not there, `DELETE` of a card that is already gone, and a
+  card that was deleted between a client's listing and its `addressbook-multiget` (the DAV
+  form is a 404 *response inside the multistatus*, which a client settles on instead of
+  retrying). No internal error text MUST reach the client — the miss carries no message at
+  all (`backend.go`, `errNotFound`). Until 2026-12-07 all three answered 500 with
+  "contact not found", which a syncing client retries forever.
+- **FR-039**: An `addressbook-query` whose filter matches nothing MUST return no objects
+  (RFC 6352 §8.6). The filter — text-matches with their match types and negations, param
+  filters, `is-not-defined`, and the `anyof`/`allof` tests — MUST be evaluated server-side,
+  because go-webdav v0.7.0 hands the decoded query to the backend and applies nothing itself
+  (`internal/carddav/query_filter.go`; `backend.go`, `QueryAddressObjects`). Until 2026-12-07
+  every query answered with the whole collection regardless of its filter.
+- **FR-040**: `OPTIONS` MUST report in `Allow` the verbs the server actually answers on the
+  mount — `OPTIONS, GET, HEAD, PUT, DELETE, PROPFIND, REPORT` — with `DAV: 1, 3, addressbook`
+  (`server.go`, `serveOptionsFor`). go-webdav's own header lists neither GET nor PUT for the
+  collection and omits REPORT for objects; some clients use `Allow` to decide whether to
+  attempt a write at all.
 - **FR-007**: `GET` on an address object MUST return the stored vCard text, decoded; if it
   cannot be decoded the server MUST synthesise a minimal card from UID, version and name
   rather than fail. (`backend.go:181-209`, `411-428`)
@@ -309,12 +327,17 @@ or unenforced is recorded under Known Divergences instead, not here.
 - **FR-016**: The same handler MUST answer `{DAV:}sync-token`, `{DAV:}resourcetype` and
   `{DAV:}supported-report-set` when asked, and MUST advertise `sync-collection`,
   `addressbook-query` and `addressbook-multiget` in the report set — that is how a client
-  discovers the extension exists. (`sync_collection.go:142-151`; test
-  `carddav_e2e_test.go:586`)
+  discovers the extension exists. `supported-report-set` MUST be answered even when it is the
+  *only* property requested: tsdav and DAVx5 probe for it in isolation, and a client that gets
+  a 404 for it falls back to re-listing the whole collection on every poll, which is the cost
+  the extension exists to remove (`sync_collection.go:107-126`; tests
+  `carddav_e2e_test.go:586`, `compat_http_test.go`,
+  `TestPropfind_SupportedReportSetIsAnsweredAlone`)
 - **FR-017**: Properties the server does not have MUST come back in a `404 Not Found`
   propstat rather than being silently dropped. (`sync_collection.go:153-172`)
-- **FR-018**: A PROPFIND that asks for none of the extension properties MUST be delegated to
-  go-webdav unchanged. (`sync_collection.go:121-125`; test `carddav_e2e_test.go:598`)
+- **FR-018**: A PROPFIND that asks for none of the extension properties — not `getctag`, not
+  `sync-token`, not `supported-report-set` — MUST be delegated to go-webdav unchanged
+  (`sync_collection.go:126-130`; test `carddav_e2e_test.go:598`)
 
 **RFC 6578 collection synchronisation**
 
@@ -481,6 +504,8 @@ Owned by this spec:
 - `internal/carddav/backend.go`
 - `internal/carddav/sync_collection.go`
 - `internal/carddav/carddav_e2e_test.go`
+- `internal/carddav/compat_http_test.go`
+- `internal/carddav/query_filter.go`
 - `internal/handler/profile_handler.go`
 - `internal/web/templates/setup-guide.html`
 - `web/src/views/settings/SetupView.vue`
@@ -545,6 +570,22 @@ HTTP handler against a migrated in-memory database:
 - `TestPropfindAdvertisesSyncCollectionSupport` — FR-016
 - `TestPropfindWithoutCTagIsDelegated`, `TestReportOtherThanSyncCollectionIsDelegated`,
   `TestReportAddressbookQuery` — FR-018, FR-024
+- `TestGet_MissingCardIsA404`, `TestMultiget_MissingCardIsA404Response`,
+  `TestDelete_MissingCardIsA404`, `TestMkcol_SecondAddressBookIsA403`
+  (`compat_http_test.go`) — FR-038, and FR-006's 403. The multiget test is the one a sync
+  client actually experiences: a card deleted between listing and fetch must settle as a 404
+  response, not a 500 it retries forever. The internal message is asserted absent.
+- `TestPropfind_SupportedReportSetIsAnsweredAlone` (`compat_http_test.go`) — FR-016's
+  standalone half, which is how tsdav and DAVx5 probe for RFC 6578.
+- `TestReportQuery_AMatchThatMatchesNothingReturnsNothing`,
+  `TestReportQuery_ContainsNarrowsTheAnswer`,
+  `TestReportQuery_MatchesANameComponent`, `TestReportQuery_BarePropFilterMeansThePropertyExists`,
+  `TestReportQuery_IsNotDefinedMatchesItsAbsence`,
+  `TestReportQuery_ParamFilterMatchesWorkEmailOnly`,
+  `TestReportQuery_NoFilterReturnsEverything` (`compat_http_test.go`) — FR-039, over real HTTP
+  reports: match types, case-insensitive collation, structured N values, is-not-defined,
+  param filters, and the unfiltered listing.
+- `TestOptions_AllowListsWhatTheServerAnswers` (`compat_http_test.go`) — FR-040.
 - `TestSyncCollection_EmptyTokenReturnsWholeCollection` — FR-021, SC-002
 - `TestSyncCollection_UnchangedCollectionReturnsEmptyDelta` — FR-019 (the token round-trips),
   FR-020, SC-001, SC-002
@@ -591,7 +632,7 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 **Unenforced limits**
 
 - **`carddav.max_resource_bytes` binds one write path, not the record.** FR-036 refuses an
-  oversized `PUT` through `/dav` (`internal/carddav/backend.go:275-286`), and that is the whole
+  oversized `PUT` through `/dav` (`internal/carddav/backend.go:298-309`), and that is the whole
   of it. A card larger than the limit can still be created through `POST /api/v1/contacts`, an
   import, or an inbound sync run, and once stored it is served by `GET` and by
   `sync-collection` without complaint. The named failure mode: **a contact stored above the
@@ -619,14 +660,15 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 
 **Behaviour that contradicts a stated project rule**
 
-- **Backend errors surface as 500 with the internal message.** Every backend failure returns a
-  plain `fmt.Errorf` (`backend.go:161`, `:197`, `:206`, `:396`), and go-webdav maps a non-
-  `HTTPError` to `500` with `err.Error()` in the body
-  (`go-webdav@v0.7.0/internal/server.go:14-28`). So GETting a missing contact yields
-  `500 contact not found`, not 404 — and internal text reaches the client, which is the
-  opposite of constitution Principle III and of the API's fixed `"internal server error"`
-  policy (`newErrorHandler`, `cmd/server/main.go`). Only the precondition checks build real
-  `HTTPError`s (`backend.go:345`, `:357`, `:362`, `:365`).
+- **Some backend failures still surface as 500 with the internal message.** The misses are
+  404s since 2026-12-07 (FR-038) and the policy refusals 403s (FR-006), but a repository error
+  or a card that fails to decode mid-report still travels as a plain error, and go-webdav maps
+  a non-`HTTPError` to `500` with `err.Error()` in the body
+  (`go-webdav@v0.7.0/internal/server.go:14-28`). The internal text reaches the client, which
+  is the opposite of constitution Principle III and of the API's fixed `"internal server error"`
+  policy (`newErrorHandler`, `cmd/server/main.go`). Closing that fully means wrapping every
+  backend error at the `ServeHTTP` boundary of this package — the `/dav` mount deliberately
+  bypasses `newErrorHandler`, so the wrapping has to be written here.
 
 **Correctness rough edges**
 
@@ -634,9 +676,11 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
   the URL and only falls back to the card's `UID` property (`backend.go:263-272`), yet stores
   the card verbatim (`backend.go:274`, `:315`). A client that PUTs to `a.vcf` a card saying
   `UID:b` gets a contact keyed `a` whose stored vCard says `b`; nothing reconciles them.
-- **`addressbook-query` is not filtered server-side.** `QueryAddressObjects` returns the whole
-  collection and lets go-webdav filter it (`backend.go:244-247`), so a narrow query on a large
-  address book still loads every contact — the cost SC-001 removes from polling remains here.
+- **`addressbook-query` filters in memory, not in SQL.** The filter is applied server-side
+  since 2026-12-07 (FR-039), but `QueryAddressObjects` still lists the whole collection first
+  and evaluates each card in Go (`backend.go:249-269`), so a narrow query on a large address
+  book loads every contact and parses every card. Correct answers, wasted work; the fix is a
+  `LIKE`-shaped predicate per prop-filter, which nothing has needed yet.
 - **Two different lookups for the same address book.** The go-webdav backend uses
   `GetByUserID` and reports "no address books" when the row is missing
   (`backend.go:129-135`), while the sync extensions use `GetOrCreateByUserID` and create it
@@ -701,3 +745,4 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 | 2026-12-06 | unreleased | `carddav.path_prefix` removed, per the maintainer's decision of 2026-08-11: the CardDAV mount is the constant `carddav.Prefix` (added FR-037). The key could move the server but not the iOS profile or the Settings page, which write `/dav` literally, so it only ever broke onboarding. Closed the divergence "The iOS profile and the Settings page hard-code `/dav`". FR-029 and its scenario now name `/dav/` instead of "the configured DAV prefix". Line citations into `internal/carddav/server.go` and `internal/config/config.go` were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | Closed the divergence "`internal/carddav/server.go` is claimed here in whole while it still holds two domains": the credential-verification code has had its own files, claimed by spec 001, since the split that divergence asked for. This file now holds only the routing surface and the `Server` type. | — |
 | 2026-12-06 | unreleased | The setup guide is styled by the embedded stylesheet shared with the landing page (spec 008 FR-089) instead of Tailwind's CDN; the `<script src="https://cdn.tailwindcss.com">` at line 7 became a same-origin `<link>`, on the same line. Closed the divergence "The public setup guide loads Tailwind from a CDN". The route-registration citation into `internal/web/handler.go` was moved to follow spec 008's edit. | — |
+| 2026-12-07 | unreleased | Four client-facing compatibilities, all verified against the tsdav client library. Missing resources are 404s everywhere they can occur, including a card deleted between a listing and its multiget, which was a 500 that clients retried forever (FR-038, closing the divergence "Backend errors surface as 500 with the internal message" down to the repository-error case). addressbook-query filters are now applied server-side — a query that matches nothing returns nothing instead of the whole collection (FR-039, closing "addressbook-query is not filtered server-side" and narrowing it to the in-memory cost). supported-report-set is answered when it is the only property requested, so probes from tsdav/DAVx5 see RFC 6578 instead of falling back to full re-listings (FR-016). OPTIONS lists the verbs the server actually answers, with GET and PUT (FR-040, and FR-006's refusal is a 403). Eleven new tests in `internal/carddav/compat_http_test.go`; three new files claimed. Line citations were moved to follow the edits. | — |

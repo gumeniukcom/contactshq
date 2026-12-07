@@ -33,6 +33,22 @@ changes may appear in a minor release.
   instance serving both unstyled and made every visitor's browser request a third party just to
   view them. The pages look the same; nothing changes for you unless you had blocked that CDN,
   in which case they now render styled again.
+- **CardDAV: a missing contact is a `404`, not a `500`.** Reading, deleting or multi-getting a
+  contact that is not there used to answer `500` with an internal message, which a syncing
+  client retries forever. Most visible case: a contact deleted on another device between your
+  phone's listing and its fetch. The phone now settles on the deletion.
+- **CardDAV: search filters in an `addressbook-query` are applied.** A query that matched
+  nothing used to return *every* contact, because the filter was ignored. The match types
+  (`contains`, `equals`, `starts-with`, `ends-with`), `is-not-defined` and TYPE-parameter
+  filters now work, so clients that search server-side get the right objects. A query with no
+  filter still returns the whole collection.
+- **CardDAV: `supported-report-set` is answered on its own.** Client libraries (tsdav, DAVx5)
+  probe for RFC 6578 sync support by asking for that property alone; getting a 404 made them
+  fall back to re-downloading the whole address book on every poll. They now see the sync
+  extension and use incremental sync.
+- **CardDAV: `OPTIONS` lists the methods the server answers**, including `GET` and `PUT`
+  (previously absent from `Allow`), and creating a second address book is a `403` policy
+  refusal rather than a `500`.
 
 ### Changed
 
