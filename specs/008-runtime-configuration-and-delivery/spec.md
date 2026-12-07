@@ -446,6 +446,14 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   do (`internal/config/config.go:256-264`). The old default and an empty value are harmless and
   load. An environment variable for a removed key is no longer bound and is therefore ignored;
   there is no value for the guard to compare.
+- **FR-089**: The server-rendered pages MUST NOT load any remote resource. Their shared
+  stylesheet is hand-written, embedded in the binary and served from the same origin at
+  `/static/server.css` (`internal/web/static/server.css`, `internal/web/embed.go`,
+  `internal/web/handler.go`). Until 2026-12-06 both pages loaded Tailwind from
+  `https://cdn.tailwindcss.com`, leaving an air-gapped instance serving them unstyled and making
+  a third-party request on behalf of every visitor. The stylesheet declares a rule for every
+  class name the templates use, and a test asserts it, so a class added to a template fails the
+  build rather than silently losing its style.
 - **FR-014**: A CLI subcommand MUST be able to load configuration without a signing secret, and
   that relaxation MUST be a separate entry point that validates the database section only — the
   full validation MUST NOT be weakened (`internal/config/config.go:209-224`,
@@ -655,11 +663,11 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 - **FR-067**: The compiled SPA MUST be embedded and served under `/app`, with unknown sub-paths
   falling back to the application shell so client-side routing works on a page reload. The embed
   directory MUST contain a committed placeholder, or the package does not compile
-  (`internal/web/embed.go`, `internal/web/handler.go:35-45`,
+  (`internal/web/embed.go`, `internal/web/handler.go:48-58`,
   `internal/web/static/spa/.gitkeep`, `.gitignore:42-43`).
 - **FR-068**: A landing page MUST be served at `/`, from a template embedded in the binary and
   parsed at startup; a template that fails to parse MUST stop the process rather than serve a
-  broken page (`internal/web/handler.go:12-33`, `internal/web/templates/landing.html`). The
+  broken page (`internal/web/handler.go:12-46`, `internal/web/templates/landing.html`). The
   public CardDAV setup guide at `/setup` shares that mechanism but is **spec 004 FR-033**: 004
   owns `internal/web/templates/setup-guide.html` and the guide's content, and lists
   `internal/web/handler.go` under its References for the route registration.
@@ -869,9 +877,6 @@ These are conditions the implementation takes as given.
 - **The trusted-proxy list is trusted absolutely.** Anything reaching the process from a listed
   address may state who the client is. Nothing validates that the deployment actually has such a
   proxy in front of it.
-- **The server-rendered HTML pages assume outbound internet access for styling.** The application
-  itself does not; the SPA and its styles are embedded. Both server-rendered templates load a
-  third-party stylesheet — see Known Divergences.
 - **The `.gitkeep` under the SPA embed directory must stay committed.** Without it the package does
   not compile in a clean checkout.
 
@@ -921,6 +926,8 @@ Owned by this spec:
 - `internal/web/embed.go`
 - `internal/web/handler.go`
 - `internal/web/templates/landing.html`
+- `internal/web/static/server.css`
+- `internal/web/handler_test.go`
 - `internal/web/static/spa/.gitkeep`
 - `migrations/embed.go`
 - `migrations/001_init.up.sql`, `migrations/001_init.down.sql`
@@ -1135,6 +1142,17 @@ Cross-domain couplings:
   the "returns the configuration it loaded" half of FR-062; the requirement they serve is
   **001 FR-050**.
 
+**Server-rendered pages** (`internal/web/handler_test.go`)
+
+- `TestServerCSS_IsServedByTheServer` — FR-089's serving half: `/static/server.css` answers
+  `200`, `text/css`, cacheable, and the bytes are the embedded file.
+- `TestServerPages_LinkTheLocalStylesheetAndNothingRemote` — FR-089's other half, on both pages:
+  the local stylesheet is linked, `cdn.tailwindcss.com` is gone, and no `src`/`href` points at
+  another origin. URLs in the setup guide's *text* are its content, not resources it loads.
+- `TestServerCSS_CoversEveryClassTheTemplatesUse` — the pin behind FR-089's last sentence: every
+  class name in either template has a rule in the stylesheet, so an edit that adds one fails the
+  build instead of silently rendering unstyled.
+
 **Delivery** (`.github/workflows/ci.yml`, by job and step name)
 
 - Job **Test**: steps `Run tests` (race detector), `go vet`, `golangci-lint` — FR-073.
@@ -1190,15 +1208,6 @@ tests that do not exist.
   config file, because every key is explicitly bound (FR-002). The *leak* concern the file exists
   for is entirely real; the override claim is not. Open: correct the comment, or narrow it to the
   one key where it is true (`server.write_timeout`, above).
-- **Both server-rendered pages load Tailwind from `https://cdn.tailwindcss.com`** —
-  `internal/web/templates/landing.html:7` (owned here) and
-  `internal/web/templates/setup-guide.html:7` (owned by spec 004). An air-gapped or offline
-  instance serves both unstyled, and each page makes a third-party request on behalf of every
-  visitor. This spec previously claimed the landing page was the only such page and that
-  "everything else in the product is embedded and self-contained"; that was false in the same way
-  spec 004's mirror-image claim was. What *is* true is that the SPA and its styles are embedded.
-  Open: vendor the stylesheet, drop it, or accept the outbound request — for both templates, not
-  one.
 
 **Behaviour that contradicts the project's own rules**
 
@@ -1312,3 +1321,4 @@ tests that do not exist.
 | 2026-12-06 | unreleased | CORS middleware removed, per the maintainer's decision of 2026-08-11: nothing in the product is served from another origin, and the framework's default answered every `Origin`. FR-039 now states the opposite of what it used to assume — no CORS headers are sent — and is enforced by two new tests over `registerMiddleware`, which `main` now calls instead of installing the middleware inline. Closed the divergence "CORS is enabled with the default configuration". | — |
 | 2026-12-06 | unreleased | Cron schedules are now interpreted in UTC, per the maintainer's decision of 2026-08-11; added FR-087, enforced by `TestScheduler_InterpretsCronInUTC`. The interface always labelled a custom schedule "(UTC)", but the scheduler followed the host's time zone, so the label was true only where the process happened to run in UTC. Closed the divergence "Cron expressions are interpreted in the scheduler's own timezone". Line citations into `internal/worker/scheduler.go` were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | Removed the configuration key `carddav.path_prefix` (decision of 2026-08-11; the mount is owned by spec 004, FR-037 there). Added FR-088: a removed key is refused when the value left behind would have changed behaviour, enforced by `TestLoad_RefusesARemovedPathPrefixThatMovedTheMount`. The environment binding for the key is gone with it. Line citations into `internal/config/config.go` were moved to follow the edit. | — |
+| 2026-12-06 | unreleased | The two server-rendered pages load an embedded hand-written stylesheet from the same origin instead of Tailwind's CDN, per the maintainer's decision of 2026-08-11; added FR-089, enforced by three new tests in `internal/web/handler_test.go`. The class coverage is asserted, so a class added to a template without a rule fails the build. Closed the divergence "Both server-rendered pages load Tailwind from `https://cdn.tailwindcss.com`" and removed the matching admission from Assumptions. Line citations into `internal/web/handler.go` were moved to follow the edit. | — |

@@ -27,6 +27,12 @@ changes may appear in a minor release.
   its turn is now answered with `503` and `Retry-After: 1`. **It is never answered `401`**: a
   correct password is not called wrong because the server is busy. Scripts that call these
   endpoints should treat `503` as "try again".
+- **The landing page and the setup guide no longer load Tailwind from a CDN.** Both pages are
+  now styled by a small stylesheet the server ships itself, at `/static/server.css`. Until now
+  each page's HTML pulled `https://cdn.tailwindcss.com`, which left an air-gapped or offline
+  instance serving both unstyled and made every visitor's browser request a third party just to
+  view them. The pages look the same; nothing changes for you unless you had blocked that CDN,
+  in which case they now render styled again.
 
 ### Changed
 

@@ -21,6 +21,19 @@ func RegisterRoutes(app *fiber.App) {
 		return tmpl.Execute(c.Response().BodyWriter(), nil)
 	})
 
+	// The stylesheet shared by the two server-rendered pages. It replaced a Tailwind CDN
+	// script, which left both pages unstyled on an offline instance and made every visitor's
+	// browser request a third party just to view them.
+	app.Get("/static/server.css", func(c *fiber.Ctx) error {
+		css, err := StaticFiles.ReadFile("static/server.css")
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).SendString("stylesheet not embedded")
+		}
+		c.Set("Content-Type", "text/css; charset=utf-8")
+		c.Set("Cache-Control", "max-age=86400")
+		return c.Send(css)
+	})
+
 	// Public setup guide
 	setupTmpl, err := template.ParseFS(TemplateFiles, "templates/setup-guide.html")
 	if err != nil {

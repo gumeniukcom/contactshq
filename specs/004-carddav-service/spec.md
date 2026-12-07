@@ -191,7 +191,7 @@ failure mode.
    answers **301** to `/dav/`, cacheable for a day (`cmd/server/main.go:275-280`).
 2. **Given** an anonymous visitor, **When** they open `/setup`, **Then** a public guide
    covering prerequisites (HTTPS), iPhone/iPad, macOS, Thunderbird and troubleshooting is
-   served without login (`internal/web/handler.go:24-33`,
+   served without login (`internal/web/handler.go:37-46`,
    `internal/web/templates/setup-guide.html`).
 
 ---
@@ -378,7 +378,9 @@ spec reads)*
 - **FR-033**: A public, unauthenticated setup guide MUST be served at `/setup`, reachable
   without a session, covering the HTTPS prerequisite, iPhone/iPad, macOS, Thunderbird and
   troubleshooting. It is registered before the SPA mount and outside every authenticated
-  group. (`internal/web/handler.go:24-33`; `internal/web/templates/setup-guide.html`)
+  group. (`internal/web/handler.go:50-60`; `internal/web/templates/setup-guide.html`) The page
+  is styled by the embedded stylesheet shared with the landing page — spec 008 FR-089 — and loads
+  no remote resource.
 - **FR-034**: The authenticated Settings page MUST show the exact CardDAV collection URL with
   a copy action, offer the profile download, and steer users to App Passwords rather than
   their account password. (`web/src/views/settings/SetupView.vue:8-115`, `137-170`)
@@ -660,22 +662,19 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 
 - **The setup guide links to `/docs/reverse-proxy.md`**
   (`internal/web/templates/setup-guide.html:45`), but no route serves `/docs`
-  (`internal/web/handler.go:12-45` registers `/`, `/setup` and `/app` only). The link 404s;
+  (`internal/web/handler.go:12-58` registers `/`, `/setup` and `/app` only). The link 404s;
   the file exists only in the repository.
-- **The public setup guide loads Tailwind from a CDN** (`setup-guide.html:7`), so it renders
-  unstyled on an air-gapped install. It is one of **two** server-rendered pages that do this —
-  the landing page carries the same `<script src="https://cdn.tailwindcss.com">`
-  (`internal/web/templates/landing.html:7`). Every other asset the server ships is embedded.
 - **The profile is unsigned**, so iOS marks it "Unverified" during installation. Nothing in
   `profile_handler.go` signs it.
 
 **Requirements with no test at all**
 
-- **The whole onboarding and discovery half of this spec is untested.** FR-029 (`.well-known`
-  redirect), FR-030, FR-031 and FR-032 (the iOS profile — `internal/handler` has only
-  `health_test.go` and `registration_policy_test.go`), FR-033 (the public `/setup` route) and
-  FR-034 (`SetupView.vue` — `web/src` carries no test for it) have no automated enforcer of
-  any kind. Stories 4 and 5 are verified by hand, which is why the hard-coded `/dav` prefix and
+- **The whole onboarding and discovery half of this spec is untested**, with one exception:
+  the `/setup` route itself (FR-033) is asserted by `internal/web/handler_test.go`, owned by
+  spec 008, which serves both pages and checks neither links a remote resource. FR-029
+  (`.well-known` redirect), FR-030, FR-031 and FR-032 (the iOS profile — nothing in
+  `internal/handler` covers them) and FR-034 (`SetupView.vue` — `web/src` carries no test for
+  it) have no automated enforcer of any kind. Stories 4 and 5 are verified by hand, which is why the hard-coded `/dav` prefix and
   the dead `/docs` link above survived. SC-006 and SC-007 rest on the same manual checks.
 - **FR-011 is not tested**: no test asserts that `CARDDAV:max-resource-size` appears in a
   PROPFIND response, or that zero omits it. Only the *enforcement* half of the limit (FR-036)
@@ -701,3 +700,4 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 | 2026-12-06 | unreleased | Citations only; no requirement changed. The references into `CHANGELOG.md` named line numbers, and every entry added above them moved those lines — two had been pointing into a later release since v0.5.0. They now name the section and the entry, which do not move. | — |
 | 2026-12-06 | unreleased | `carddav.path_prefix` removed, per the maintainer's decision of 2026-08-11: the CardDAV mount is the constant `carddav.Prefix` (added FR-037). The key could move the server but not the iOS profile or the Settings page, which write `/dav` literally, so it only ever broke onboarding. Closed the divergence "The iOS profile and the Settings page hard-code `/dav`". FR-029 and its scenario now name `/dav/` instead of "the configured DAV prefix". Line citations into `internal/carddav/server.go` and `internal/config/config.go` were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | Closed the divergence "`internal/carddav/server.go` is claimed here in whole while it still holds two domains": the credential-verification code has had its own files, claimed by spec 001, since the split that divergence asked for. This file now holds only the routing surface and the `Server` type. | — |
+| 2026-12-06 | unreleased | The setup guide is styled by the embedded stylesheet shared with the landing page (spec 008 FR-089) instead of Tailwind's CDN; the `<script src="https://cdn.tailwindcss.com">` at line 7 became a same-origin `<link>`, on the same line. Closed the divergence "The public setup guide loads Tailwind from a CDN". The route-registration citation into `internal/web/handler.go` was moved to follow spec 008's edit. | — |
