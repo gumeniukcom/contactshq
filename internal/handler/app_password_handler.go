@@ -39,6 +39,9 @@ func (h *AppPasswordHandler) Create(c *fiber.Ctx) error {
 					service.MaxAppPasswordsPerUser),
 			})
 		}
+		if errors.Is(err, service.ErrHasherBusy) {
+			return hashingBusy(c)
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to create app password"})
 	}
 

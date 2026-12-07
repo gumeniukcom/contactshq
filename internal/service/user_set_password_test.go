@@ -21,12 +21,8 @@ func newUserServiceWith(t *testing.T, users ...*domain.User) (*UserService, *moc
 
 func seedUser(t *testing.T) *domain.User {
 	t.Helper()
-	hash, err := hashPassword("old-password")
-	if err != nil {
-		t.Fatal(err)
-	}
 	return &domain.User{
-		ID: "u1", Email: "owner@example.com", PasswordHash: hash, Role: RoleAdmin,
+		ID: "u1", Email: "owner@example.com", PasswordHash: mustHash(t, "old-password"), Role: RoleAdmin,
 	}
 }
 
@@ -38,10 +34,10 @@ func TestSetPassword_ReplacesTheHashAndKeepsEverythingElse(t *testing.T) {
 		t.Fatalf("SetPassword: %v", err)
 	}
 
-	if !verifyPassword("brand-new-password", user.PasswordHash) {
+	if !matchesHash(t, "brand-new-password", user.PasswordHash) {
 		t.Fatal("the new password does not verify against the stored hash")
 	}
-	if verifyPassword("old-password", user.PasswordHash) {
+	if matchesHash(t, "old-password", user.PasswordHash) {
 		t.Fatal("the old password still verifies")
 	}
 	if user.Role != RoleAdmin {
@@ -134,7 +130,7 @@ func TestSetPassword_HashIsAcceptedByBothVerifiers(t *testing.T) {
 		t.Fatalf("SetPassword: %v", err)
 	}
 
-	if !verifyPassword(pw, user.PasswordHash) {
+	if !matchesHash(t, pw, user.PasswordHash) {
 		t.Fatal("service.verifyPassword rejected the hash it must accept")
 	}
 	if !carddav.VerifyArgon2id(pw, user.PasswordHash) {
@@ -142,7 +138,7 @@ func TestSetPassword_HashIsAcceptedByBothVerifiers(t *testing.T) {
 	}
 
 	// And neither accepts the wrong password.
-	if verifyPassword("wrong-password", user.PasswordHash) ||
+	if matchesHash(t, "wrong-password", user.PasswordHash) ||
 		carddav.VerifyArgon2id("wrong-password", user.PasswordHash) {
 		t.Fatal("a wrong password verified")
 	}

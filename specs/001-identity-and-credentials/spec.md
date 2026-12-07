@@ -33,7 +33,7 @@ address and confirm `403`.
 1. **Given** an empty database and `auth.allow_registration` unset (default `false`), **When** a
    client posts an email and an 8+ character password to `/api/v1/auth/register`, **Then** the
    response is `201` and the created user's `role` is `admin`
-   (`internal/service/auth.go:112-129`, `internal/handler/registration_policy_test.go:93`).
+   (`internal/service/auth.go:118-135`, `internal/handler/registration_policy_test.go:93`).
 2. **Given** an instance that already has one account and registration closed, **When** another
    client posts to `/api/v1/auth/register`, **Then** the response is `403` with body
    `{"error": "registration is closed"}` (`internal/handler/auth_handler.go:68-70`).
@@ -43,9 +43,9 @@ address and confirm `403`.
 4. **Given** any instance, **When** a client with no token requests `GET /api/v1/auth/config`,
    **Then** it receives `200` and `{"registration_open": <bool>}`, where the value is `true` on an
    empty instance even with registration closed (`internal/handler/handler.go:91`,
-   `internal/service/auth.go:90-99`).
+   `internal/service/auth.go:96-105`).
 5. **Given** a new account of any kind, **When** it is created, **Then** an address book named
-   "Contacts" is created for it in the same call (`internal/service/auth.go:146-155`).
+   "Contacts" is created for it in the same call (`internal/service/auth.go:152-161`).
 
 ---
 
@@ -67,16 +67,16 @@ is replayed.
 
 1. **Given** correct credentials, **When** `POST /api/v1/auth/login` is called, **Then** the
    response contains `access_token`, `refresh_token` and `expires_at`
-   (`internal/service/auth.go:234-279`).
+   (`internal/service/auth.go:244-289`).
 2. **Given** a wrong password or an unknown email, **When** login is called, **Then** the response
    is `401` with `{"error": "invalid credentials"}` — the same body in both cases
-   (`internal/handler/auth_handler.go:101-103`).
+   (`internal/handler/auth_handler.go:104-106`).
 3. **Given** a valid refresh token, **When** `POST /api/v1/auth/refresh` is called, **Then** a new
    pair is issued and the claims are rebuilt from the *current* stored user, so a role change
-   reaches the next access token (`internal/service/auth.go:184-199`).
+   reaches the next access token (`internal/service/auth.go:194-209`).
 4. **Given** a refresh token presented as an API bearer token, **When** any protected route is
    called, **Then** the response is `401`: the `typ` claim must be `access`
-   (`internal/service/auth.go:201-232`, tests `internal/service/auth_test.go:85` and `:100`).
+   (`internal/service/auth.go:211-242`, tests `internal/service/auth_test.go:85` and `:100`).
 5. **Given** concurrent API calls that all receive `401`, **When** the SPA handles them, **Then**
    exactly one refresh request is issued and the queued calls are replayed
    (`web/src/api/client.ts:17-79`, `web/src/api/client.spec.ts:52`).
@@ -147,15 +147,15 @@ CardDAV request with the old password in the same second and confirm `401`.
 2. **Given** an email already used by another account, **When** `PUT /api/v1/users/me` tries to
    take it, **Then** the response is `409` (`internal/service/user.go:83-92`).
 3. **Given** a wrong current password, **When** `PUT /api/v1/users/me/password` is called, **Then**
-   the response is `401` and nothing is written (`internal/service/user.go:115-117`).
+   the response is `401` and nothing is written (`internal/service/user.go:115-121`).
 4. **Given** a new password shorter than 8 characters, **When** the change is submitted, **Then**
    the response is `400` (`internal/handler/user_handler.go:73-75`).
 5. **Given** a successful password change, **When** a CardDAV client retries with the old password,
    **Then** it is rejected immediately because the cached verdicts for that account were dropped
-   (`internal/service/user.go:130`, `cmd/server/main.go:293`,
-   `internal/service/user_set_password_test.go:99`).
+   (`internal/service/user.go:134`, `cmd/server/main.go:293`,
+   `internal/service/user_set_password_test.go:95`).
 6. **Given** a valid token, **When** `DELETE /api/v1/users/me` is called, **Then** the account is
-   deleted (`internal/handler/user_handler.go:88-99`). No SPA screen calls this route —
+   deleted (`internal/handler/user_handler.go:91-102`). No SPA screen calls this route —
    `web/src/api/users.ts` exposes only get/update/change-password.
 
 ---
@@ -176,7 +176,7 @@ and confirm the same request now returns `401` without waiting.
 
 1. **Given** a signed-in user, **When** `POST /api/v1/app-passwords` is called with a label,
    **Then** `201` is returned with a 64-character hex token generated from 32 random bytes
-   (`internal/service/app_password.go:58,127-133`).
+   (`internal/service/app_password.go:58,133-139`).
 2. **Given** the token was shown once, **When** the list is fetched again, **Then** no endpoint
    ever returns it: only the argon2id hash is stored and it is excluded from JSON
    (`internal/domain/app_password.go:15`).
@@ -271,7 +271,7 @@ flow anywhere in the codebase.
    **008 FR-060**, which owns `cmd/server/cli.go`; this scenario records how it is observed here.
 4. **Given** a new password shorter than 8 characters, **When** it is entered, **Then** the command
    exits without writing, and it never creates an account and never changes a role
-   (`internal/service/user.go:134-165`, `internal/service/user_set_password_test.go:69`).
+   (`internal/service/user.go:138-169`, `internal/service/user_set_password_test.go:65`).
 5. **Given** an unknown email, **When** the command runs, **Then** the exit code distinguishes that
    case from a short password, an unreachable database and an unmigrated schema. The code values
    are defined by **008 FR-059** (`cmd/server/cli.go:21-29`); what this spec requires is that the
@@ -347,12 +347,12 @@ the other down, and confirm from the stored rows that a second demotion is refus
 
 - **FR-001**: Creating the very first account MUST always be permitted, regardless of the sign-up
   policy, so a fresh deployment can be bootstrapped without database access.
-  (`internal/service/auth.go:112-119`)
+  (`internal/service/auth.go:118-125`)
 - **FR-002**: The first account created on an instance MUST be given the `admin` role; no other
-  code path assigns it. (`internal/service/auth.go:126-129`)
+  code path assigns it. (`internal/service/auth.go:132-135`)
 - **FR-003**: Once an account exists, `POST /api/v1/auth/register` MUST return `403` unless
   `auth.allow_registration` is enabled; the setting defaults to `false`.
-  (`internal/service/auth.go:117`, `internal/config/config.go:180`,
+  (`internal/service/auth.go:123`, `internal/config/config.go:180`,
   `internal/handler/auth_handler.go:68-70`)
 - **FR-004**: Registration MUST reject a missing email or password with `400`, a password shorter
   than 8 characters with `400`, and an email already in use with `409`.
@@ -364,19 +364,19 @@ the other down, and confirm from the stored rows that a second demotion is refus
 - **FR-006**: `GET /api/v1/auth/config` MUST be reachable without a token and MUST report whether
   the public sign-up path would currently accept an account, returning `true` on an instance with
   no accounts even when the policy is closed. (`internal/handler/handler.go:91`,
-  `internal/service/auth.go:90-99`)
+  `internal/service/auth.go:96-105`)
 - **FR-007**: Creating an account MUST also create that user's "Contacts" address book.
-  (`internal/service/auth.go:146-155`)
+  (`internal/service/auth.go:152-161`)
 
 **Sign-in, tokens and the API barrier**
 
 - **FR-008**: `POST /api/v1/auth/login` MUST return an access token, a refresh token and the access
   token's expiry, and MUST answer both an unknown email and a wrong password with the same `401`
-  body. (`internal/service/auth.go:168-182`, `internal/handler/auth_handler.go:99-107`)
+  body. (`internal/service/auth.go:174-192`, `internal/handler/auth_handler.go:102-113`)
 - **FR-009**: Tokens MUST be HS256 JWTs carrying `user_id`, `email`, `role` and a `typ` claim, and
-  validation MUST reject any other signing method. (`internal/service/auth.go:212-215,238-268`)
+  validation MUST reject any other signing method. (`internal/service/auth.go:222-225,248-278`)
 - **FR-010**: The `typ` claim MUST prevent a refresh token being used as an API bearer token and an
-  access token being used to mint a new pair. (`internal/service/auth.go:201-232`)
+  access token being used to mint a new pair. (`internal/service/auth.go:211-242`)
 - **FR-011**: Access and refresh lifetimes MUST be configurable, defaulting to 1 hour and 168 hours.
   (`internal/config/config.go:178-179`)
 - **FR-012**: There MUST be no token revocation list; the token lifetime is the revocation window,
@@ -384,7 +384,7 @@ the other down, and confirm from the stored rows that a second demotion is refus
   (`internal/config/config.go:174-177`)
 - **FR-013**: Refresh MUST rebuild claims from the stored user, so a role change or a deletion takes
   effect at the next refresh; a refresh for a deleted user MUST fail.
-  (`internal/service/auth.go:184-199`)
+  (`internal/service/auth.go:194-209`)
 - **FR-014**: Every route under `/api/v1` except `/auth/register`, `/auth/login`, `/auth/refresh`,
   `/auth/config` and the Google OAuth callback MUST require a valid `Authorization: Bearer` access
   token and answer `401` otherwise. (`internal/handler/handler.go:84-100`,
@@ -398,12 +398,12 @@ the other down, and confirm from the stored rows that a second demotion is refus
 
 - **FR-017**: Passwords MUST be stored as argon2id hashes with 64 MiB memory, 1 iteration, 4 lanes,
   a 16-byte random salt and a 32-byte key, encoded as
-  `$argon2id$v=19$m=…,t=…,p=…$salt$hash`. (`internal/service/auth.go:283-304`)
+  `$argon2id$v=19$m=…,t=…,p=…$salt$hash`. (`internal/service/auth.go:293-326`)
 - **FR-018**: Verification MUST use a constant-time comparison.
-  (`internal/service/auth.go:338`, `internal/carddav/auth.go:177-184`)
+  (`internal/service/auth.go:371`, `internal/carddav/auth.go:177-184`)
 - **FR-019**: A hash written by the API MUST be accepted by the CardDAV verifier and vice versa,
   since the two implementations are independent. (`internal/carddav/auth.go:118-185`,
-  `internal/service/user_set_password_test.go:128`)
+  `internal/service/user_set_password_test.go:124`)
 - **FR-020**: No API response may include a password hash. (`internal/domain/user.go:14`,
   `internal/domain/app_password.go:15`)
 
@@ -415,28 +415,28 @@ the other down, and confirm from the stored rows that a second demotion is refus
   when the requested email belongs to another account. (`internal/service/user.go:74-104`)
 - **FR-023**: `PUT /api/v1/users/me/password` MUST require the current password, MUST enforce the
   8-character minimum, and MUST answer `401` when the current password is wrong.
-  (`internal/handler/user_handler.go:61-86`, `internal/service/user.go:106-117`)
+  (`internal/handler/user_handler.go:61-89`, `internal/service/user.go:106-121`)
 - **FR-024**: A successful password change MUST invalidate that account's cached CardDAV
-  authentication verdicts immediately. (`internal/service/user.go:130`, `cmd/server/main.go:293`)
+  authentication verdicts immediately. (`internal/service/user.go:134`, `cmd/server/main.go:293`)
 - **FR-025**: `DELETE /api/v1/users/me` MUST delete the caller's account, and the database MUST
-  cascade every dependent row. (`internal/handler/user_handler.go:88-99`,
+  cascade every dependent row. (`internal/handler/user_handler.go:91-102`,
   `internal/repository/bun_user.go:48-51`, `ON DELETE CASCADE` across `migrations/`)
 
 **App passwords as a second credential class**
 
 - **FR-026**: `POST /api/v1/app-passwords` MUST require a label and MUST return a freshly generated
   256-bit token exactly once, in the creation response only.
-  (`internal/handler/app_password_handler.go:23-51`, `internal/service/app_password.go:49-80`)
+  (`internal/handler/app_password_handler.go:23-54`, `internal/service/app_password.go:49-80`)
 - **FR-027**: An app password MUST be stored only as an argon2id hash.
   (`internal/service/app_password.go:63-73`)
 - **FR-028**: An account MUST hold at most 20 app passwords; exceeding it MUST return `409`.
   (`internal/service/app_password.go:19-24,54`)
 - **FR-029**: Listing MUST expose id, label, `last_used_at` and `created_at` and never the token.
-  (`internal/handler/app_password_handler.go:53-62`, `internal/domain/app_password.go`)
+  (`internal/handler/app_password_handler.go:56-65`, `internal/domain/app_password.go`)
 - **FR-030**: Deletion MUST be scoped to the owner (`404` otherwise) and MUST invalidate that
   account's cached CardDAV verdicts. (`internal/service/app_password.go:86-106`)
 - **FR-031**: A successful authentication with an app password MUST record `last_used_at`.
-  (`internal/carddav/auth.go:111`, `internal/service/app_password.go:119`)
+  (`internal/carddav/auth.go:111`, `internal/service/app_password.go:125`)
 
 **Credential verification at the CardDAV boundary**
 
@@ -498,7 +498,7 @@ the other down, and confirm from the stored rows that a second demotion is refus
   every subcommand; it is stated by **008 FR-061**.
 - **FR-047**: `contactshq set-password` MUST enforce the same 8-character minimum as the HTTP API,
   MUST NOT create an account, and MUST NOT change a role — recovering access must not be a way to
-  grant yourself one. (`internal/service/user.go:134-165`)
+  grant yourself one. (`internal/service/user.go:138-169`)
 - **FR-048**: *Withdrawn — cross-reference only.* The exit-code table is declared once as package
   constants at `cmd/server/cli.go:21-29` and shared by every subcommand; it is stated by
   **008 FR-059**. This spec keeps only the outcome it depends on, SC-009.
@@ -539,6 +539,14 @@ the other down, and confirm from the stored rows that a second demotion is refus
   has no administrator and is not a way to produce one. On success it MUST state that sessions
   already open keep their earlier role until their access token expires, quoting the configured
   access-token lifetime rather than a literal. (`cmd/server/set_role.go`)
+- **FR-057**: Password hashing on the API MUST be bounded to four concurrent computations, on
+  every route that checks or writes a password: `POST /auth/login`, `POST /auth/register`,
+  `POST /admin/users`, `PUT /users/me/password` and app-password creation. A request MUST wait at
+  most five seconds for its turn and MUST then be refused with `503` and a `Retry-After` header —
+  never with `401`, because its password was not checked. The bound sits in the two functions
+  every hash goes through, so a route gains it by calling them and needs no wiring of its own
+  (`internal/hashcap/hashcap.go`; `internal/service/auth.go`, `hashPassword` and
+  `verifyPassword`; `internal/handler/hash_busy.go`). Until 2026-12-06 this path had no cap.
 
 ### Key Entities
 
@@ -549,9 +557,9 @@ the other down, and confirm from the stored rows that a second demotion is refus
   `created_at`. Up to 20 per user; deleted with the user.
   (`internal/domain/app_password.go`, `migrations/017_app_passwords.up.sql`)
 - **Token pair** — access token, refresh token, access expiry (Unix seconds). Not persisted
-  anywhere; the server keeps no record of issued tokens. (`internal/service/auth.go:58-62`)
+  anywhere; the server keeps no record of issued tokens. (`internal/service/auth.go:64-68`)
 - **Claims** — `user_id`, `email`, `role`, `typ`, plus standard `sub`, `iat`, `exp`. The `role`
-  claim is what the admin barrier reads. (`internal/service/auth.go:64-70`)
+  claim is what the admin barrier reads. (`internal/service/auth.go:70-76`)
 - **Auth verdict (in-memory)** — ok flag, user id, user email, expiry; keyed by
   `email + ":" + sha256(password)`. Process-local, capped at 1024 entries, never persisted.
   (`internal/carddav/authcache.go:24-49`)
@@ -588,6 +596,10 @@ the other down, and confirm from the stored rows that a second demotion is refus
   requests causes exactly one re-authentication round trip.
 - **SC-011**: A server started with no signing secret, a placeholder secret, or one shorter than 32
   characters fails to start rather than serving forgeable tokens.
+- **SC-012**: Peak memory attributable to API password hashing never exceeds 256 MiB
+  (4 concurrent × 64 MiB) regardless of request volume. Together with SC-004's pool the process
+  tops out at eight hashes, 512 MiB: the two pools are separate so that a flood of API logins
+  cannot delay or fail a device asking `/dav` about its password.
 
 ## Assumptions
 
@@ -644,6 +656,8 @@ routes (008); or the CLI dispatch contract as a class (008).
 - `internal/handler/user_handler.go`
 - `internal/handler/admin_handler.go`
 - `internal/handler/app_password_handler.go`
+- `internal/handler/hash_busy.go`
+- `internal/handler/auth_busy_test.go`
 - `internal/handler/registration_policy_test.go`
 - `internal/handler/middleware/auth.go`
 - `internal/handler/middleware/admin.go`
@@ -654,6 +668,10 @@ routes (008); or the CLI dispatch contract as a class (008).
 - `internal/service/auth.go`
 - `internal/service/auth_test.go`
 - `internal/service/auth_registration_policy_test.go`
+- `internal/service/auth_hash_bound_test.go`
+- `internal/service/app_password_busy_test.go`
+- `internal/hashcap/hashcap.go`
+- `internal/hashcap/hashcap_test.go`
 - `internal/service/user.go`
 - `internal/service/user_set_password_test.go`
 - `internal/service/user_role_test.go`
@@ -740,10 +758,10 @@ Neighbouring specs:
   `TestSetPassword_RejectsAShortPassword`, `TestSetPassword_InvokesTheCredentialInvalidatorOnce`,
   `TestChangePassword_InvokesTheCredentialInvalidator`,
   `TestSetPassword_WithoutAnInvalidatorDoesNotPanic`
-  (`internal/service/user_set_password_test.go:33,56,69,83,99,115`) — FR-023, FR-024, FR-040,
+  (`internal/service/user_set_password_test.go:29,52,65,79,95,111`) — FR-023, FR-024, FR-040,
   FR-047, SC-007.
 - `TestSetPassword_HashIsAcceptedByBothVerifiers`
-  (`internal/service/user_set_password_test.go:128`) — FR-019. This single test is the only thing
+  (`internal/service/user_set_password_test.go:124`) — FR-019. This single test is the only thing
   preventing the two argon2id verifiers from drifting apart.
 
 **App passwords**
@@ -773,6 +791,19 @@ Neighbouring specs:
 - `TestVerifyCredentials_ConcurrencyIsCapped`,
   `TestVerifyCredentials_CancelledContextDoesNotTakeASlot`
   (`internal/carddav/argon2_semaphore_test.go:50,97`) — FR-037, SC-004.
+- `TestLimiter_NeverHandsOutMoreThanItsSlots`, `TestLimiter_RefusesACallerThatWaitsTooLong`,
+  `TestLimiter_ACancelledCallerNeitherWaitsNorTakesASlot`, `TestDefault_IsTheDocumentedLimiter`
+  (`internal/hashcap/hashcap_test.go`) — FR-057's mechanics: the cap, the wait, and that the
+  default limiter is the one the requirement describes.
+- `TestLogin_GoesThroughTheProcessWideHashLimiter`, `TestLogin_ReportsBusyRatherThanAWrongPassword`,
+  `TestLogin_WaitsForASlotThatFreesUp`, `TestRegister_ReportsBusyAndCreatesNothing`,
+  `TestChangePassword_ReportsBusyAndKeepsTheHash` (`internal/service/auth_hash_bound_test.go`),
+  `TestAppPassword_CreateIsBoundedByTheHashLimiter` (`internal/service/app_password_busy_test.go`)
+  — FR-057, SC-012, at the service layer. The first proves the production path uses the default
+  limiter with nothing injected: it fills that limiter and shows a login stopping there.
+- `TestHashingBusy_IsA503WithRetryAfterNotA401` (`internal/handler/auth_busy_test.go`) — FR-057's
+  response, on the three routes a request can reach with a password: `503`, `Retry-After`, and
+  nothing changed — the old password still signs in and the refused sign-up left no account.
 - `TestVerifyAppPassword_AccountOverTheCapStillAuthenticates`,
   `TestVerifyAppPassword_MostRecentlyUsedIsTriedFirst`
   (`internal/carddav/app_password_loop_test.go:52,86`) — FR-033.
@@ -836,7 +867,7 @@ Neighbouring specs:
    never touches the database (`internal/handler/middleware/auth.go:22-30`). The documented
    instance-wide remedy is rotating `CHQ_AUTH_JWT_SECRET` and restarting
    (`internal/config/config.go:174-177`, `cmd/server/cli.go:204-240`). A *refresh* does re-read the
-   user, so a deleted account cannot mint a new pair (`internal/service/auth.go:190-196`).
+   user, so a deleted account cannot mint a new pair (`internal/service/auth.go:200-206`).
 2. **A demoted administrator keeps administrator rights until their access token expires.**
    `AdminOnly` reads the `role` claim, not the stored row
    (`internal/handler/middleware/admin.go:9`), which is the FR-015 barrier operating on stale data.
@@ -870,46 +901,42 @@ Neighbouring specs:
 7. **Two registrations racing for the very first account could both come out as administrators.**
    The count and the insert are not one transaction, so FR-002 holds only under the assumption that
    a self-hosted instance's first user is its owner; the code documents this as acceptable
-   (`internal/service/auth.go:160-166`).
+   (`internal/service/auth.go:166-172`).
 8. **Login leaks account existence by timing.** An unknown email returns before any hashing
-   (`internal/service/auth.go:173-175`) while a known email pays a 64 MiB argon2id hash. FR-008's
+   (`internal/service/auth.go:179-181`) while a known email pays a 64 MiB argon2id hash. FR-008's
    identical response bodies are real; the latency is not identical, and nothing tests or enforces
    that it should be.
-9. **The API login path has no argon2 concurrency cap.** FR-037's 4-slot semaphore protects `/dav`
-   only (`internal/carddav/server.go:62`); `/auth/login` and `/auth/register` are bounded solely by
-   the 10-per-minute rate limit, so the memory ceiling on that path is 10 × 64 MiB per limiter
-   window per client address. SC-004 is therefore a statement about CardDAV, not about the process.
-10. **Rate-limit and throttle state is per process and in memory.** The Fiber limiter's counters and
+9. **Rate-limit and throttle state is per process and in memory.** The Fiber limiter's counters and
     the CardDAV failure map live in the process (`internal/handler/middleware/ratelimit.go:37-49`,
     `internal/carddav/throttle.go:40-51`); a restart clears them and two instances do not share
     them. The verdict cache (1024 entries) and the failure map (1024 addresses) both drop
     *everything* when full rather than growing (`internal/carddav/authcache.go:76-83`,
     `internal/carddav/throttle.go:98-105`), so a flood of distinct keys can evict a legitimate
     client's cached verdict and reset an attacker's counter in the same moment.
-11. **`GET /auth/config` is unauthenticated and unmetered.** It is registered before the JWT barrier
+10. **`GET /auth/config` is unauthenticated and unmetered.** It is registered before the JWT barrier
     and carries no rate limiter (`internal/handler/handler.go:91`), and each call runs a user count
-    query when registration is closed (`internal/service/auth.go:90-99`).
-12. **The SPA never calls `/auth/config` and has no sign-up form.** `web/src/views/LoginView.vue`
+    query when registration is closed (`internal/service/auth.go:96-105`).
+11. **The SPA never calls `/auth/config` and has no sign-up form.** `web/src/views/LoginView.vue`
     offers only email and password, and no file under `web/src/` references `auth/config` or
     `registration_open`. FR-006 is implemented and tested, but the behaviour it enables — hiding a
     form that would `403` — is not observable in the shipped product; account creation happens
     through the API or the admin screens. Whether the endpoint should stay is an open question.
-13. **Email addresses are not validated for shape.** Registration checks only that the field is
+12. **Email addresses are not validated for shape.** Registration checks only that the field is
     non-empty and the password is at least 8 characters
     (`internal/handler/auth_handler.go:55-61`); no format, MX or confirmation check exists anywhere.
-14. **Password strength is a length check only** — 8 characters, shared between the HTTP handler and
+13. **Password strength is a length check only** — 8 characters, shared between the HTTP handler and
     the CLI through `service.MinPasswordLen` (`internal/service/user.go:13-15`). No breach list, no
     composition rules, no re-use check.
-15. **There are two independent argon2id verifiers**, because `internal/service` cannot import
+14. **There are two independent argon2id verifiers**, because `internal/service` cannot import
     `internal/carddav`. They parse the encoded hash differently — the CardDAV one derives the key
     length from the stored hash, the service one uses a constant — and a hash accepted by only one
     would let a user log in but not sync. FR-019 is held together by exactly one test,
     `TestSetPassword_HashIsAcceptedByBothVerifiers`
-    (`internal/carddav/auth.go:127-185`, `internal/service/user_set_password_test.go:128`).
-16. **`DELETE /api/v1/users/me` has no confirmation step and no UI.** It deletes on the first call
-    (`internal/handler/user_handler.go:88-99`), so FR-025 ships as an API-only capability that no
+    (`internal/carddav/auth.go:127-185`, `internal/service/user_set_password_test.go:124`).
+15. **`DELETE /api/v1/users/me` has no confirmation step and no UI.** It deletes on the first call
+    (`internal/handler/user_handler.go:91-102`), so FR-025 ships as an API-only capability that no
     shipped screen exercises.
-17. **Several requirements have no enforcer at all.** Stated louder than the rest, per Constitution
+16. **Several requirements have no enforcer at all.** Stated louder than the rest, per Constitution
     Principle VI: FR-021, FR-022 and FR-025 (profile read, the `409` on a taken email, self-delete
     and its cascade) have no test in `internal/service` or `internal/handler`; FR-026 and FR-029
     (app-password handler response shapes) are covered only at the service layer; FR-007 (the
@@ -928,3 +955,4 @@ Neighbouring specs:
 | 2026-08-07 | unreleased | FR-050 now requires the `set-password` epilogue to quote `auth.token_ttl` and `auth.refresh_ttl` from the loaded configuration and to say those are *this* process's values; the hardcoded "default 24h"/"default 720h" are gone. Known Divergence 5 no longer records stale literals — it records the narrower limitation that replaced them (a subcommand cannot see the running server's environment, and config lookup is working-directory relative). Added User Story 7 scenario 7: the schema check now runs before the password prompt. | D3 |
 | 2026-12-06 | unreleased | An instance now keeps at least one administrator. Added FR-055: demoting or deleting the last administrator is refused with `409`, on all three routes that could do it. Added FR-056 and User Story 8: `contactshq set-role <email> <role>` appoints an administrator, which repairs an instance that has none and was not possible before. Closed the divergence "Nothing prevents an instance from losing its last administrator" and replaced it with the narrower one that remains: the guard is a count followed by a write. Line citations into the five files this changed were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | Citations only; no requirement changed. Thirteen references into `internal/carddav/server.go` carried line numbers from before the credential code moved to `internal/carddav/auth.go`, so they pointed past the end of the file. Each now gives the function's current lines in `auth.go`; five more that were in range but a few lines off were aligned. Closed the divergence "The credential-verification code lives in a file this spec does not own": the split it asked for has landed. | — |
+| 2026-12-06 | unreleased | Password hashing on the API is now bounded to four concurrent computations, with a five-second wait and a `503` with `Retry-After` for a request that does not get a turn; added FR-057 and SC-012, enforced by eleven new tests in `internal/hashcap`, `internal/service` and `internal/handler`. The bound lives in `hashPassword` and `verifyPassword`, so every route that hashes has it. Closed the divergence "The API login path has no argon2 concurrency cap" and renumbered those after it. `AppPasswordService.Verify`, which had no caller, now reports a hashing error instead of reading it as no match. Line citations into the seven files this changed were moved to follow the edit. | — |

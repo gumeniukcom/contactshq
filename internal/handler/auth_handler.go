@@ -68,6 +68,9 @@ func (h *AuthHandler) register(c *fiber.Ctx, create registerFunc) error {
 		if errors.Is(err, service.ErrRegistrationClosed) {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "registration is closed"})
 		}
+		if errors.Is(err, service.ErrHasherBusy) {
+			return hashingBusy(c)
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "registration failed"})
 	}
 
@@ -100,6 +103,9 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidCredentials) {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "invalid credentials"})
+		}
+		if errors.Is(err, service.ErrHasherBusy) {
+			return hashingBusy(c)
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "login failed"})
 	}

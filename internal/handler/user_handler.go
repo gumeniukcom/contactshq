@@ -79,6 +79,9 @@ func (h *UserHandler) ChangePassword(c *fiber.Ctx) error {
 		if errors.Is(err, service.ErrInvalidCredentials) {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "incorrect old password"})
 		}
+		if errors.Is(err, service.ErrHasherBusy) {
+			return hashingBusy(c)
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to change password"})
 	}
 

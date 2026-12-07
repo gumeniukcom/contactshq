@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gumeniukcom/contactshq/internal/config"
 	"github.com/gumeniukcom/contactshq/internal/domain"
+	"github.com/gumeniukcom/contactshq/internal/hashcap"
 	"github.com/gumeniukcom/contactshq/internal/repository"
 	"golang.org/x/crypto/argon2"
 )
@@ -26,6 +27,11 @@ var (
 	// ErrRegistrationClosed reports a public sign-up attempt on an instance that does not
 	// accept them.
 	ErrRegistrationClosed = errors.New("registration is closed")
+
+	// ErrHasherBusy reports that password hashing was at capacity and the request did not get a
+	// slot in time. It is not "wrong password": a caller that reports it as one locks its user
+	// out for exactly as long as the server is busy.
+	ErrHasherBusy = hashcap.ErrBusy
 )
 
 // User roles.
@@ -118,7 +124,7 @@ func (s *AuthService) register(ctx context.Context, email, password, displayName
 		return nil, ErrRegistrationClosed
 	}
 
-	hash, err := hashPassword(password)
+	hash, err := hashPassword(ctx, password)
 	if err != nil {
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
@@ -174,7 +180,11 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (*Token
 		return nil, ErrInvalidCredentials
 	}
 
-	if !verifyPassword(password, user.PasswordHash) {
+	ok, err := verifyPassword(ctx, password, user.PasswordHash)
+	if err != nil {
+		return nil, fmt.Errorf("verify password: %w", err)
+	}
+	if !ok {
 		return nil, ErrInvalidCredentials
 	}
 
@@ -288,7 +298,19 @@ const (
 	argonSaltLen = 16
 )
 
-func hashPassword(password string) (string, error) {
+// hashPassword derives the argon2id encoding of a password.
+//
+// It holds a hashing slot for the whole computation, and so does verifyPassword. The bound sits
+// here rather than at the handlers because every route that hashes goes through one of these
+// two — login, registration, a password change, an app password — and a new one will too,
+// without anyone having to remember it.
+func hashPassword(ctx context.Context, password string) (string, error) {
+	release, err := hashcap.Default.Acquire(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
@@ -303,39 +325,50 @@ func hashPassword(password string) (string, error) {
 		argonMemory, argonTime, argonThreads, b64Salt, b64Hash), nil
 }
 
-func verifyPassword(password, encodedHash string) bool {
+// verifyPassword checks a password against a stored argon2id encoding.
+//
+// A false with a nil error means the password does not match. An error means the check was not
+// performed — no hashing slot in time, or the request was cancelled — and callers must keep the
+// two apart.
+func verifyPassword(ctx context.Context, password, encodedHash string) (bool, error) {
+	release, err := hashcap.Default.Acquire(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer release()
+
 	var memory uint32
 	var time uint32
 	var threads uint8
 	var b64Salt, b64Hash string
 
-	_, err := fmt.Sscanf(encodedHash, "$argon2id$v=19$m=%d,t=%d,p=%d$%s",
+	_, err = fmt.Sscanf(encodedHash, "$argon2id$v=19$m=%d,t=%d,p=%d$%s",
 		&memory, &time, &threads, &b64Salt)
 	if err != nil {
-		return false
+		return false, nil
 	}
 
 	// Split salt$hash from b64Salt
 	parts := splitLast(b64Salt, "$")
 	if len(parts) != 2 {
-		return false
+		return false, nil
 	}
 	b64Salt = parts[0]
 	b64Hash = parts[1]
 
 	salt, err := base64.RawStdEncoding.DecodeString(b64Salt)
 	if err != nil {
-		return false
+		return false, nil
 	}
 
 	expectedHash, err := base64.RawStdEncoding.DecodeString(b64Hash)
 	if err != nil {
-		return false
+		return false, nil
 	}
 
 	computedHash := argon2.IDKey([]byte(password), salt, time, memory, threads, argonKeyLen)
 
-	return subtle.ConstantTimeCompare(expectedHash, computedHash) == 1
+	return subtle.ConstantTimeCompare(expectedHash, computedHash) == 1, nil
 }
 
 func splitLast(s, sep string) []string {

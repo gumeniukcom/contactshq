@@ -20,6 +20,13 @@ changes may appear in a minor release.
 - **An instance can no longer lose its last administrator.** Setting the only administrator's
   role to `user`, or deleting their account — from the admin screens or through
   `DELETE /api/v1/users/me` — is refused with `409` and nothing changes. It used to succeed.
+- **Password hashing is bounded on the API.** Signing in, signing up, changing a password and
+  creating an app password now compute at most four argon2id hashes at a time — about 256 MiB.
+  Each request that reached a hash used to cost 64 MiB with no limit on how many ran at once, so
+  ten simultaneous attempts cost about 640 MiB. A request that waits more than five seconds for
+  its turn is now answered with `503` and `Retry-After: 1`. **It is never answered `401`**: a
+  correct password is not called wrong because the server is busy. Scripts that call these
+  endpoints should treat `503` as "try again".
 
 ### Changed
 

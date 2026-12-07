@@ -60,7 +60,7 @@ func (s *AppPasswordService) Create(ctx context.Context, userID, label string) (
 		return "", nil, err
 	}
 
-	hash, err := hashPassword(token)
+	hash, err := hashPassword(ctx, token)
 	if err != nil {
 		return "", nil, err
 	}
@@ -106,22 +106,28 @@ func (s *AppPasswordService) Delete(ctx context.Context, userID, id string) erro
 }
 
 // Verify checks the plaintext password against all app passwords for a user.
-// Returns the matching AppPassword and true if found, or nil and false.
-func (s *AppPasswordService) Verify(ctx context.Context, userID, plaintext string) (*domain.AppPassword, bool) {
+// Returns the matching AppPassword and true if found, or nil and false. An error means at least
+// one stored password could not be checked — password hashing was at capacity — and is not an
+// answer about the password.
+func (s *AppPasswordService) Verify(ctx context.Context, userID, plaintext string) (*domain.AppPassword, bool, error) {
 	passwords, err := s.repo.ListAllByUser(ctx, userID)
 	if err != nil || len(passwords) == 0 {
-		return nil, false
+		return nil, false, err
 	}
 
 	for i := range passwords {
-		if verifyPassword(plaintext, passwords[i].PasswordHash) {
+		ok, err := verifyPassword(ctx, plaintext, passwords[i].PasswordHash)
+		if err != nil {
+			return nil, false, err
+		}
+		if ok {
 			// Update last used (fire and forget)
 			_ = s.repo.UpdateLastUsed(ctx, passwords[i].ID)
-			return &passwords[i], true
+			return &passwords[i], true, nil
 		}
 	}
 
-	return nil, false
+	return nil, false, nil
 }
 
 func generateToken(length int) (string, error) {

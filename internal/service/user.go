@@ -112,13 +112,17 @@ func (s *UserService) ChangePassword(ctx context.Context, id, oldPassword, newPa
 		return ErrUserNotFound
 	}
 
-	if !verifyPassword(oldPassword, user.PasswordHash) {
+	ok, err := verifyPassword(ctx, oldPassword, user.PasswordHash)
+	if err != nil {
+		return fmt.Errorf("verify old password: %w", err)
+	}
+	if !ok {
 		return ErrInvalidCredentials
 	}
 
-	hash, err := hashPassword(newPassword)
+	hash, err := hashPassword(ctx, newPassword)
 	if err != nil {
-		return err
+		return fmt.Errorf("hash new password: %w", err)
 	}
 
 	user.PasswordHash = hash
@@ -149,9 +153,9 @@ func (s *UserService) SetPassword(ctx context.Context, email, newPassword string
 		return ErrUserNotFound
 	}
 
-	hash, err := hashPassword(newPassword)
+	hash, err := hashPassword(ctx, newPassword)
 	if err != nil {
-		return err
+		return fmt.Errorf("hash password: %w", err)
 	}
 
 	user.PasswordHash = hash
