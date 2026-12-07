@@ -2,9 +2,11 @@
 
 A self-hosted contact management hub with a CardDAV server, multi-provider sync engine, and a modern web UI. Designed to be the single source of truth for all your contacts — no matter where they originally live.
 
-Current release: **v0.5.1**. [CHANGELOG.md](CHANGELOG.md) lists what changed and what has to
-be checked *before* upgrading — for 0.5.1 that is only the toolchain. Nothing in the
-configuration changes, and building from source now needs Go 1.27.4 or newer.
+Current release: **v0.5.2**. [CHANGELOG.md](CHANGELOG.md) lists what changed and what has to
+be checked *before* upgrading — for 0.5.2 those are the schedule time zone, the removed
+`carddav.path_prefix` key, the stricter contact JSON and the dropped CORS headers. A
+configuration file that still sets `carddav.path_prefix` to anything other than `/dav` must
+drop the key first; nothing else in the configuration changes.
 
 ## What it does
 

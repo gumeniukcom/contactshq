@@ -8,6 +8,8 @@ changes may appear in a minor release.
 
 ## [Unreleased]
 
+## [0.5.2] — 2026-12-07
+
 ### Added
 
 - **`contactshq set-role <email> <role>`** appoints an administrator or steps one down. It is
@@ -565,7 +567,8 @@ writes, and trusted-proxy support for per-client rate limiting.
 
 First tagged release.
 
-[Unreleased]: https://github.com/gumeniukcom/contactshq/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/gumeniukcom/contactshq/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/gumeniukcom/contactshq/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/gumeniukcom/contactshq/releases/tag/v0.5.1
 [0.5.0]: https://github.com/gumeniukcom/contactshq/releases/tag/v0.5.0
 [0.4.0]: https://github.com/gumeniukcom/contactshq/releases/tag/v0.4.0
