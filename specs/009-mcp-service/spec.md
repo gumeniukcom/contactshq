@@ -1,7 +1,7 @@
 # Feature Specification: MCP Service (Model Context Protocol)
 
 Kind: component
-Status: draft
+Status: shipped
 Constitution: v1.0.1
 
 <!--
@@ -401,8 +401,7 @@ unaffected; with it enabled, the startup log states the mount.
 
 ## Status
 
-draft. The implementation has landed (see Amendments); the spec is promoted to shipped
-when v0.6.0 is released. It was reviewed by a five-role panel (code review, critic,
+shipped at v0.6.0. It was reviewed by a five-role panel (code review, critic,
 architecture, devops, secops) before any implementation, and the findings are folded in.
 
 ## Code Paths
@@ -531,3 +530,4 @@ the HTTP API's own behaviour, kept here so nobody mistakes them for gaps:
 | 2026-12-08 | unreleased | Initial draft, written spec-first before any code. | — |
 | 2026-12-08 | unreleased | Implementation landed: internal/mcp claimed, Enforced By cites real tests, the docker job gates the mounted endpoint, specs 001/002/004/008 amended for the extraction and the mount. | — |
 | 2026-12-08 | unreleased | Five-role review folded in: the authenticator extraction and full CardDAV auth posture (FR-006.2), JSON-response and body-limit SDK options (FR-002, FR-008), pinned result shapes and blob exclusion (FR-004, FR-011), etag-gated mutations (FR-004.4/5), error-surface enumeration (FR-010), the audit line (FR-009.1), pre-SDK batch and content-type gates (FR-013), default-off (FR-007), rollout obligations (FR-014), auth timing parity and the problem statement. | — |
+| 2026-12-08 | v0.6.0 | Shipped. The endpoint is off by default; the default-flip decision stays gated in the BACKLOG. | — |

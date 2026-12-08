@@ -2,11 +2,11 @@
 
 A self-hosted contact management hub with a CardDAV server, multi-provider sync engine, and a modern web UI. Designed to be the single source of truth for all your contacts — no matter where they originally live.
 
-Current release: **v0.5.2**. [CHANGELOG.md](CHANGELOG.md) lists what changed and what has to
-be checked *before* upgrading — for 0.5.2 those are the schedule time zone, the removed
-`carddav.path_prefix` key, the stricter contact JSON and the dropped CORS headers. A
-configuration file that still sets `carddav.path_prefix` to anything other than `/dav` must
-drop the key first; nothing else in the configuration changes.
+Current release: **v0.6.0**. [CHANGELOG.md](CHANGELOG.md) lists what changed and what has to
+be checked *before* upgrading — for 0.6.0 there are no configuration or database changes: the
+new MCP endpoint for AI assistants ships **disabled** and turns on only with
+`CHQ_MCP_ENABLED=true`, and the CardDAV read-path and search fixes are transparent to a
+running deployment. Devices will simply start receiving the exact cards the server stored.
 
 ## What it does
 

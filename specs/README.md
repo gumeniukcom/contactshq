@@ -4,8 +4,8 @@ This directory states what ContactsHQ is *supposed* to do. The code states what 
 they disagree, one of them is a bug — and which one is a decision somebody has to make
 deliberately, which is the whole reason this tree exists.
 
-Ten specifications: nine cover everything shipped through v0.5.2, and `009` is the first
-spec-first feature (MCP), drafted before any code. Eight of the nine shipped ones were written
+Ten specifications cover everything shipped through v0.6.0; `009` (the MCP endpoint) is
+the tree's first spec-first feature, drafted before any code. Eight of the nine shipped ones were written
 **retrospectively**, by reading the implementation, so they carry a standing hazard: a spec
 written after the fact can quietly turn an accident into a stated requirement. Two habits are
 what keep that honest, and both are enforced — see *The gate* below.
@@ -16,7 +16,7 @@ what keep that honest, and both are enforced — see *The gate* below.
 |---|---|
 | `000-speckit-adoption/` | The tree's own spec: ownership rules, numbering, gates. `shipped` |
 | `001`–`008` | One domain each: identity, contacts, vCard, CardDAV, bulk transfer, sync, duplicates, runtime |
-| `009-mcp-service/` | The MCP endpoint: `draft` — spec-first, no code yet; five-role review folded in |
+| `009-mcp-service/` | The MCP endpoint: spec-first, five-role reviewed, shipped in v0.6.0 |
 | `UNCLAIMED.md` | The argued list of paths no spec owns *on purpose* |
 | `BACKLOG.md` | The triage of every Known Divergence: what to fix, what to decide, what is already a decision |
 | `../.specify/memory/constitution.md` | The rules that outrank convenience. Read it first |
