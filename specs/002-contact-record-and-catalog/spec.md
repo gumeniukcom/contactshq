@@ -1,7 +1,7 @@
 # Feature Specification: Contact Record & Catalog
 
 Kind: journey
-Status: shipped
+Status: partial
 Constitution: v1.0.0
 
 This specification is retrospective: it was reconstructed from the implementation at commit
@@ -296,13 +296,16 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   structured properties go inside `fields`. Until 2026-12-06 such a key was dropped and the
   request answered `201` or `200` as if it had been understood
   (`internal/handler/contact_handler.go:91-108`, `:125-143`, `:157-239`).
-- **FR-057**: A search needle is literal text. The `LIKE` pattern built from it MUST escape
-  `\`, `%` and `_` (with an explicit `ESCAPE '\'` clause, which both engines accept and which
-  makes their defaults agree) so that a contact whose note says `100%` is found by searching
-  `100%`, and a search for `%` does not match the world. Until this amendment the needle
-  reached `LIKE` unescaped, and every `%` or `_` in a query acted as a wildcard
-  (`internal/repository/bun_contact.go`, Search). The same helper is the one the CardDAV
-  read path would owe if a query pushdown ever existed (spec 004 records why it does not).
+- **FR-057**: A search needle is literal text. The `LIKE` pattern built from it MUST
+  escape `\` first, then `%` and `_` (a helper that escapes in the wrong order
+  double-escapes its own escapes), behind an explicit `ESCAPE '\'` clause — SQLite has
+  no default LIKE escape and PostgreSQL's is backslash, so the clause supplies what
+  SQLite lacks and pins what PostgreSQL guesses. A contact whose note says `100%` is
+  found by searching `100%`; a search for `%` does not match the world. Until this
+  lands, the needle reaches `LIKE` unescaped (`internal/repository/bun_contact.go`,
+  Search) and every `%` or `_` in a query acts as a wildcard — the Known Divergences
+  entry says so in the present tense. The same helper is the one a CardDAV query
+  pushdown would owe (spec 004 records why none is coming).
 
 #### Delete
 
@@ -506,9 +509,10 @@ Written as found in the code, including where the implementation deliberately st
 
 ## Status
 
-Shipped. Reconstructed from the tree at `23a167c`, which is tag `v0.4.0` plus three follow-up
-commits (two documentation, one `config.example.yaml` fix — none of them touch this domain).
-Every requirement below describes behaviour present in that tree.
+Partial as of 2026-12-08. Every requirement through FR-056 describes behaviour present
+in the tree at `1ea5cd7`. **Not yet shipped, itemised:** FR-057 (LIKE-needle escaping in
+`Search`) — it lands with its engine-parity tests, and until then the Known Divergence
+"search needles still reach LIKE unescaped" is the truth of the tree.
 
 ## Code Paths
 
@@ -684,12 +688,14 @@ changing what detection does with them is not.
   `TestContactCreate_NamesTheParentOfAnUnknownNestedKey`,
   `TestContactUpdate_RefusesAnUnknownKeyAndChangesNothing`,
   `TestContactCreate_RefusesTrailingData` (`internal/handler/contact_body_test.go`) — FR-056.
-- Search-escaping tests, planned and cited with the code that lands them (both engines:
-  the SQLite test in package repository, a `TestPostgres`-prefixed twin in the CI job that
-  runs there): a needle of `100%`, `_` or `\` matches only contacts holding those literal
-  characters — FR-057.
+- `TestContactUpdate_RefusesAnUnknownKeyAndChangesNothing`,
+  `TestContactCreate_RefusesTrailingData` (`internal/handler/contact_body_test.go`) — FR-056.
   The update test reads the contact back after the refusal, so "nothing changes" is asserted
   rather than inferred from the status.
+- Search-escaping tests, planned and cited with the code that lands them (both engines:
+  the SQLite test in package repository, a `TestPostgres`-prefixed twin in the CI job
+  that runs there): a needle of `100%`, `_` or `\` matches only contacts holding those
+  literal characters — FR-057.
 - `TestContactCreate_AcceptsEverythingTheWebFormSends`, `TestContactCreate_AcceptsTheFlatFields`
   (`internal/handler/contact_body_test.go`) — the other half of FR-056, and the reason it is safe:
   a strict decoder is only correct if everything the product sends still passes. The first lists
@@ -747,15 +753,15 @@ updated `N` and left `FN` reading the old name. `FN` is now cleared when a name 
 changes, which re-derives it while leaving a deliberately-set display name alone on other edits.
 
 
-**Search folds case explicitly, because the two supported engines disagree.** `LIKE` is
-case-sensitive on PostgreSQL and folds ASCII on SQLite, and the whole suite runs on SQLite — so a
-bare `LIKE` passed everywhere while `john` failed to find `John Smith` on the engine
-docker-compose provisions. Both sides of every comparison are now lowered
-(`internal/repository/bun_contact.go`), and `TestPostgres_SearchIsCaseInsensitive` runs on the
-engine that actually differs. Note the folding is ASCII-only in SQLite: a query in a non-Latin
-script still matches only exactly on that engine.
-
-
+- **Search needles still reach `LIKE` unescaped** (`internal/repository/bun_contact.go`,
+  Search builds `"%" + strings.ToLower(query) + "%"` with no `ESCAPE`): every `%` or `_`
+  in a query acts as a wildcard, so searching `100%` matches the world. FR-057 is the
+  fix; it and its engine-parity tests land together, and this entry closes when they
+  do. Case folding is handled and witnessed (`TestPostgres_SearchIsCaseInsensitive`
+  runs the LOWER-both-sides fix against PostgreSQL); what stays engine-dependent is the
+  fold width: SQLite lowers ASCII, PostgreSQL lowers by locale, Go lowers Unicode — a
+  non-ASCII needle can match on one engine and miss on the other. The in-memory
+  comparison is the reference; SQL folding is an approximation.
 - **An empty address book serialises `contacts` as JSON `null`, not `[]`, while
   `GET /contacts/facets` normalises its empty lists to `[]`.** The repository returns a nil slice
   when nothing matches and the handler passes it straight to the encoder
@@ -854,4 +860,4 @@ script still matches only exactly on that engine.
 | 2026-08-07 | unreleased | **D5** — `ContactRepository` gained `ListDedupValues`, and `internal/domain/contact.go` the `ContactValueRef` two-column projection it returns, so duplicate detection can bucket on secondary emails and phone numbers. Both live in files this spec owns; what they must return is stated by 007 FR-001a and FR-013, and the boundary paragraph under References now says so. No behaviour of this domain changed: no existing query, entity or field was touched. | — |
 | 2026-12-06 | unreleased | A JSON body with an unknown key is now refused with `400` on contact create and update, per the maintainer's decision of 2026-08-11; added FR-056, enforced by six handler-level tests in `internal/handler/contact_body_test.go`. The key used to be dropped and the request answered as if it had been understood. Closed the divergence "`POST /api/v1/contacts` accepts unknown top-level keys and still answers 201". The statement that `internal/handler` holds only two test files was already out of date and is corrected. Line citations into `internal/handler/contact_handler.go` were moved to follow the edit. | — |
 | 2026-12-08 | unreleased | The client-safe error strings — "contact not found", "address book not found" — moved from per-handler inline switches to `internal/service/client_message.go` (`ClientMessage`), claimed here, so the MCP tools (spec 009) and the HTTP handlers answer from one mapping. No string changed; the handler now calls the mapping. | — |
-| 2026-12-08 | unreleased | FR-057: search needles are literal text — the LIKE pattern escapes `\\`, `%` and `_` behind an explicit `ESCAPE` clause, so `100%` stops matching the world. Found by the CardDAV query research (the same helper any future query pushdown would owe; spec 004 records why none is coming). The stale search divergence claiming no PostgreSQL witness exists was corrected: `TestPostgres_SearchIsCaseInsensitive` has run since the LOWER fix. | — |
+| 2026-12-08 | unreleased | FR-057 drafted, not yet shipped: search needles are literal text — the LIKE pattern escapes `\`, `%` and `_` behind an explicit `ESCAPE` clause, so `100%` stops matching the world. Found by the CardDAV query research (the same helper a query pushdown would owe; spec 004 records why none is coming). The spec's status is partial until the fix and its engine-parity tests land; the divergence stating the needles still reach LIKE unescaped is the present tense. The stale claim that no PostgreSQL witness exists for search was corrected in the same pass. | — |
