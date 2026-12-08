@@ -271,9 +271,39 @@ or unenforced is recorded under Known Divergences instead, not here.
   (`server.go`, `serveOptionsFor`). go-webdav's own header lists neither GET nor PUT for the
   collection and omits REPORT for objects; some clients use `Allow` to decide whether to
   attempt a write at all.
-- **FR-007**: `GET` on an address object MUST return the stored vCard text, decoded; if it
-  cannot be decoded the server MUST synthesise a minimal card from UID, version and name
-  rather than fail. (`backend.go:181-209`, `411-428`)
+- **FR-041**: Every surface that emits `address-data` — `REPORT addressbook-multiget`
+  (the sync delta path every client walks), `REPORT addressbook-query` (the initial
+  full sync) and PROPFIND carrying the address-data property — MUST emit the stored
+  bytes verbatim, exactly as FR-007 demands of GET. All three surfaces share one
+  emission site inside go-webdav (`propFindAddressObject`'s address-data builder), and
+  all three re-encode today. The mechanism is a fork of go-webdav carrying a minimal
+  patch: `AddressObject` gains a `Data []byte` field, and the GET body and the
+  address-data builder use it verbatim whenever it is set, falling back to the parsed
+  card otherwise; the fork is wired through a `go.mod` replace directive and this repo's
+  backend fills `Data` with the stored `vcard_data`. The patch is submitted upstream and
+  the replace directive is removed when a release carries it. A request that asks for a
+  **subset** of properties (`address-data` with a prop list) cannot be served from raw
+  bytes; it keeps the re-encoded answer and that case is recorded under Known
+  Divergences — sync clients request whole cards, and the subset case is the probe of
+  debugging tools, not of traffic.
+- **FR-042**: `addressbook-query` MUST honour the `limit` element's `nresults` (RFC 6352
+  §10.6.1 makes it optional; go-webdav decodes it, hands it to the backend, and truncates
+  nothing itself). The limit is applied after filtering, on both the filtered and the
+  unfiltered path, and the result MUST be deterministically ordered before the slice —
+  by `last_name`, then `first_name`, the order `idx_contacts_name` serves — so "the first
+  N" is the same N on every run and dialect. (`backend.go`, `QueryAddressObjects`)
+- **FR-007**: `GET` and `HEAD` on an address object MUST answer the stored vCard **bytes
+  verbatim** — the same bytes `PUT` stored, never a re-encoding — with `Content-Type:
+  text/vcard; charset=utf-8`, `Content-Length` taken from those bytes, the contact's ETag
+  and Last-Modified. The read path of go-webdav re-encodes the parsed card with the
+  vanilla go-vcard encoder, which escapes every value uniformly (`PHOTO:…base64\,…`,
+  `CATEGORIES:work\,friends`) — the exact corruption `internal/vcard` exists to prevent
+  (constitution V) — and answers `Content-Length` from the stored bytes while writing
+  re-encoded ones, so any card where the two encoders disagree (every comma-bearing
+  PHOTO, URL or CATEGORIES) is served corrupted **and** truncated to the declared
+  length. If the stored card cannot be decoded the server MUST synthesise a minimal card
+  from UID, version and name rather than fail. (`backend.go`, GET path;
+  `internal/vcard` is the single writer)
 - **FR-008**: `PUT` MUST store the card verbatim, parse it through the shared vCard package,
   and write the derived scalar columns and child records so the REST API sees the same
   contact. (`backend.go:274-322`; `internal/vcard`)
@@ -583,6 +613,24 @@ HTTP handler against a migrated in-memory database:
   `TestReportQuery_IsNotDefinedMatchesItsAbsence`,
   `TestReportQuery_ParamFilterMatchesWorkEmailOnly`,
   `TestReportQuery_NoFilterReturnsEverything` (`compat_http_test.go`) — FR-039, over real HTTP
+
+Read-path fidelity and query limits — planned, cited here in the same PR that lands the
+code (the byte-fidelity test exists as a red proof from the research round and lands with
+the fix):
+
+- A GET byte-fidelity test over real HTTP: a card stored with comma-bearing PHOTO, URL
+  and CATEGORIES values must come back byte-for-byte identical to the stored
+  `vcard_data`, with `Content-Length` matching the body's actual length — FR-007. The
+  research round wrote this test first and watched it fail with 254 bytes served under
+  a 250-byte `Content-Length`, escaped commas in PHOTO and URL, and `CATEGORIES` merged
+  into one value; it is the enforcer this amendment exists to make green.
+- A multiget fidelity test over real HTTP: the `addressbook-multiget` REPORT must carry
+  the stored bytes in `address-data`, not a re-encoding — FR-041.
+- A limit test over real HTTP: `<limit><nresults>` is honoured on both the filtered and
+  unfiltered paths, deterministically ordered — FR-042.
+- A fork-integrity test: the go-webdav replace target's patch is present and the
+  `Data` field is honoured — review-only until the fork lands; the GET and multiget
+  tests above are what make it real.
   reports: match types, case-insensitive collation, structured N values, is-not-defined,
   param filters, and the unfiltered listing.
 - `TestOptions_AllowListsWhatTheServerAnswers` (`compat_http_test.go`) — FR-040.
@@ -676,11 +724,21 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
   the URL and only falls back to the card's `UID` property (`backend.go:263-272`), yet stores
   the card verbatim (`backend.go:274`, `:315`). A client that PUTs to `a.vcf` a card saying
   `UID:b` gets a contact keyed `a` whose stored vCard says `b`; nothing reconciles them.
-- **`addressbook-query` filters in memory, not in SQL.** The filter is applied server-side
-  since 2026-12-07 (FR-039), but `QueryAddressObjects` still lists the whole collection first
-  and evaluates each card in Go (`backend.go:249-269`), so a narrow query on a large address
-  book loads every contact and parses every card. Correct answers, wasted work; the fix is a
-  `LIKE`-shaped predicate per prop-filter, which nothing has needed yet.
+- **`addressbook-query` filters in memory, by design.** The filter is applied server-side
+  since 2026-12-07 (FR-039). Pushing it into SQL was researched on 2026-12-08 by a
+  three-role panel and rejected: no client this deployment's population runs sends
+  prop-filtered queries (every mainstream client — iOS/macOS, Thunderbird, Evolution,
+  DAVx5 — caches the whole book and searches the cache; server-side filters exist for
+  thin clients, which a single-user self-hosted hub does not have); FN, the one filter a
+  human would actually send, is not projected into any column (`ApplyToContact` drops
+  it); and the only sound pushdown is an over-inclusive SQL pre-filter plus an exact
+  in-memory recheck — two matcher copies that must agree forever, across two dialects
+  whose case folding differs from each other and from Go's. The old hint in this entry —
+  "the fix is a LIKE-shaped predicate" — was wrong and is withdrawn: a bare LIKE
+  predicate is silently *incorrect*, not merely wasteful, through vCard line folding,
+  stored-value escaping, and the three-way case-fold divergence. Revisit only if a
+  client that filters server-side actually connects, or books routinely exceed ten
+  thousand photo-heavy contacts with real filtered traffic.
 - **Two different lookups for the same address book.** The go-webdav backend uses
   `GetByUserID` and reports "no address books" when the row is missing
   (`backend.go:129-135`), while the sync extensions use `GetOrCreateByUserID` and create it
@@ -747,3 +805,4 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 | 2026-12-06 | unreleased | The setup guide is styled by the embedded stylesheet shared with the landing page (spec 008 FR-089) instead of Tailwind's CDN; the `<script src="https://cdn.tailwindcss.com">` at line 7 became a same-origin `<link>`, on the same line. Closed the divergence "The public setup guide loads Tailwind from a CDN". The route-registration citation into `internal/web/handler.go` was moved to follow spec 008's edit. | — |
 | 2026-12-07 | unreleased | Four client-facing compatibilities, all verified against the tsdav client library. Missing resources are 404s everywhere they can occur, including a card deleted between a listing and its multiget, which was a 500 that clients retried forever (FR-038, closing the divergence "Backend errors surface as 500 with the internal message" down to the repository-error case). addressbook-query filters are now applied server-side — a query that matches nothing returns nothing instead of the whole collection (FR-039, closing "addressbook-query is not filtered server-side" and narrowing it to the in-memory cost). supported-report-set is answered when it is the only property requested, so probes from tsdav/DAVx5 see RFC 6578 instead of falling back to full re-listings (FR-016). OPTIONS lists the verbs the server actually answers, with GET and PUT (FR-040, and FR-006's refusal is a 403). Eleven new tests in `internal/carddav/compat_http_test.go`; three new files claimed. Line citations were moved to follow the edits. | — |
 | 2026-12-08 | unreleased | `NewServerWithTrustedProxies` is gone: the CardDAV server is constructed with the shared `internal/authn` authenticator (spec 001's extraction, spec 009's demand), which carries the trusted-proxy list, the verdict cache, the failure throttle and the argon2 budget for the whole process. `/dav` keeps the account-password policy it always had; `/mcp` refuses it. `InvalidateUser` delegates to the shared authenticator, so one wiring now covers both mounts. | — |
+| 2026-12-08 | unreleased | Read-path fidelity and query limits (researched by a three-role panel before any code): FR-007 strengthened from "stored vCard text, decoded" to the stored bytes verbatim — go-webdav re-encodes every read through the vanilla encoder this project banned, corrupting PHOTO/URL/CATEGORIES values and answering Content-Length from bytes it never wrote; FR-041 extends verbatim emission to every address-data surface via a minimally patched go-webdav fork (AddressObject.Data, replace directive, upstream submission intended); FR-042 honours limit/nresults deterministically. The pushdown divergence is rewritten as by-design: the "LIKE-shaped predicate" hint is withdrawn as actively wrong (folding, escaping, three-way case folds, FN not projected), and the in-memory filter stays. | — |

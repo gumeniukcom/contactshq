@@ -296,6 +296,13 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   structured properties go inside `fields`. Until 2026-12-06 such a key was dropped and the
   request answered `201` or `200` as if it had been understood
   (`internal/handler/contact_handler.go:91-108`, `:125-143`, `:157-239`).
+- **FR-057**: A search needle is literal text. The `LIKE` pattern built from it MUST escape
+  `\`, `%` and `_` (with an explicit `ESCAPE '\'` clause, which both engines accept and which
+  makes their defaults agree) so that a contact whose note says `100%` is found by searching
+  `100%`, and a search for `%` does not match the world. Until this amendment the needle
+  reached `LIKE` unescaped, and every `%` or `_` in a query acted as a wildcard
+  (`internal/repository/bun_contact.go`, Search). The same helper is the one the CardDAV
+  read path would owe if a query pushdown ever existed (spec 004 records why it does not).
 
 #### Delete
 
@@ -677,6 +684,10 @@ changing what detection does with them is not.
   `TestContactCreate_NamesTheParentOfAnUnknownNestedKey`,
   `TestContactUpdate_RefusesAnUnknownKeyAndChangesNothing`,
   `TestContactCreate_RefusesTrailingData` (`internal/handler/contact_body_test.go`) — FR-056.
+- Search-escaping tests, planned and cited with the code that lands them (both engines:
+  the SQLite test in package repository, a `TestPostgres`-prefixed twin in the CI job that
+  runs there): a needle of `100%`, `_` or `\` matches only contacts holding those literal
+  characters — FR-057.
   The update test reads the contact back after the refusal, so "nothing changes" is asserted
   rather than inferred from the status.
 - `TestContactCreate_AcceptsEverythingTheWebFormSends`, `TestContactCreate_AcceptsTheFlatFields`
@@ -761,12 +772,13 @@ script still matches only exactly on that engine.
   whitelist precisely because the value reaches an `ORDER BY` expression, so this is safe, but a
   client with a typo gets a wrong order and no signal
   (`internal/repository/bun_contact.go:14-32`).
-- **Search is `LIKE '%q%'`, and `LIKE` is not case-insensitive on both engines.** SQLite folds
-  ASCII case by default; PostgreSQL's `LIKE` does not, so FR-035 and SC-001 hold on SQLite and are
-  unverified on PostgreSQL. **No test in this domain runs against PostgreSQL at all**: the
-  PostgreSQL CI job runs `go test ./internal/repository/ -run TestPostgres`, and not one test in
-  the six repository test files this spec owns carries a name matching that filter
-  (`.github/workflows/ci.yml`, job `postgres`; AGENTS.md, "PostgreSQL coverage naming").
+- **Search folds and escapes now have PostgreSQL witnesses, but the folding is ASCII-only in
+  SQLite.** Case-insensitivity runs against PostgreSQL (`TestPostgres_SearchIsCaseInsensitive`,
+  added with the LOWER()-both-sides fix), and FR-057's escaping has its own engine-parity test;
+  what remains engine-dependent is the fold width itself: SQLite lowers ASCII, PostgreSQL lowers
+  by locale, Go lowers Unicode — a non-ASCII needle can match on one engine and miss on
+  the other. Same note as the CardDAV query research (spec 004): the in-memory
+  comparison is the reference; SQL folding is an approximation.
 - **`geo` is carried by the form but not editable in it, and an API client that omits it still
   clears `GEO`.** `ContactFields` now has a `geo` key (`internal/service/contact_fields.go:38-42`)
   and `ToParsed` copies it (`:94`), so the web form round-trips the stored value instead of
@@ -842,3 +854,4 @@ script still matches only exactly on that engine.
 | 2026-08-07 | unreleased | **D5** — `ContactRepository` gained `ListDedupValues`, and `internal/domain/contact.go` the `ContactValueRef` two-column projection it returns, so duplicate detection can bucket on secondary emails and phone numbers. Both live in files this spec owns; what they must return is stated by 007 FR-001a and FR-013, and the boundary paragraph under References now says so. No behaviour of this domain changed: no existing query, entity or field was touched. | — |
 | 2026-12-06 | unreleased | A JSON body with an unknown key is now refused with `400` on contact create and update, per the maintainer's decision of 2026-08-11; added FR-056, enforced by six handler-level tests in `internal/handler/contact_body_test.go`. The key used to be dropped and the request answered as if it had been understood. Closed the divergence "`POST /api/v1/contacts` accepts unknown top-level keys and still answers 201". The statement that `internal/handler` holds only two test files was already out of date and is corrected. Line citations into `internal/handler/contact_handler.go` were moved to follow the edit. | — |
 | 2026-12-08 | unreleased | The client-safe error strings — "contact not found", "address book not found" — moved from per-handler inline switches to `internal/service/client_message.go` (`ClientMessage`), claimed here, so the MCP tools (spec 009) and the HTTP handlers answer from one mapping. No string changed; the handler now calls the mapping. | — |
+| 2026-12-08 | unreleased | FR-057: search needles are literal text — the LIKE pattern escapes `\\`, `%` and `_` behind an explicit `ESCAPE` clause, so `100%` stops matching the world. Found by the CardDAV query research (the same helper any future query pushdown would owe; spec 004 records why none is coming). The stale search divergence claiming no PostgreSQL witness exists was corrected: `TestPostgres_SearchIsCaseInsensitive` has run since the LOWER fix. | — |

@@ -78,6 +78,19 @@ one creates.
 | **No OAuth 2.1 on /mcp** — instance credentials instead; clients that hard-require OAuth discovery will not connect | Protected-resource metadata endpoints, if that client population ever matters more than avoiding an authorization server inside a contacts app |
 | **Stateless only** — no SSE stream, no server-initiated messages | Sessions arrive by flipping the SDK's stateless option, plus `tools/list_changed`; meaningless until a standing stream exists |
 
+## Decided (2026-12-08, CardDAV query research)
+
+The addressbook-query pushdown question was researched by a three-role panel (architecture,
+critic, devops) before any code. The authoritative wording lives in spec 004's
+`## Known Divergences`; this indexes the decisions and the work they create.
+
+| Decision | Work it creates |
+|---|---|
+| **No SQL pushdown for `addressbook-query`.** No client of this population sends filtered queries (every mainstream client caches the whole book); FN — the one filter a human sends — is not projected into any column; the only sound shape is an over-inclusive SQL pre-filter plus an exact in-memory recheck, two matcher copies that must agree forever across dialects that fold case three different ways | None. The divergence in spec 004 is rewritten as by-design, the "LIKE-shaped predicate" hint withdrawn as actively wrong. Revisit if a thin-client population or 10k+ photo-heavy books with real filtered traffic appear |
+| **The /dav read path re-encodes every card it serves** — go-webdav encodes the parsed card with the vanilla go-vcard encoder (the one this project banned: uniform escaping corrupts PHOTO/URL/CATEGORIES) and answers `Content-Length` from stored bytes while writing re-encoded ones. Confirmed live by a red byte-fidelity test during the research: 254 bytes served under a 250-byte Content-Length, escaped commas, merged CATEGORIES | Spec 004 FR-007 (verbatim GET) + FR-041 (verbatim address-data everywhere, via a minimally patched go-webdav fork with `AddressObject.Data`): the fork, the replace directive, the tests, and the upstream submission |
+| **`limit`/`nresults` is ignored** — RFC 6352 §10.6.1 makes honouring it optional, but a thin client asking for 20 rows currently triggers a full-book read and an unbounded response | Spec 004 FR-042: honour it after filtering, deterministically ordered |
+| **REST search does not escape LIKE needles** — searching `100%` matches the world; `%` and `_` act as wildcards | Spec 002 FR-057: escape `\`, `%`, `_` behind an explicit `ESCAPE` clause, with tests on both engines |
+
 ## Stale
 
 Twenty spec entries describe behaviour the code no longer has. These are corrections to the
