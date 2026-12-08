@@ -562,7 +562,8 @@ the other down, and confirm from the stored rows that a second demotion is refus
   claim is what the admin barrier reads. (`internal/service/auth.go:70-76`)
 - **Auth verdict (in-memory)** — ok flag, user id, user email, expiry; keyed by
   `email + ":" + sha256(password)`. Process-local, capped at 1024 entries, never persisted.
-  (`internal/authn/cache.go:52-56` — the key now also carries the mount's account-password policy, so one mount's verdict cannot satisfy another's)
+  (`internal/authn/cache.go:52-56` — the key also carries the mount's account-password
+  policy, so one mount's verdict cannot satisfy another's)
 - **Failure record (in-memory)** — count, first-failure time, blocked-until, keyed by client
   address. Process-local, capped at 1024 addresses. (`internal/authn/throttle.go:36-42`)
 
