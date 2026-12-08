@@ -1,4 +1,4 @@
-package carddav
+package authn
 
 import (
 	"net"
@@ -8,28 +8,32 @@ import (
 	"time"
 )
 
-// CardDAV Basic-auth is the cheapest unauthenticated way to make this server work hard: every
+// Basic-auth is the cheapest unauthenticated way to make this server work hard: every
 // miss costs a 64 MiB argon2id hash, multiplied by the number of app passwords the account
-// has, and the /dav mount has no rate limiting of its own.
+// has, and neither mount that accepts Basic has request-rate limiting of its own.
 //
 // Two independent measures apply, because they address different things:
 //
-//   - authArgon2Concurrency caps how much of that work can happen at once. It bounds peak
+//   - argon2Concurrency caps how much of that work can happen at once. It bounds peak
 //     memory at 64 MiB × N regardless of who is asking or from how many addresses, and it
 //     cannot lock anybody out — a legitimate client is at worst delayed.
 //   - the per-IP failure counter stops one source from grinding away indefinitely.
 //
-// There is deliberately no bucket keyed on email. The email is the CardDAV login and is
+// There is deliberately no bucket keyed on email. The email is the login and is
 // usually public, so a failure counter on it is a ready-made way for anyone to lock the
-// owner's phone out of sync. A defence must not be a better denial of service than the thing
-// it defends against.
+// owner's phone out of sync. A defence must not be a better denial of service than the
+// thing it defends against.
 const (
-	authArgon2Concurrency = 4
-	authFailureLimit      = 10
-	authFailureWindow     = 5 * time.Minute
-	authBlockDuration     = 5 * time.Minute
-	authThrottleMaxIPs    = 1024
+	argon2Concurrency = 4
+	failureLimit      = 10
+	failureWindow     = 5 * time.Minute
+	blockDuration     = 5 * time.Minute
+	throttleMaxIPs    = 1024
 )
+
+// BlockDuration is how long a throttled address stays shut out, exported so each mount
+// can put it in the Retry-After header it answers with.
+const BlockDuration = blockDuration
 
 type failureRecord struct {
 	count        int
@@ -37,21 +41,21 @@ type failureRecord struct {
 	blockedUntil time.Time
 }
 
-type authThrottle struct {
+type throttle struct {
 	mu      sync.Mutex
 	records map[string]failureRecord
 	now     func() time.Time // injectable for tests
 }
 
-func newAuthThrottle() *authThrottle {
-	return &authThrottle{
+func newThrottle() *throttle {
+	return &throttle{
 		records: make(map[string]failureRecord),
 		now:     time.Now,
 	}
 }
 
 // blocked reports whether this address is currently shut out.
-func (t *authThrottle) blocked(ip string) bool {
+func (t *throttle) blocked(ip string) bool {
 	if ip == "" {
 		return false
 	}
@@ -75,7 +79,7 @@ func (t *authThrottle) blocked(ip string) bool {
 }
 
 // recordFailure counts a rejected attempt and blocks the address once it crosses the limit.
-func (t *authThrottle) recordFailure(ip string) {
+func (t *throttle) recordFailure(ip string) {
 	if ip == "" {
 		return
 	}
@@ -87,27 +91,27 @@ func (t *authThrottle) recordFailure(ip string) {
 	rec, ok := t.records[ip]
 
 	// The window is a sliding start: failures spread thinner than the window never add up.
-	if !ok || now.Sub(rec.firstFailure) > authFailureWindow {
+	if !ok || now.Sub(rec.firstFailure) > failureWindow {
 		rec = failureRecord{firstFailure: now}
 	}
 	rec.count++
-	if rec.count >= authFailureLimit {
-		rec.blockedUntil = now.Add(authBlockDuration)
+	if rec.count >= failureLimit {
+		rec.blockedUntil = now.Add(blockDuration)
 	}
 
-	if len(t.records) >= authThrottleMaxIPs {
+	if len(t.records) >= throttleMaxIPs {
 		t.evictStaleLocked(now)
 		// Still full: someone is churning source addresses. Drop everything rather than let
 		// the defence itself become the memory-growth vector.
-		if len(t.records) >= authThrottleMaxIPs {
-			t.records = make(map[string]failureRecord, authThrottleMaxIPs)
+		if len(t.records) >= throttleMaxIPs {
+			t.records = make(map[string]failureRecord, throttleMaxIPs)
 		}
 	}
 	t.records[ip] = rec
 }
 
 // recordSuccess clears the counter, so an occasional typo never accumulates towards a block.
-func (t *authThrottle) recordSuccess(ip string) {
+func (t *throttle) recordSuccess(ip string) {
 	if ip == "" {
 		return
 	}
@@ -116,16 +120,16 @@ func (t *authThrottle) recordSuccess(ip string) {
 	delete(t.records, ip)
 }
 
-func (t *authThrottle) evictStaleLocked(now time.Time) {
+func (t *throttle) evictStaleLocked(now time.Time) {
 	for ip, rec := range t.records {
-		if now.After(rec.blockedUntil) && now.Sub(rec.firstFailure) > authFailureWindow {
+		if now.After(rec.blockedUntil) && now.Sub(rec.firstFailure) > failureWindow {
 			delete(t.records, ip)
 		}
 	}
 }
 
 // trustedProxySet answers whether a direct peer is a proxy whose X-Forwarded-For may be
-// believed.
+// believed, as an IP or a CIDR range.
 type trustedProxySet struct {
 	ips  []net.IP
 	nets []*net.IPNet
@@ -165,12 +169,9 @@ func (s *trustedProxySet) contains(ip net.IP) bool {
 
 // clientIP determines who to hold responsible for a failed attempt.
 //
-// The /dav mount is served through adaptor.HTTPHandler, so this sees a net/http request whose
-// RemoteAddr is the TCP peer. Fiber's own trusted-proxy handling applies to fiber.Ctx and
-// never reaches here — which means that behind the reverse proxy the documentation recommends,
-// every CardDAV client in the world would otherwise share one address and therefore one
-// bucket. X-Forwarded-For is honoured, but only when the peer is a configured proxy;
-// otherwise the header is attacker-controlled and would hand out a fresh bucket per request.
+// The mounts served through net/http bridges see a request whose RemoteAddr is the TCP
+// peer. Fiber's own trusted-proxy handling applies to fiber.Ctx and never reaches them, so
+// this is the only place the attribution happens for Basic-auth throttling.
 func clientIP(r *http.Request, trusted *trustedProxySet) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

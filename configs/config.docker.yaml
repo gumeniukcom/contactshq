@@ -2,6 +2,10 @@ database:
   driver: "postgres"
   dsn: "postgres://chq:chq@postgres:5432/contactshq?sslmode=disable"
 
+mcp:
+  # Off by default; see config.example.yaml for the full story. Env: CHQ_MCP_ENABLED
+  enabled: false
+
 log:
   level: "info"
   format: "json"

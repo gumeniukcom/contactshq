@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/emersion/go-webdav/carddav"
-	"github.com/gumeniukcom/contactshq/internal/repository"
+	"github.com/gumeniukcom/contactshq/internal/authn"
 )
 
 // Prefix is where the CardDAV server is mounted, and the only value it takes.
@@ -19,57 +19,38 @@ import (
 // both onboarding surfaces pointing at a path that did not answer.
 const Prefix = "/dav"
 
+// Server serves the CardDAV protocol over a Backend, authenticating every request with
+// Basic credentials verified by the shared authn.Authenticator.
 type Server struct {
-	handler   *carddav.Handler
-	backend   *Backend
-	userRepo  repository.UserRepository
-	appPwRepo repository.AppPasswordRepository
-	authCache *authCache
-	throttle  *authThrottle
-	trusted   *trustedProxySet
-
-	// argon2Slots bounds how many password verifications may run at once, capping peak
-	// memory at 64 MiB per slot no matter how many requests arrive.
-	argon2Slots chan struct{}
+	handler *carddav.Handler
+	backend *Backend
+	auth    *authn.Authenticator
 }
 
-func NewServer(backend *Backend, userRepo repository.UserRepository, appPwRepo repository.AppPasswordRepository, prefix string) *Server {
-	return NewServerWithTrustedProxies(backend, userRepo, appPwRepo, prefix, nil)
-}
-
-// NewServerWithTrustedProxies is NewServer plus the proxy list used to attribute a request to
-// a client address. Without it, every client behind a reverse proxy shares one failure bucket.
-func NewServerWithTrustedProxies(
-	backend *Backend,
-	userRepo repository.UserRepository,
-	appPwRepo repository.AppPasswordRepository,
-	prefix string,
-	trustedProxies []string,
-) *Server {
+// NewServer builds the CardDAV server. The authenticator is shared with every other
+// Basic-speaking mount, so its verdict cache, failure throttle and argon2 budget are
+// one budget for the whole process; CardDAV accepts the account password, MCP does not.
+func NewServer(backend *Backend, auth *authn.Authenticator, prefix string) *Server {
 	handler := &carddav.Handler{
 		Backend: backend,
 		Prefix:  prefix,
 	}
 
 	return &Server{
-		handler:     handler,
-		backend:     backend,
-		userRepo:    userRepo,
-		appPwRepo:   appPwRepo,
-		authCache:   newAuthCache(),
-		throttle:    newAuthThrottle(),
-		trusted:     newTrustedProxySet(trustedProxies),
-		argon2Slots: make(chan struct{}, authArgon2Concurrency),
+		handler: handler,
+		backend: backend,
+		auth:    auth,
 	}
 }
 
 // InvalidateUser drops every cached authentication verdict for an account.
 //
 // Call it whenever a credential stops being valid — a changed password, a deleted app
-// password. Without it the old secret keeps opening CardDAV for up to authCachePositiveTTL,
-// which is five minutes of the user believing they revoked access when they had not.
+// password. Without it the old secret keeps opening every Basic mount for up to the
+// verdict cache's positive TTL, which is five minutes of the user believing they revoked
+// access when they had not.
 func (s *Server) InvalidateUser(email string) {
-	s.authCache.invalidateEmail(email)
+	s.auth.InvalidateEmail(email)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -94,20 +75,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	email, password := parts[0], parts[1]
 
-	verdict, throttled := s.authenticate(r.Context(), email, password, clientIP(r, s.trusted))
+	verdict, throttled := s.auth.Authenticate(r.Context(), email, password, s.auth.ClientIP(r), true)
 	if throttled {
-		w.Header().Set("Retry-After", strconv.Itoa(int(authBlockDuration.Seconds())))
+		w.Header().Set("Retry-After", strconv.Itoa(int(authn.BlockDuration.Seconds())))
 		http.Error(w, "Too Many Requests", http.StatusTooManyRequests)
 		return
 	}
-	if !verdict.ok {
+	if !verdict.OK {
 		w.Header().Set("WWW-Authenticate", `Basic realm="ContactsHQ CardDAV"`)
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	ctx := WithUserID(r.Context(), verdict.userID)
-	ctx = WithUserEmail(ctx, verdict.userEmail)
+	ctx := WithUserID(r.Context(), verdict.UserID)
+	ctx = WithUserEmail(ctx, verdict.UserEmail)
 	r = r.WithContext(ctx)
 
 	if s.serveSyncExtensions(w, r) {

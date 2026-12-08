@@ -153,7 +153,7 @@ unaffected; with it enabled, the startup log states the mount.
   the fallback value is "dev".
 - **FR-002**: The MCP handler MUST run in stateless mode with JSON responses: the SDK's
   streamable-HTTP options MUST explicitly set stateless operation and JSON responses (the
-  options the SDK names Statelessness and JSONResponse) — the SDK's default response
+  options the SDK names Stateless and JSONResponse) — the SDK's default response
   format is text/event-stream, and without the JSON option this requirement is silently
   violated while the SDK's own client still connects, so only an explicit content-type
   assertion catches it. Consequences, stated as the testable claims: no Mcp-Session-Id
@@ -401,21 +401,13 @@ unaffected; with it enabled, the startup log states the mount.
 
 ## Status
 
-draft. Nothing is implemented; this spec precedes the code. It was reviewed by a
-five-role panel (code review, critic, architecture, devops, secops) before any
-implementation, and the findings are folded in. Planned promotion: v0.6.0 — the planned
-paths below become real Code Paths claims in the same PR.
+draft. The implementation has landed (see Amendments); the spec is promoted to shipped
+when v0.6.0 is released. It was reviewed by a five-role panel (code review, critic,
+architecture, devops, secops) before any implementation, and the findings are folded in.
 
 ## Code Paths
 
-None yet — this is a spec-first feature. The implementation will claim, per file, the
-internal/mcp package it creates (server construction, the auth wrapper, the tool
-handlers, and their tests) in this section, in the same PR that adds them. That PR also
-amends four other specs, because it touches their owned files: spec 001 (the
-authenticator extraction out of internal/carddav), spec 002 (the client-safe
-error-message mapping extracted from the contact handler), spec 004 (the CardDAV mount
-consuming the shared package), and spec 008 (the mount, the config key, the startup log
-line). Until then no path in the tree is owned by this spec.
+- `internal/mcp`
 
 ## References
 
@@ -443,46 +435,57 @@ line). Until then no path in the tree is owned by this spec.
 
 ## Enforced By
 
-Nothing yet; the tests below are planned and are cited here in the same PR that adds
-them. One existing enforcer already covers FR-007's env-binding half the moment the key
-lands: `TestEnvBinding_NoDefaultedKeyIsLeftUnbound` (`internal/config/env_binding_test.go`).
-
-Planned, descriptions to be finalized as real tests with the code (named then, not
-before — the gate resolves every Test-prefixed token in this section):
-
-- An end-to-end test that stands up the streamable HTTP handler on an in-process HTTP
-  server, connects the official SDK's own MCP client, and drives initialize, tools/list
-  and a tools/call for each of the five tools, asserting application/json responses —
-  SC-001 and the protocol shape of FR-001/002/003.
-- Advertised-metadata test: the five tool descriptions and input schemas match FR-004,
-  including the full-replacement warning on update_contact and the enum sets —
+- `TestMCPEndToEnd` (`internal/mcp/server_test.go`) — the official SDK client drives
+  initialize, tools/list and a tools/call for every one of the five tools against the
+  real handler over the real service layer, asserting the application/json responses,
+  the five-tool contract with descriptions and schemas, the blob-free result shape, and
+  that create → update → delete round trips are visible through the HTTP service —
+  FR-001/002/003/004, SC-001.
+- `TestMCPClientBasicAuth` (`internal/mcp/server_test.go`) — the same round trip
+  authenticated with an app password — FR-006.2, SC-005's no-expiry half.
+- `TestHandler_UnauthenticatedRequestsAreRefusedBeforeParsing`,
+  `TestHandler_RefreshTokenIsRejected`, `TestHandler_ValidBearerPasses`,
+  `TestHandler_BasicWithAppPasswordPassesAndAccountPasswordDoesNot`,
+  `TestHandler_GarbageBasicFloodIsThrottled` (`internal/mcp/handler_test.go`) — the
+  wrapper's auth surface: 401 before any MCP parsing with both challenges advertised,
+  refresh tokens refused, the account password indistinguishable from a wrong password,
+  deletion revoking on the very next request (no TTL grace), and garbage Basic
+  eventually throttled with Retry-After — FR-006, SC-003's first half.
+- `TestHandler_NonJSONContentTypeIsRefused`,
+  `TestHandler_TopLevelArrayIsRefused`,
+  `TestHandler_ResponsesAreApplicationJSON`,
+  `TestHandler_BadVerbsGet401Before405WhenUnauthenticated`,
+  `TestHandler_AuthenticatedBadVerbGets405` (`internal/mcp/handler_test.go`) — the
+  pre-SDK gates: 415 for a non-JSON content type (the CSRF barrier), 400 for a
+  top-level array, application/json on responses, and 401-before-405 precedence —
+  FR-002, FR-013.
+- `TestHandler_MalformedFramesGetStaticErrors` (`internal/mcp/handler_test.go`) —
+  malformed frames, unknown methods and missing jsonrpc members get SDK answers that
+  carry no internals — FR-010's second surface.
+- `TestTools_CrossUserIdsAreNonexistent` (`internal/mcp/server_test.go`) — every tool
+  called as user A against user B's contact behaves exactly as for a nonexistent id —
+  FR-005, SC-002.
+- `TestTools_StaleETagBlocksMutations` (`internal/mcp/server_test.go`) — a stale etag
+  blocks both update_contact and delete_contact with a conflict error and zero
+  mutations — FR-004.4/FR-004.5, SC-006.
+- `TestTools_AuditLineRecordsIdentityNotContent` (`internal/mcp/server_test.go`) — a
+  create leaves exactly one structured line with tool, user, credential kind and
+  app-password id, and a sentinel argument value never appears in any captured log
+  line — FR-009, FR-009.1.
+- `TestTools_ResultBound` (`internal/mcp/server_test.go`) — a projection over the
+  configured bound is an explicit error naming the HTTP API, never truncation —
+  FR-011.
+- `TestTools_UnknownArgumentKeyIsRejected` (`internal/mcp/server_test.go`) — a typo'd
+  argument key fails the call naming only the argument, and nothing is created —
   FR-004.6.
-- Auth wrapper tests: 401 without a header; 401 with a bad Bearer; 401 with a refresh
-  token; 401 with the account password over Basic, indistinguishable from a wrong
-  password; 200 with a valid Bearer; 200 with Basic and a valid app password; 401
-  immediately after that app password is deleted (no TTL grace); unknown emails run the
-  dummy-hash timing parity — FR-006, SC-002's auth half, SC-005.
-- Throttle and starvation tests mirroring the CardDAV ones: garbage-Basic flood produces
-  429s while CardDAV Basic auth latency in the same process stays bounded — FR-006.2.
-- Disabled-config test: /mcp answers 404 with the flag off, 200-path with it on, /health
-  stays 200 in both, and the startup log states the mount — FR-007, SC-003.
-- Scoping tests: every tool called as user A against a contact of user B behaves exactly
-  as it does for a nonexistent id — FR-005, SC-002.
-- Etag tests: a stale etag blocks update_contact and delete_contact with a conflict tool
-  error and zero mutations — FR-004.4/FR-004.5, SC-006.
-- Error-surface tests: malformed JSON-RPC frames, unknown methods and invalid params get
-  SDK responses carrying no internals; an internal service error surfaces as an isError
-  tool result with the fixed generic text while the cause lands in the server log;
-  unknown argument keys are rejected by the schema — FR-010, FR-004.6.
-- Body and gate tests: a tool call over the 2 MiB cap gets 413 before dispatch; a
-  top-level JSON array gets 400 with zero service-layer invocations; a text/plain body
-  gets 415 with zero state change — FR-008, FR-013.
-- Audit-line tests: a create/delete round trip produces the per-tool structured line
-  with user identity, credential kind and app-password id, and a sentinel contact value
-  passed as a tool argument never appears in any captured log line — FR-009, FR-009.1.
-- Docker CI additions: the image job curls /mcp expecting 401, and a second short-lived
-  container with the env flag unset expects 404 — the only place the real composition
-  (mount order, adaptor wiring, env binding) is exercised — FR-001, FR-007.
+- `TestAdvertisedMetadata` (`internal/mcp/server_test.go`) — the descriptions carry
+  the full-replacement warning, the etag gate and the permanence of delete — FR-004.6.
+- `TestEnvBinding_NoDefaultedKeyIsLeftUnbound` (`internal/config/env_binding_test.go`) —
+  the env-bound half of FR-007.
+- Job **Docker image**: the "MCP endpoint mounted and gated" step — mounted and
+  enabled, /mcp answers 401 through the real composed binary; with the flag unset, the
+  route is not mounted and answers 404 — FR-001, FR-007, SC-003's second half, and the
+  only place the real composition is exercised.
 
 ## Known Divergences
 
@@ -526,4 +529,5 @@ the HTTP API's own behaviour, kept here so nobody mistakes them for gaps:
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
 | 2026-12-08 | unreleased | Initial draft, written spec-first before any code. | — |
+| 2026-12-08 | unreleased | Implementation landed: internal/mcp claimed, Enforced By cites real tests, the docker job gates the mounted endpoint, specs 001/002/004/008 amended for the extraction and the mount. | — |
 | 2026-12-08 | unreleased | Five-role review folded in: the authenticator extraction and full CardDAV auth posture (FR-006.2), JSON-response and body-limit SDK options (FR-002, FR-008), pinned result shapes and blob exclusion (FR-004, FR-011), etag-gated mutations (FR-004.4/5), error-surface enumeration (FR-010), the audit line (FR-009.1), pre-SDK batch and content-type gates (FR-013), default-off (FR-007), rollout obligations (FR-014), auth timing parity and the problem statement. | — |

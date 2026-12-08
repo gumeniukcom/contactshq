@@ -80,6 +80,14 @@ sync:
   # Env: CHQ_SYNC_RUNS_RETENTION_DAYS
   runs_retention_days: 90
 
+mcp:
+  # The Model Context Protocol endpoint (/mcp) that AI assistants such as Claude Code
+  # connect to. Off by default: it is an exposure-widening key and the project's
+  # precedent for those is closed by default. Authenticated with the instance's own
+  # credentials — a login access token or an app password; never the account password.
+  # Env: CHQ_MCP_ENABLED
+  enabled: false
+
 log:
   level: "info"
   format: "json"

@@ -29,6 +29,13 @@ var ErrWeakJWTSecret = errors.New("insecure auth.jwt_secret")
 var ErrInvalidTrustedProxy = errors.New("invalid trusted proxy")
 
 // envBoundKeys lists every config key overridable via a CHQ_-prefixed env var.
+// MCPConfig gates the Model Context Protocol endpoint (spec 009). Off by default: it is
+// an exposure-widening key, and the project's precedent for those is closed by default
+// (auth.allow_registration). Nothing can depend on /mcp existing yet.
+type MCPConfig struct {
+	Enabled bool `mapstructure:"enabled"`
+}
+
 var envBoundKeys = []string{
 	"server.port",
 	"server.host",
@@ -47,6 +54,7 @@ var envBoundKeys = []string{
 	"server.read_timeout",
 	"server.idle_timeout",
 	"carddav.max_resource_bytes",
+	"mcp.enabled",
 	"backup.dir",
 	"backup.schedule",
 	"backup.max_restore_bytes",
@@ -63,6 +71,7 @@ type Config struct {
 	Auth     AuthConfig     `mapstructure:"auth"`
 	Google   GoogleConfig   `mapstructure:"google"`
 	CardDAV  CardDAVConfig  `mapstructure:"carddav"`
+	MCP      MCPConfig      `mapstructure:"mcp"`
 	Backup   BackupConfig   `mapstructure:"backup"`
 	Merge    MergeConfig    `mapstructure:"merge"`
 	Sync     SyncConfig     `mapstructure:"sync"`
@@ -183,6 +192,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.read_timeout", "30s")
 	v.SetDefault("server.idle_timeout", "120s")
 	v.SetDefault("carddav.max_resource_bytes", 1<<20)
+	v.SetDefault("mcp.enabled", false)
 	v.SetDefault("backup.dir", "./backups")
 	v.SetDefault("backup.schedule", "0 2 * * *")
 	v.SetDefault("backup.max_restore_bytes", 128<<20)

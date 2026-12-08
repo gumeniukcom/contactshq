@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gumeniukcom/contactshq/internal/carddav"
+	"github.com/gumeniukcom/contactshq/internal/authn"
 	"github.com/gumeniukcom/contactshq/internal/domain"
 )
 
@@ -133,13 +133,13 @@ func TestSetPassword_HashIsAcceptedByBothVerifiers(t *testing.T) {
 	if !matchesHash(t, pw, user.PasswordHash) {
 		t.Fatal("service.verifyPassword rejected the hash it must accept")
 	}
-	if !carddav.VerifyArgon2id(pw, user.PasswordHash) {
+	if !authn.VerifyArgon2id(pw, user.PasswordHash) {
 		t.Fatal("carddav's verifier rejected the hash — HTTP login would work but CardDAV would not")
 	}
 
 	// And neither accepts the wrong password.
 	if matchesHash(t, "wrong-password", user.PasswordHash) ||
-		carddav.VerifyArgon2id("wrong-password", user.PasswordHash) {
+		authn.VerifyArgon2id("wrong-password", user.PasswordHash) {
 		t.Fatal("a wrong password verified")
 	}
 }

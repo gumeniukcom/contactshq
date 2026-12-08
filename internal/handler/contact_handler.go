@@ -113,8 +113,8 @@ func (h *ContactHandler) Get(c *fiber.Ctx) error {
 
 	contact, err := h.contactService.GetByID(c.Context(), userID, contactID)
 	if err != nil {
-		if errors.Is(err, service.ErrContactNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "contact not found"})
+		if msg, ok := service.ClientMessage(err); ok {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": msg})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to get contact"})
 	}
@@ -133,8 +133,8 @@ func (h *ContactHandler) Update(c *fiber.Ctx) error {
 
 	contact, err := h.contactService.Update(c.Context(), userID, contactID, input)
 	if err != nil {
-		if errors.Is(err, service.ErrContactNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "contact not found"})
+		if msg, ok := service.ClientMessage(err); ok {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": msg})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to update contact"})
 	}
@@ -148,8 +148,8 @@ func (h *ContactHandler) Delete(c *fiber.Ctx) error {
 
 	err := h.contactService.Delete(c.Context(), userID, contactID)
 	if err != nil {
-		if errors.Is(err, service.ErrContactNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "contact not found"})
+		if msg, ok := service.ClientMessage(err); ok {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": msg})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to delete contact"})
 	}
@@ -288,8 +288,8 @@ func (h *ContactHandler) GetVCard(c *fiber.Ctx) error {
 
 	contact, err := h.contactService.GetByID(c.Context(), userID, contactID)
 	if err != nil {
-		if errors.Is(err, service.ErrContactNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "contact not found"})
+		if msg, ok := service.ClientMessage(err); ok {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": msg})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to get contact"})
 	}

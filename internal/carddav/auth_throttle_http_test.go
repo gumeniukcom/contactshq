@@ -14,6 +14,7 @@ import (
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	"github.com/uptrace/bun/driver/sqliteshim"
 
+	"github.com/gumeniukcom/contactshq/internal/authn"
 	chqcarddav "github.com/gumeniukcom/contactshq/internal/carddav"
 	"github.com/gumeniukcom/contactshq/internal/config"
 	"github.com/gumeniukcom/contactshq/internal/domain"
@@ -59,7 +60,7 @@ func setupThrottledServer(t *testing.T, trustedProxies []string) (*chqcarddav.Se
 	require.NoError(t, err)
 
 	backend := chqcarddav.NewBackend(userRepo, abRepo, contactRepo, davPrefix)
-	srv := chqcarddav.NewServerWithTrustedProxies(backend, userRepo, appPwRepo, davPrefix, trustedProxies)
+	srv := chqcarddav.NewServer(backend, authn.New(userRepo, appPwRepo, trustedProxies), davPrefix)
 
 	// Registration itself performed a lookup; start counting from the requests under test.
 	userRepo.lookups.Store(0)

@@ -529,6 +529,7 @@ the five dense trees.
 - `internal/repository/types.go`
 - `internal/service/addressbook.go`
 - `internal/service/contact.go`
+- `internal/service/client_message.go`
 - `internal/service/contact_test.go`
 - `internal/service/contact_flat_update_test.go`
 - `internal/service/contact_bulk_test.go`
@@ -840,3 +841,4 @@ script still matches only exactly on that engine.
 | 2026-08-07 | unreleased | D6: `ContactFields` gained `geo`, so a form edit no longer erases `GEO`. FR-018 now states that `ContactFields` must be able to express the whole managed set. The divergence is narrowed, not removed: `geo` has no input in the browser (round-trip only), and a direct API caller who omits `geo` from `fields` still clears it, because `fields` remains a full replacement of the managed set. | — |
 | 2026-08-07 | unreleased | **D5** — `ContactRepository` gained `ListDedupValues`, and `internal/domain/contact.go` the `ContactValueRef` two-column projection it returns, so duplicate detection can bucket on secondary emails and phone numbers. Both live in files this spec owns; what they must return is stated by 007 FR-001a and FR-013, and the boundary paragraph under References now says so. No behaviour of this domain changed: no existing query, entity or field was touched. | — |
 | 2026-12-06 | unreleased | A JSON body with an unknown key is now refused with `400` on contact create and update, per the maintainer's decision of 2026-08-11; added FR-056, enforced by six handler-level tests in `internal/handler/contact_body_test.go`. The key used to be dropped and the request answered as if it had been understood. Closed the divergence "`POST /api/v1/contacts` accepts unknown top-level keys and still answers 201". The statement that `internal/handler` holds only two test files was already out of date and is corrected. Line citations into `internal/handler/contact_handler.go` were moved to follow the edit. | — |
+| 2026-12-08 | unreleased | The client-safe error strings — "contact not found", "address book not found" — moved from per-handler inline switches to `internal/service/client_message.go` (`ClientMessage`), claimed here, so the MCP tools (spec 009) and the HTTP handlers answer from one mapping. No string changed; the handler now calls the mapping. | — |

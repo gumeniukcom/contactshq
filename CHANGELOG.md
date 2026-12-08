@@ -8,6 +8,23 @@ changes may appear in a minor release.
 
 ## [Unreleased]
 
+### Added
+
+- **MCP endpoint for AI assistants, off by default.** Set `CHQ_MCP_ENABLED=true` and restart
+  to expose the Model Context Protocol at `/mcp` — the protocol Claude Code and other
+  assistants speak — with five tools over your contacts: list/search, get, create, update,
+  delete. Authentication uses the instance's own credentials: an app password (Basic) or a
+  login access token (Bearer); the account password is never accepted. Mutations are gated
+  by the contact's `etag`, so a stale read fails instead of overwriting; results are
+  data-minimised (structured fields only — never photos or raw vCards, so nothing oversized
+  ships to a model). Every tool call leaves one audit line in the log. See
+  [specs/009-mcp-service/spec.md](specs/009-mcp-service/spec.md) — the first spec-first
+  feature, reviewed by a five-role panel before any code was written — and the README's
+  "Connect an AI assistant" section for what enabling it means for where your contact data
+  goes. The Basic-auth machinery (argon2id verification, verdict cache, per-IP failure
+  throttle, shared hash budget) was extracted from the CardDAV mount into `internal/authn`
+  and is shared by both endpoints: one budget for the whole process.
+
 ### Fixed
 
 - **Release binaries no longer report a `+dirty` module version.** The frontend build deleted

@@ -18,6 +18,7 @@ import (
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	"github.com/uptrace/bun/driver/sqliteshim"
 
+	"github.com/gumeniukcom/contactshq/internal/authn"
 	chqcarddav "github.com/gumeniukcom/contactshq/internal/carddav"
 	"github.com/gumeniukcom/contactshq/internal/config"
 	"github.com/gumeniukcom/contactshq/internal/repository"
@@ -73,7 +74,7 @@ func TestCardDAVIncremental_AgainstOwnServer(t *testing.T) {
 
 	const prefix = "/dav"
 	backend := chqcarddav.NewBackend(userRepo, abRepo, contactRepo, prefix)
-	davServer := chqcarddav.NewServer(backend, userRepo, appPwRepo, prefix)
+	davServer := chqcarddav.NewServer(backend, authn.New(userRepo, appPwRepo, nil), prefix)
 
 	app := fiber.New(fiber.Config{
 		RequestMethods: append(fiber.DefaultMethods, "PROPFIND", "REPORT", "MKCOL", "COPY", "MOVE"),
@@ -159,7 +160,7 @@ func TestCardDAVIncremental_BadCursorIsExpired(t *testing.T) {
 
 	const prefix = "/dav"
 	backend := chqcarddav.NewBackend(userRepo, abRepo, contactRepo, prefix)
-	davServer := chqcarddav.NewServer(backend, userRepo, appPwRepo, prefix)
+	davServer := chqcarddav.NewServer(backend, authn.New(userRepo, appPwRepo, nil), prefix)
 	app := fiber.New(fiber.Config{
 		RequestMethods: append(fiber.DefaultMethods, "PROPFIND", "REPORT", "MKCOL", "COPY", "MOVE"),
 	})

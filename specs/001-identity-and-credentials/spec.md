@@ -192,7 +192,7 @@ and confirm the same request now returns `401` without waiting.
    `internal/service/app_password_limit_test.go:122`).
 6. **Given** a successful CardDAV authentication with an app password, **When** the list is
    refreshed, **Then** `last_used_at` reflects that use
-   (`internal/carddav/auth.go:111`, `internal/repository/bun_app_password.go:56-63`).
+   (`internal/authn/verify.go:27`, `internal/repository/bun_app_password.go:56-63`).
 
 ---
 
@@ -216,31 +216,31 @@ confirm a correct credential from another address is unaffected.
    (`internal/carddav/server.go:78-84`).
 2. **Given** valid credentials, **When** the same credentials are presented again within five
    minutes, **Then** the verdict is served from cache with no password hashing
-   (`internal/carddav/authcache.go:18-22`, `internal/carddav/auth.go:28-34`).
+   (`internal/authn/cache.go:19-23`, `internal/authn/authn.go:89-97`).
 3. **Given** an account whose main password does not match, **When** app passwords exist, **Then**
    they are tried most-recently-used first so the common case hashes once
-   (`internal/carddav/auth.go:97-115`,
-   `internal/carddav/app_password_loop_test.go:86`).
+   (`internal/authn/authn.go:138-176`,
+   `internal/authn/app_password_loop_test.go:84`).
 4. **Given** 10 failed attempts from one source address within five minutes, **When** the next
    attempt arrives, **Then** the response is `429` with `Retry-After: 300` and no hashing occurs
-   (`internal/carddav/throttle.go:26-31`, `internal/carddav/server.go:103-107`,
+   (`internal/authn/throttle.go:27-33`, `internal/carddav/server.go:95-99`,
    `internal/carddav/auth_throttle_http_test.go:85`).
 5. **Given** a blocked source address, **When** a *different* address presents correct credentials,
    **Then** it is served: the counter is per address and there is deliberately no per-account
-   counter (`internal/carddav/throttle.go:21-25`,
+   counter (`internal/authn/throttle.go:62-66`,
    `internal/carddav/auth_throttle_http_test.go:104`).
 6. **Given** a client already holding a cached positive verdict, **When** its address happens to be
    blocked, **Then** it still works — the cache is consulted before the throttle
-   (`internal/carddav/auth.go:27-44`,
+   (`internal/authn/authn.go:85-113`,
    `internal/carddav/auth_throttle_http_test.go:121`).
 7. **Given** many simultaneous credential checks, **When** they run, **Then** at most four hash at
    once, bounding peak hashing memory at 4 × 64 MiB
-   (`internal/carddav/throttle.go:27`, `internal/carddav/auth.go:58-65`,
-   `internal/carddav/argon2_semaphore_test.go:50`).
+   (`internal/authn/throttle.go:28`, `internal/authn/authn.go:138-151`,
+   `internal/authn/argon2_semaphore_test.go:53`).
 8. **Given** `server.trusted_proxies` names the reverse proxy, **When** requests arrive through it,
    **Then** each forwarded client gets its own failure bucket; **and given** the peer is not a
    configured proxy, **Then** `X-Forwarded-For` is ignored entirely
-   (`internal/carddav/throttle.go:166-196`,
+   (`internal/authn/throttle.go:175-201`,
    `internal/carddav/auth_throttle_http_test.go:136` and `:152`).
 
 ---
@@ -321,14 +321,14 @@ the other down, and confirm from the stored rows that a second demotion is refus
 - **What happens when an account somehow holds more app passwords than the creation cap allows?**
   Verification still tries every stored password: the loop is deliberately uncapped, because
   truncating it would silently revoke whichever passwords sorted last
-  (`internal/carddav/auth.go:82-87`, `internal/carddav/app_password_loop_test.go:52`).
+  (`internal/authn/authn.go:179-186`, `internal/authn/app_password_loop_test.go:84`).
 - **What happens when the same account is attacked from many addresses?** Nothing: there is no
   per-account lockout, by design. The CardDAV login is the email and is usually public, so a
   counter keyed on it would be a ready-made way to lock the owner's phone out
-  (`internal/carddav/throttle.go:21-25`).
+  (`internal/authn/throttle.go:62-66`).
 - **What happens when a client with correct credentials is behind a blocked address and holds no
   cached verdict?** It receives `429`, not `401`. The throttle is consulted before any verification
-  and does not know the credential is good (`internal/carddav/server.go:103-107`); only a cached
+  and does not know the credential is good (`internal/carddav/server.go:95-99`); only a cached
   positive short-circuits it (FR-035).
 - **How does the system handle a tampered client-side role?** The SPA decodes the JWT locally only
   to hide admin navigation (`web/src/stores/auth.ts:20-27`, `web/src/router/index.ts:166`);
@@ -400,9 +400,9 @@ the other down, and confirm from the stored rows that a second demotion is refus
   a 16-byte random salt and a 32-byte key, encoded as
   `$argon2id$v=19$m=…,t=…,p=…$salt$hash`. (`internal/service/auth.go:293-326`)
 - **FR-018**: Verification MUST use a constant-time comparison.
-  (`internal/service/auth.go:371`, `internal/carddav/auth.go:177-184`)
+  (`internal/service/auth.go:371`, `internal/authn/authn.go:179-186`)
 - **FR-019**: A hash written by the API MUST be accepted by the CardDAV verifier and vice versa,
-  since the two implementations are independent. (`internal/carddav/auth.go:118-185`,
+  since the two implementations are independent. (`internal/authn/verify.go:27-97`,
   `internal/service/user_set_password_test.go:124`)
 - **FR-020**: No API response may include a password hash. (`internal/domain/user.go:14`,
   `internal/domain/app_password.go:15`)
@@ -436,7 +436,7 @@ the other down, and confirm from the stored rows that a second demotion is refus
 - **FR-030**: Deletion MUST be scoped to the owner (`404` otherwise) and MUST invalidate that
   account's cached CardDAV verdicts. (`internal/service/app_password.go:86-106`)
 - **FR-031**: A successful authentication with an app password MUST record `last_used_at`.
-  (`internal/carddav/auth.go:111`, `internal/service/app_password.go:125`)
+  (`internal/authn/verify.go:27`, `internal/service/app_password.go:125`)
 
 **Credential verification at the CardDAV boundary**
 
@@ -444,26 +444,26 @@ the other down, and confirm from the stored rows that a second demotion is refus
   `WWW-Authenticate` challenge when they are missing or malformed.
   (`internal/carddav/server.go:78-110`)
 - **FR-033**: Verification MUST try the account's main password first and fall back to its app
-  passwords, ordered most-recently-used first. (`internal/carddav/auth.go:57-116`)
+  passwords, ordered most-recently-used first. (`internal/authn/authn.go:179-212`)
 - **FR-034**: Verdicts MUST be cached for 5 minutes when positive and 30 seconds when negative,
   keyed on the email plus a SHA-256 of the presented password so no password is held in memory as
   plaintext; the cache MUST be bounded at 1024 entries.
-  (`internal/carddav/authcache.go:18-22,46-49,76-83`)
+  (`internal/authn/cache.go:19-23,61-78,87-101`)
 - **FR-035**: A cached positive MUST be answered before the failure throttle is consulted, so a
   working client is never locked out by another client's failures.
-  (`internal/carddav/auth.go:27-44`)
+  (`internal/authn/authn.go:85-113`)
 - **FR-036**: 10 failed attempts from one client address within a 5-minute sliding window MUST block
   that address for 5 minutes, answered `429` with `Retry-After`; a success MUST clear the counter.
-  (`internal/carddav/throttle.go:26-31,78-117`, `internal/carddav/server.go:103-107`)
+  (`internal/authn/throttle.go:27-33,89-128`, `internal/carddav/server.go:95-99`)
 - **FR-037**: At most 4 password verifications may run concurrently on the CardDAV path, bounding
   peak hashing memory; a cancelled request MUST NOT take a slot.
-  (`internal/carddav/throttle.go:27`, `internal/carddav/auth.go:58-65`)
+  (`internal/authn/throttle.go:28`, `internal/authn/authn.go:138-151`)
 - **FR-038**: The CardDAV failure counter MUST be keyed on the client address as resolved by the
   trusted-proxy rule of FR-044, so behind a configured proxy each forwarded client gets its own
-  bucket. (`internal/carddav/throttle.go:166-196`, `cmd/server/main.go:285-288`)
+  bucket. (`internal/authn/throttle.go:175-201`, `cmd/server/main.go:285-288`)
 - **FR-039**: There MUST NOT be a failure counter keyed on the account, because the CardDAV login is
   public and such a counter would be a denial-of-service against the owner.
-  (`internal/carddav/throttle.go:21-25`)
+  (`internal/authn/throttle.go:62-66`)
 - **FR-040**: The credential invalidation callbacks MUST be wired from the user service and the
   app-password service to the CardDAV verdict cache in the composition root.
   (`cmd/server/main.go:290-294`, `internal/service/user.go:30-55`)
@@ -562,9 +562,9 @@ the other down, and confirm from the stored rows that a second demotion is refus
   claim is what the admin barrier reads. (`internal/service/auth.go:70-76`)
 - **Auth verdict (in-memory)** — ok flag, user id, user email, expiry; keyed by
   `email + ":" + sha256(password)`. Process-local, capped at 1024 entries, never persisted.
-  (`internal/carddav/authcache.go:24-49`)
+  (`internal/authn/cache.go:52-56` — the key now also carries the mount's account-password policy, so one mount's verdict cannot satisfy another's)
 - **Failure record (in-memory)** — count, first-failure time, blocked-until, keyed by client
-  address. Process-local, capped at 1024 addresses. (`internal/carddav/throttle.go:34-38`)
+  address. Process-local, capped at 1024 addresses. (`internal/authn/throttle.go:36-42`)
 
 ## Success Criteria *(mandatory)*
 
@@ -638,18 +638,11 @@ this spec owns only "is this request authenticated"); credentials used to reach 
 including Google OAuth (006); the shared expensive-operation rate limiter, one bucket across six
 routes (008); or the CLI dispatch contract as a class (008).
 
-- `internal/carddav/authcache.go`
-- `internal/carddav/auth.go`
+- `internal/authn`
 - `cmd/server/set_password.go`
 - `cmd/server/set_role.go`
 - `cmd/server/set_role_test.go`
-- `internal/carddav/authcache_test.go`
-- `internal/carddav/authcache_invalidate_test.go`
-- `internal/carddav/throttle.go`
-- `internal/carddav/throttle_test.go`
 - `internal/carddav/auth_throttle_http_test.go`
-- `internal/carddav/app_password_loop_test.go`
-- `internal/carddav/argon2_semaphore_test.go`
 - `internal/domain/user.go`
 - `internal/domain/app_password.go`
 - `internal/handler/auth_handler.go`
@@ -773,15 +766,15 @@ Neighbouring specs:
 
 **Credential verification at the CardDAV boundary**
 
-- `TestAuthCacheHitAndMiss`, `TestAuthCachePositiveExpires`, `TestAuthCacheNegativeExpiresSooner`,
-  `TestAuthCacheKeyIsolatesPasswordAndUser`, `TestAuthCacheBounded`
-  (`internal/carddav/authcache_test.go:14,31,51,68,81`) — FR-034, SC-003.
-- `TestAuthCache_InvalidateEmailDropsOnlyThatAccount`,
-  `TestAuthCache_InvalidateEmailIgnoresBlankAndUnknown`,
-  `TestAuthCache_InvalidateEmailDoesNotMatchOnPrefixAlone`, `TestServer_InvalidateUser`
+- `TestCacheHitAndMiss`, `TestCachePositiveExpires`, `TestCacheNegativeExpiresSooner`,
+  `TestCacheKeyIsolatesPasswordUserAndPolicy`, `TestCacheBounded`
+  (`internal/authn/cache_test.go:20,44,67,96,119`) — FR-034, SC-003.
+- `TestCache_InvalidateEmailDropsOnlyThatAccount`,
+  `TestCache_InvalidateEmailIgnoresBlankAndUnknown`,
+  `TestCache_InvalidateEmailDoesNotMatchOnInfixAlone`, `TestAuthenticator_InvalidateEmail`
   (`internal/carddav/authcache_invalidate_test.go:5,26,41,60`) — FR-024, FR-030, FR-040.
-- `TestAuthThrottle_BlocksAfterLimitAndReleasesLater`, `TestAuthThrottle_SuccessResetsCounter`,
-  `TestAuthThrottle_WindowSlides`, `TestAuthThrottle_MapIsBounded`, `TestClientIP`
+- `TestThrottle_BlocksAfterLimitAndReleasesLater`, `TestThrottle_SuccessResetsCounter`,
+  `TestThrottle_WindowSlides`, `TestThrottle_MapIsBounded`, `TestClientIP`
   (`internal/carddav/throttle_test.go:10,44,61,76,103`) — FR-036, FR-038.
 - `TestDavAuth_ThrottleStopsHashingAfterTheLimit`, `TestDavAuth_ThrottleIsPerAddress`,
   `TestDavAuth_LegitimateClientIsNeverThrottled`, `TestDavAuth_TrustedProxySeparatesClients`,

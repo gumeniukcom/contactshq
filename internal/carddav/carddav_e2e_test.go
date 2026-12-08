@@ -15,6 +15,7 @@ import (
 	"time"
 
 	gvcard "github.com/emersion/go-vcard"
+	"github.com/gumeniukcom/contactshq/internal/authn"
 	chqcarddav "github.com/gumeniukcom/contactshq/internal/carddav"
 	"github.com/gumeniukcom/contactshq/internal/config"
 	"github.com/gumeniukcom/contactshq/internal/repository"
@@ -85,7 +86,7 @@ func setupServerWithMaxResourceSize(t *testing.T, maxResourceBytes int64) (*chqc
 	if maxResourceBytes > 0 {
 		backend = backend.WithMaxResourceSize(maxResourceBytes)
 	}
-	srv := chqcarddav.NewServer(backend, userRepo, appPwRepo, davPrefix)
+	srv := chqcarddav.NewServer(backend, authn.New(userRepo, appPwRepo, nil), davPrefix)
 
 	return srv, db, user.ID
 }

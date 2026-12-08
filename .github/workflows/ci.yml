@@ -156,6 +156,7 @@ jobs:
         run: |
           docker run -d --name chq -p 8080:8080 \
             -e CHQ_AUTH_JWT_SECRET="$(openssl rand -hex 32)" \
+            -e CHQ_MCP_ENABLED=true \
             contactshq:ci
 
       - name: Wait for health
@@ -169,6 +170,29 @@ jobs:
           echo "container never became healthy"
           docker logs chq
           exit 1
+
+      # The MCP endpoint's real composition — mount, adaptor wiring, env binding — exists
+      # only inside the composed binary, so the image job is the one place it can be
+      # exercised (spec 009): enabled, /mcp refuses credentials before any MCP parsing;
+      # with the flag unset, the route is not even mounted.
+      - name: MCP endpoint mounted and gated
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8080/mcp \
+            -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
+          [ "$code" = "401" ] || { echo "mounted /mcp returned $code, want 401"; docker logs chq; exit 1; }
+          docker run --rm -d --name chq-mcp-off -p 8081:8080 \
+            -e CHQ_AUTH_JWT_SECRET="$(openssl rand -hex 32)" \
+            contactshq:ci
+          off=""
+          for i in $(seq 1 30); do
+            off=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/mcp || true)
+            [ "$off" = "404" ] && break
+            sleep 2
+          done
+          [ "$off" = "404" ] || { echo "disabled /mcp returned $off, want 404"; docker logs chq-mcp-off; exit 1; }
+          docker rm -f chq-mcp-off
 
       - name: Migrations ran inside the image
         run: |

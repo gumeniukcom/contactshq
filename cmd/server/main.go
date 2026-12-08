@@ -14,11 +14,13 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/gumeniukcom/contactshq/internal/authn"
 	chqcarddav "github.com/gumeniukcom/contactshq/internal/carddav"
 	"github.com/gumeniukcom/contactshq/internal/config"
 	"github.com/gumeniukcom/contactshq/internal/handler"
 	"github.com/gumeniukcom/contactshq/internal/handler/middleware"
 	chqlogger "github.com/gumeniukcom/contactshq/internal/logger"
+	chqmcp "github.com/gumeniukcom/contactshq/internal/mcp"
 	"github.com/gumeniukcom/contactshq/internal/repository"
 	"github.com/gumeniukcom/contactshq/internal/service"
 	chqsync "github.com/gumeniukcom/contactshq/internal/sync"
@@ -282,10 +284,12 @@ func main() {
 	// CardDAV server
 	davBackend := chqcarddav.NewBackend(userRepo, abRepo, contactRepo, davPrefix).
 		WithMaxResourceSize(int64(cfg.CardDAV.MaxResourceBytes))
-	// The same proxy list Fiber uses: /dav is mounted through adaptor.HTTPHandler and sees a
-	// net/http request, so Fiber's own trusted-proxy handling never reaches it.
-	davServer := chqcarddav.NewServerWithTrustedProxies(
-		davBackend, userRepo, appPwRepo, davPrefix, cfg.Server.TrustedProxies)
+	// One authenticator for every Basic-speaking mount: /dav and, when enabled, /mcp.
+	// Its verdict cache, per-IP failure throttle and argon2 slot pool are one budget for
+	// the whole process, and its trusted-proxy list is the only client-address
+	// attribution these net/http-mounted handlers get — Fiber's own never reaches them.
+	basicAuthn := authn.New(userRepo, appPwRepo, cfg.Server.TrustedProxies)
+	davServer := chqcarddav.NewServer(davBackend, basicAuthn, davPrefix)
 
 	// Wired here rather than at construction because the CardDAV server is built last. The
 	// services hold the callback, so a changed password or a deleted app password stops
@@ -293,6 +297,29 @@ func main() {
 	userService.WithCredentialInvalidator(davServer.InvalidateUser)
 	appPwService.WithCredentialInvalidator(userRepo, davServer.InvalidateUser)
 	app.Use(davPrefix, adaptor.HTTPHandler(davServer))
+
+	// MCP endpoint (spec 009), off by default. Same shared Basic authenticator as /dav:
+	// one verdict cache, one failure throttle, one argon2 budget for the process. Mounted
+	// after recover and the request logger, so requests are logged and panics recovered;
+	// the auth wrapper answers before the SDK sees anything.
+	if cfg.MCP.Enabled {
+		mcpServer := chqmcp.NewServer(chqmcp.ServerOptions{
+			Version:        Version,
+			Contacts:       contactService,
+			Logger:         logger,
+			MaxResultBytes: apiBodyLimit(cfg.Server.MaxBodyBytes),
+		})
+		mcpHandler := chqmcp.NewHandler(mcpServer, basicAuthn, authService, logger, chqmcp.HandlerOptions{
+			// Policy, not protection: the memory bound is server.max_body_bytes, which
+			// fasthttp applies before any handler runs. The SDK's default is 4 MiB and
+			// MUST be overridden to stay level with the JSON endpoints.
+			MaxRequestBodyBytes: int64(apiBodyLimit(cfg.Server.MaxBodyBytes)),
+		})
+		app.Use(chqmcp.Prefix, adaptor.HTTPHandler(mcpHandler))
+		logger.Info("mcp endpoint mounted", zap.String("path", chqmcp.Prefix))
+	} else {
+		logger.Info("mcp endpoint not mounted (disabled)", zap.String("path", chqmcp.Prefix))
+	}
 
 	// Web UI (landing + SPA)
 	chqweb.RegisterRoutes(app)
