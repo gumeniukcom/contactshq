@@ -73,3 +73,8 @@ internal/web/static/spa/*
 # .gitignore outranks it, so re-include the file here — otherwise the shim never shows up in
 # `git status` and never reaches a fresh clone.
 !CLAUDE.md
+
+# The release pipeline writes the release notes here before goreleaser builds the
+# binaries; untracked and unignored, it was what VCS stamping read as a dirty tree —
+# every release up to and including the first cut of v0.6.0 shipped vX.Y.Z+dirty.
+.release-notes.md
