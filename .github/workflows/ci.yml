@@ -124,6 +124,16 @@ jobs:
       - name: Build binary
         run: CGO_ENABLED=0 go build -o contactshq ./cmd/server
 
+      # The module version must never carry +dirty: releases are cut from this tree, and
+      # every release up to v0.6.0 shipped dirty because something (the deleted .gitkeep,
+      # then the unignored .release-notes.md) left the tree non-empty at build time. This
+      # turns that class of regression into a red build instead of a re-release.
+      - name: Binary reports a clean module version
+        run: |
+          go version -m contactshq | grep -q 'vcs.modified=true' \
+            && { echo "binary is +dirty — the tree was modified at build time:"; git status --porcelain; exit 1; } \
+            || echo "clean"
+
   docker:
     name: Docker image
     runs-on: ubuntu-latest
