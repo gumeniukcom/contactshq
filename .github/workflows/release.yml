@@ -57,3 +57,14 @@ jobs:
           args: release --clean --release-notes=.release-notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The shipped module version must not be +dirty. Three separate sources caused this
+      # across the project's releases (the .gitkeep deletion, the unignored
+      # .release-notes.md, GoReleaser's own unignored dist/), each fixed only after
+      # shipping a dirty release; this step makes the fourth one fail the release here.
+      - name: The shipped binary reports a clean module version
+        run: |
+          tar xzf dist/contactshq_*_linux_amd64.tar.gz -C /tmp
+          go version -m /tmp/contactshq | grep -q 'vcs.modified=true' \
+            && { echo "the release binary is +dirty — the tree was modified when it compiled"; exit 1; } \
+            || echo "clean"
