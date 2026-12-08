@@ -47,6 +47,10 @@ internal/web/static/spa/*
 # Dev tools
 .serena/
 .release-notes.md
+# GoReleaser's working directory: created and filled before the binaries compile, so
+# untracked-unignored it dirtied the tree at exactly the moment VCS stamping reads it —
+# the third source of vX.Y.Z+dirty releases, and the one only the release pipeline hit.
+dist/
 
 # spec-kit ships the /speckit-* skills into .claude/skills/, and those are shared
 # tooling that MUST be committed. A user-level core.excludesFile commonly ignores
@@ -78,3 +82,7 @@ internal/web/static/spa/*
 # binaries; untracked and unignored, it was what VCS stamping read as a dirty tree —
 # every release up to and including the first cut of v0.6.0 shipped vX.Y.Z+dirty.
 .release-notes.md
+# GoReleaser's working directory: created and filled before the binaries compile, so
+# untracked-unignored it dirtied the tree at exactly the moment VCS stamping reads it —
+# the third source of vX.Y.Z+dirty releases, and the one only the release pipeline hit.
+dist/
