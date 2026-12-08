@@ -152,12 +152,14 @@ unaffected; with it enabled, the startup log states the mount.
   build version is injected at handler construction (the handler.Services pattern);
   the fallback value is "dev".
 - **FR-002**: The MCP handler MUST run in stateless mode with JSON responses: the SDK's
-  streamable-HTTP options MUST set stateless operation AND JSON responses explicitly —
-  the SDK's default response format is text/event-stream, and without the JSON option this
-  requirement is silently violated. Consequences, stated as the testable claims: no
-  Mcp-Session-Id header is ever issued, no persistent session state exists (the SDK's
-  internal per-request session is ephemeral and closed by defer), GET and DELETE on /mcp
-  are answered 405 with Allow: POST by the SDK's own stateless behaviour, and every POST
+  streamable-HTTP options MUST explicitly set stateless operation and JSON responses (the
+  options the SDK names Statelessness and JSONResponse) — the SDK's default response
+  format is text/event-stream, and without the JSON option this requirement is silently
+  violated while the SDK's own client still connects, so only an explicit content-type
+  assertion catches it. Consequences, stated as the testable claims: no Mcp-Session-Id
+  header is ever issued, no persistent session state exists (the SDK's internal
+  per-request session is ephemeral and closed by defer), GET and DELETE on /mcp are
+  answered 405 with Allow: POST by the SDK's own stateless behaviour, and every POST
   response is application/json. Protocol-version negotiation is the SDK's, per its
   compatibility table; the 2026-07-28 protocol revision requires exactly this stateless
   mode, which the SDK supports.
@@ -166,7 +168,9 @@ unaffected; with it enabled, the startup log states the mount.
   Prompts and resources capabilities MUST NOT be advertised: prompts would interpolate
   contact content into model instructions, and resources widen the read surface beyond
   what five bounded tools already cover. No sampling, roots or logging in v1 (deprecated
-  by SEP-2577 in the 2026-07-28 protocol anyway).
+  by SEP-2577 in the 2026-07-28 protocol anyway). The initialize handshake exists only
+  for clients on pre-2026-07-28 protocol revisions — 2026-07-28 clients require stateless
+  operation and send no initialize — and the SDK serves both generations.
 - **FR-004**: v1 MUST expose exactly five tools, and their names are the stable contract:
   list_contacts, get_contact, create_contact, update_contact, delete_contact.
   - **FR-004.1**: list_contacts takes an optional query string, optional limit and offset,
@@ -185,13 +189,16 @@ unaffected; with it enabled, the startup log states the mount.
     structured property. The shape makes a read-modify-write round trip lossless. A
     nonexistent or cross-user id is a tool error.
   - **FR-004.3**: create_contact takes the same input shape POST /api/v1/contacts takes —
-    flat fields plus the structured fields object — minus vcard_data, which MUST NOT be
-    accepted: an MCP input that swaps whole cards hands an LLM wholesale card-writing
-    power with none of the encoder's guarantees. It returns the created contact in the
-    get_contact shape.
+    flat fields plus the structured fields object, which takes precedence over the flat
+    fields when both are present, exactly as the HTTP input does — minus vcard_data,
+    which MUST NOT be accepted: an MCP input that swaps whole cards hands an LLM
+    wholesale card-writing power with none of the encoder's guarantees. It returns the
+    created contact in the get_contact shape.
   - **FR-004.4**: update_contact takes an id, the etag of the contact as last seen, and
     the same partial input shape PUT /api/v1/contacts/:id takes (flat partial keys, or the
-    structured fields object), again minus vcard_data. The tool layer MUST fetch the
+    structured fields object), again minus vcard_data. The fields object stays in the
+    input because multi-value properties — emails, phones, addresses, urls — are only
+    editable through it; the flat keys cannot express them. The tool layer MUST fetch the
     stored contact, compare etags, and answer a conflict tool error with no mutation on
     mismatch. The fields object keeps its full-replacement semantics — omitting a
     property clears it — and the tool's description MUST say so: "fields replaces every
@@ -214,33 +221,40 @@ unaffected; with it enabled, the startup log states the mount.
   stays the single writer, via the service — constitution V), and MUST NOT accept any user
   identifier in tool arguments: the acting user comes from the authenticated request
   context and nowhere else.
-- **FR-006**: /mcp MUST be authenticated. Three schemes-adjacent rules:
+- **FR-006**: /mcp MUST be authenticated by exactly two schemes, with one prohibition:
   - **FR-006.1**: Authorization: Bearer <token> accepts access tokens only, obtained from
     POST /auth/login and validated by the same AuthService token validation the JWT
     middleware uses. Refresh tokens MUST be rejected: a week-long credential pasted into
     a client config file is exactly what app passwords exist to avoid.
   - **FR-006.2**: Authorization: Basic email:app-password is served by the same
     authenticator /dav uses, extracted into a package owned by spec 001 (amended in the
-    same PR) and imported by both mounts: one argon2id verifier, one verdict cache, one
-    per-IP failure throttle, one argon2 concurrency bound, one invalidation hook. A third
-    copy of the argon2id verifier is forbidden — two deliberately-divergent copies already
-    exist, and the code's own comments say they must move together. The authenticator is
-    parameterised by an account-password policy: /dav accepts the account password, /mcp
-    MUST NOT (a client capable of Basic with the account password is capable of the login
-    flow), and the rejection MUST be indistinguishable from a wrong password in status,
-    body, timing and logs — a distinguishable one is an oracle confirming the master
-    password. The verdict cache key MUST include the policy, or a positive /dav
-    account-password verdict replays on /mcp. The per-IP failure throttle (429 +
-    Retry-After) and the shared argon2 slot pool apply to /mcp's Basic path exactly as to
-    /dav's: an unauthenticated POST with garbage credentials must not become the cheapest
-    way to starve the process-wide hash budget both endpoints share. Unknown emails run
-    one dummy argon2 verification for timing parity. The trusted-proxy list MUST reach the
-    /mcp mount the same way it reaches /dav: adaptor-borne requests never see Fiber's own
-    proxy handling, and without it everyone behind the recommended reverse proxy shares
-    one throttle bucket. Invalidation MUST be wired in the composition root so a changed
-    password or a deleted app password stops opening /mcp immediately, not after the
-    cache TTL — Story 3 depends on it. The authenticator reports which credential matched
-    (kind, and app-password id for Basic) for the audit line in FR-009.1.
+    same PR) and imported by both mounts. The properties, each individually checkable:
+    - *Shared mechanism.* One argon2id verifier, one verdict cache, one per-IP failure
+      throttle, one argon2 concurrency bound, one invalidation hook. A third copy of the
+      argon2id verifier is forbidden — two deliberately-divergent copies already exist,
+      and the code's own comments say they must move together.
+    - *Account-password policy.* The authenticator is parameterised by whether the
+      account password is tried: /dav accepts it, /mcp MUST NOT (a client capable of
+      Basic with the account password is capable of the login flow). The rejection MUST
+      be indistinguishable from a wrong password in status, body, timing and logs — a
+      distinguishable one is an oracle confirming the master password. The verdict cache
+      key MUST include the policy, or a positive /dav account-password verdict replays
+      on /mcp.
+    - *Failure economics.* The per-IP failure throttle (429 + Retry-After) and the shared
+      argon2 slot pool apply to /mcp's Basic path exactly as to /dav's: an
+      unauthenticated POST with garbage credentials must not become the cheapest way to
+      starve the process-wide hash budget both endpoints share. Unknown emails run one
+      dummy argon2 verification for timing parity, so response time does not reveal
+      which accounts exist.
+    - *Proxies.* The trusted-proxy list MUST reach the /mcp mount the same way it
+      reaches /dav: adaptor-borne requests never see Fiber's own proxy handling, and
+      without it everyone behind the recommended reverse proxy shares one throttle
+      bucket.
+    - *Revocation.* Invalidation MUST be wired in the composition root so a changed
+      password or a deleted app password stops opening /mcp immediately, not after the
+      cache TTL — Story 3 depends on it.
+    - *Attribution.* The authenticator reports which credential matched (kind, and
+      app-password id for Basic) for the audit line in FR-009.1.
   - **FR-006.3**: Unauthenticated requests MUST get 401 with WWW-Authenticate (Basic
     realm="ContactsHQ", Bearer) before any MCP parsing happens, and before any 405 the
     transport would answer — the wrapper's precedence is part of the contract.
@@ -248,14 +262,16 @@ unaffected; with it enabled, the startup log states the mount.
     (context values cross the adaptor bridge; see Assumptions).
 - **FR-007**: A single config key gates the endpoint: mcp.enabled, default **false** —
   opt-in, matching the project's closed-by-default precedent for exposure-widening keys
-  (auth.allow_registration). Nothing can depend on /mcp existing yet, and the default is
-  revisited at v0.7.0 once the endpoint has fleet mileage. When false the route is not
-  mounted and /mcp answers 404. When the server starts it logs one line stating whether
-  /mcp is mounted, so an operator can confirm the flag took effect without probing the
-  endpoint. The key MUST be env-bound as CHQ_MCP_ENABLED with an entry in envBoundKeys.
-  /health MUST NOT reflect the flag: a disabled optional endpoint is not degraded health,
-  and flipping the compose healthcheck on a config flag would restart-loop
-  otherwise-healthy containers.
+  (auth.allow_registration). Nothing can depend on /mcp existing yet. The flip to
+  default-on is a recorded decision, not a vague intention: it is indexed in the backlog
+  and gated on two conditions — the endpoint shipping with no authentication incident,
+  and per-credential scoping or a read-only mode existing so "enabled" is not the only
+  containment an operator has. When false the route is not mounted and /mcp answers 404.
+  When the server starts it logs one line stating whether /mcp is mounted, so an operator
+  can confirm the flag took effect without probing the endpoint. The key MUST be
+  env-bound as CHQ_MCP_ENABLED with an entry in envBoundKeys. /health MUST NOT reflect
+  the flag: a disabled optional endpoint is not degraded health, and flipping the compose
+  healthcheck on a config flag would restart-loop otherwise-healthy containers.
 - **FR-008**: /mcp carries the same body policy cap as ordinary JSON endpoints (2 MiB) by
   setting the SDK handler's request-body limit to that value; the SDK's default is 4 MiB
   and MUST be overridden. The SDK answers 413 before JSON-RPC dispatch. This is policy,
@@ -326,9 +342,10 @@ unaffected; with it enabled, the startup log states the mount.
     CardDAV and MCP, read and write, with no scoping in v1 — how to point a client at it
     (URL + Authorization header, no OAuth discovery), where tool activity appears in logs
     (FR-009.1), an env-table row, and a mcp block in the example config. The same PR adds
-    amendment rows to specs 001, 004 and 008, whose owned files it touches (the
-    authenticator extraction; the CardDAV mount's consumption of it; the mount, config key
-    and startup line). Rollback is two-legged and both legs are clean: config-only
+    amendment rows to specs 001, 002, 004 and 008, whose owned files it touches (the
+    authenticator extraction; the error-message mapping extraction; the CardDAV mount's
+    consumption of the shared package; the mount, config key and startup line). Rollback
+    is two-legged and both legs are clean: config-only
     (mcp.enabled=false, binary unchanged) and binary (previous release — no migration, no
     state, per FR-012).
 
@@ -394,10 +411,11 @@ paths below become real Code Paths claims in the same PR.
 None yet — this is a spec-first feature. The implementation will claim, per file, the
 internal/mcp package it creates (server construction, the auth wrapper, the tool
 handlers, and their tests) in this section, in the same PR that adds them. That PR also
-amends three other specs, because it touches their owned files: spec 001 (the
-authenticator extraction out of internal/carddav), spec 004 (the CardDAV mount consuming
-the shared package), and spec 008 (the mount, the config key, the startup log line).
-Until then no path in the tree is owned by this spec.
+amends four other specs, because it touches their owned files: spec 001 (the
+authenticator extraction out of internal/carddav), spec 002 (the client-safe
+error-message mapping extracted from the contact handler), spec 004 (the CardDAV mount
+consuming the shared package), and spec 008 (the mount, the config key, the startup log
+line). Until then no path in the tree is owned by this spec.
 
 ## References
 
@@ -477,7 +495,9 @@ the HTTP API's own behaviour, kept here so nobody mistakes them for gaps:
   will not connect; that population is traded away for not building an authorization
   server inside a contacts app.
 - Opt-in by default: the endpoint ships disabled (FR-007), against the CardDAV precedent
-  of always-mounted. Revisit at v0.7.0.
+  of always-mounted. The flip to default-on is a backlog-indexed decision with two gates
+  — no authentication incident since shipping, and per-credential scoping or a read-only
+  mode existing — not a version number nobody owns.
 - Stateless only: no GET SSE stream, no server-initiated messages, no progress
   notifications, no tools/list_changed. A client that wants change notification re-lists.
 - Authenticated tool calls carry no request-rate limiter of their own — parity with

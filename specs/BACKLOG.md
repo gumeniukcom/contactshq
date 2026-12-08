@@ -1,6 +1,6 @@
 # Backlog
 
-Every entry here comes from a `## Known Divergences` section in one of the nine specs. 184 of
+Every entry here comes from a `## Known Divergences` section in one of the ten specs. 184 of
 them were triaged on 2026-08-10: **70 deliberate** (a decision whose reason still holds — no
 action), **75 fix**, **25 decide**, **14 stale**.
 
@@ -62,6 +62,21 @@ future reader needs the choice and its reason, not just the ticket.
 | Merge history | **Operator tool.** Reword Story 4 rather than build a screen for a rare recovery | Spec 007 text only |
 | Shared registries | **One owner of record, read-only citations elsewhere.** Principle VII keeps no holes | Write the rule into `specs/README.md` |
 | Toolkit pin `0.15.1.dev0` | **The committed tree is authoritative.** It is vendored, offline-capable and matches five sibling repositories | Record it; stop reading the version number as a reproducibility promise |
+
+## Decided (2026-12-08, while drafting spec 009)
+
+The MCP endpoint is the first feature specced before any code exists, so its deferrals were
+decisions made at the drafting table rather than divergences found in shipped software. The
+authoritative wording stays in spec 009's `## Known Divergences`; this indexes the work each
+one creates.
+
+| Decision | Work it creates |
+|---|---|
+| **`mcp.enabled` defaults to false** — opt-in, against the CardDAV always-mounted precedent; three of five review roles insisted | Flip the default only when two gates pass: no authentication incident since shipping, and per-credential scoping or a read-only mode existing. Until then, one line in the v0.6.0 notes |
+| **App passwords stay account-wide in v1** — they open CardDAV and MCP, read and write | Per-credential scoping or a read-only mode is the named next feature after 009 ships: one migration (a scope column), the authenticator honouring it, per-tool enforcement. Minting one password per automation is the v1 containment |
+| **No request-rate limiter on authenticated tool calls** — parity with `/api/v1`'s contact routes, not an oversight | A tool-execution semaphore (the hashcap philosophy: bound concurrency, not rate) if a tight-looping agent ever starves SQLite's single writer. Watch the FR-009.1 audit lines before building it |
+| **No OAuth 2.1 on /mcp** — instance credentials instead; clients that hard-require OAuth discovery will not connect | Protected-resource metadata endpoints, if that client population ever matters more than avoiding an authorization server inside a contacts app |
+| **Stateless only** — no SSE stream, no server-initiated messages | Sessions arrive by flipping the SDK's stateless option, plus `tools/list_changed`; meaningless until a standing stream exists |
 
 ## Stale
 
