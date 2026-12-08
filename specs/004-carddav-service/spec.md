@@ -1,7 +1,7 @@
 # Feature Specification: CardDAV Service & Device Setup
 
 Kind: journey
-Status: partial
+Status: shipped
 Constitution: v1.0.0
 
 This spec is retrospective: it was reconstructed from the implementation at commit `23a167c`
@@ -292,11 +292,17 @@ or unenforced is recorded under Known Divergences instead, not here.
   MUST NOT set `ContentLength` independently — the live bug was a two-owners bug, and
   the patch must leave one. This repo's backend fills `Data` with the stored
   `vcard_data` on every read, decodable or not. The fork lives at
-  `github.com/gumeniukcom/go-webdav`, based on upstream v0.8.0 (this repo pins v0.7.0
-  today; the fork PR bumps), carrying only this patch, wired through a `go.mod`
-  `replace` directive; the patch is submitted upstream and the replace is dropped when
-  a release carries it — the Decided entry in the BACKLOG is where each upstream
-  release is checked. Hand-rolling the REPORTs instead was rejected and will look
+  `github.com/gumeniukcom/go-webdav` (tag `v0.8.0-chq.2`), based on upstream v0.8.0
+  (this repo pinned v0.7.0 before), imported **directly** — a `replace` of the upstream
+  path was the drafted mechanism and does not work: a path-rewritten fork behind a
+  replace makes Go resolve the fork's own internal imports as a separate module and
+  pick the fork's inherited upstream tags, which declare the wrong module path. The
+  fork carries a second patch the bump surfaced: upstream v0.8.0's carddav client lost
+  deleted sync-collection responses to a shadowed type assertion whose else-branch
+  appended a typed nil — fixed with the `errors.As` pattern the caldav client already
+  used, with a regression test in the fork. The patches are submitted upstream and the
+  fork is dropped when a release carries them — the Decided entry in the BACKLOG is
+  where each upstream release is checked. Hand-rolling the REPORTs instead was rejected and will look
   tempting again: the multistatus renderer lives in go-webdav's `internal` package,
   which this repo cannot import — a hand-roll means owning the filter grammar, the
   propstat semantics and ~500 lines of protocol forever, against a fork bounded to one
@@ -531,16 +537,13 @@ methods listed in `RequestMethods`, so the WebDAV verbs are registered at the co
 
 ## Status
 
-Partial as of 2026-12-08. Everything through FR-040 is shipped as stated — every
-requirement predating the read-path fidelity amendment is serving at `1ea5cd7`, the CTag
-and RFC 6578 `sync-collection` extensions since v0.2.0. **Not yet shipped, itemised:**
-the byte-verbatim halves of FR-007 and FR-041 (the go-webdav fork with its `Data` field,
-the replace directive, and their enforcers) — until they land, the Known Divergence "the
-`/dav` read path re-encodes every card it serves" is the truth of the tree, and the
-requirements above state the destination, not the present. FR-042 was cut during review
-before any code existed; the `nresults` divergence records that decision. Where shipped
-behaviour is wrong or unenforced it is recorded under Known Divergences, not softened
-here — this paragraph is that rule applied to this spec's own amendment.
+Shipped. The read-path fidelity amendment (FR-007's verbatim half, FR-041) landed with
+its enforcers: the fork is in the module graph, all four address-data surfaces serve
+the stored bytes, and the divergence that confessed the re-encoding is closed. The
+deliberate remainders — nresults disregarded, prop-list requests re-encoded, the
+eternal parse on listing — stay as recorded divergences below. Nothing here is
+aspirational; where shipped behaviour is wrong or unenforced it is recorded under
+Known Divergences, not softened.
 
 ## Code Paths
 
@@ -551,6 +554,7 @@ Owned by this spec:
 - `internal/carddav/sync_collection.go`
 - `internal/carddav/carddav_e2e_test.go`
 - `internal/carddav/compat_http_test.go`
+- `internal/carddav/get_fidelity_test.go`
 - `internal/carddav/query_filter.go`
 - `internal/handler/profile_handler.go`
 - `internal/web/templates/setup-guide.html`
@@ -633,27 +637,24 @@ HTTP handler against a migrated in-memory database:
   `TestReportQuery_ParamFilterMatchesWorkEmailOnly`,
   `TestReportQuery_NoFilterReturnsEverything` (`compat_http_test.go`) — FR-039, over real HTTP
 
-Read-path fidelity — planned, cited with the code that lands it (the corpus is the same
-one the research round proved the bug with: comma-bearing PHOTO, URL and CATEGORIES, with
-the stored `vcard_data` read from the database as the oracle; on a plain card the vanilla
-encoder is byte-identical to ours, so a corpus-free test passes before and after the fix):
+Read-path fidelity — `internal/carddav/get_fidelity_test.go`, with the corpus the
+research round proved the bug with (comma-bearing PHOTO, URL and CATEGORIES, the stored
+`vcard_data` read from the database as the oracle; on a plain card the vanilla encoder is
+byte-identical to ours, so a corpus-free test passes before and after the fix):
 
-- A GET byte-fidelity test over real HTTP — byte-for-byte identity with the stored
-  `vcard_data`, `Content-Length` matching the body's actual length, the ETag header
-  asserted — FR-007. The research round wrote this test first and watched it fail with
-  254 bytes served under a 250-byte `Content-Length`, escaped commas in PHOTO and URL,
-  and `CATEGORIES` merged into one value.
-- The same corpus through `addressbook-multiget`, `addressbook-query` (no filter) and a
-  PROPFIND carrying address-data: the emitted bytes equal the stored bytes on all three
-  go-webdav surfaces — FR-041.
-- An undecodable-card test: a stored card that fails to decode is served as stored, not
-  as a synthesised re-encoding — FR-007.
-- The sync-collection card test extended from `Contains "BEGIN:VCARD"` to the exact
-  XML-escaped stored bytes of the same corpus — defending the one surface that is
-  already correct — FR-041.
-- Two mechanical facts stand in for a "fork-integrity test": removing the `replace`
-  directive fails the build (the backend sets a field upstream does not have), and a
-  fork that regresses emission fails the fidelity tests above. Neither needs a new test.
+- `TestGetReturnsStoredBytesVerbatim`, `TestGetServesUndecodableCardsAsStored` — FR-007:
+  GET answers the stored bytes verbatim with their actual Content-Length and the ETag;
+  an undecodable card is served as stored, never rewritten.
+- `TestMultigetCarriesStoredBytes`, `TestQueryReportCarriesStoredBytes`,
+  `TestPropfindAddressDataCarriesStoredBytes` — FR-041: the three go-webdav surfaces
+  emit the stored bytes in address-data (compared XML-decoded — the wire carries CRLF
+  as `&#xD;&#xA;`).
+- `TestSyncCollection_CarriesCardsWhenAddressDataRequested` — FR-041, extended to assert
+  the exact XML-escaped stored bytes of the same corpus: the fourth surface, ours,
+  pinned the way it already behaves so a future change cannot regress it unnoticed.
+- The fork's own regression test for the SyncCollection deleted-response fix lives in
+  the fork; the two patches' presence here is enforced by the fidelity tests above and
+  by the build (the backend sets a field upstream does not have).
 
 - `TestOptions_AllowListsWhatTheServerAnswers` (`compat_http_test.go`) — FR-040.
 - `TestSyncCollection_EmptyTokenReturnsWholeCollection` — FR-021, SC-002
@@ -761,15 +762,6 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
   vCard line folding, stored-value escaping, and the three-way case-fold divergence.
   Revisit only if a client that filters server-side actually connects, or books pass the
   scale where filtered queries cost more than the collection scan.
-- **The `/dav` read path re-encodes every card it serves.** Until FR-007's verbatim half
-  and FR-041 land (the fork), go-webdav encodes the parsed card through the vanilla
-  go-vcard encoder — the one constitution V exists to keep out of this codebase — and
-  answers `Content-Length` from the stored bytes while writing re-encoded ones. Every
-  comma-bearing PHOTO, URL or CATEGORIES is served corrupted (escaped commas, merged
-  categories) **and** truncated to the declared length over real HTTP. Stored data is
-  intact: the corruption is on the wire only, and a device re-PUT of the card
-  re-normalises it. This entry is the confession the amendment above is the fix for;
-  it closes when the fidelity tests land.
 - **`nresults` is disregarded.** RFC 6352 §8.6.1 lets the server ignore the limit
   element, and no client of this population sends it (the same population verdict as
   the pushdown entry). Honouring it without the §8.6.2 truncation marker — a 507
@@ -860,3 +852,4 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 | 2026-12-07 | unreleased | Four client-facing compatibilities, all verified against the tsdav client library. Missing resources are 404s everywhere they can occur, including a card deleted between a listing and its multiget, which was a 500 that clients retried forever (FR-038, closing the divergence "Backend errors surface as 500 with the internal message" down to the repository-error case). addressbook-query filters are now applied server-side — a query that matches nothing returns nothing instead of the whole collection (FR-039, closing "addressbook-query is not filtered server-side" and narrowing it to the in-memory cost). supported-report-set is answered when it is the only property requested, so probes from tsdav/DAVx5 see RFC 6578 instead of falling back to full re-listings (FR-016). OPTIONS lists the verbs the server actually answers, with GET and PUT (FR-040, and FR-006's refusal is a 403). Eleven new tests in `internal/carddav/compat_http_test.go`; three new files claimed. Line citations were moved to follow the edits. | — |
 | 2026-12-08 | unreleased | `NewServerWithTrustedProxies` is gone: the CardDAV server is constructed with the shared `internal/authn` authenticator (spec 001's extraction, spec 009's demand), which carries the trusted-proxy list, the verdict cache, the failure throttle and the argon2 budget for the whole process. `/dav` keeps the account-password policy it always had; `/mcp` refuses it. `InvalidateUser` delegates to the shared authenticator, so one wiring now covers both mounts. | — |
 | 2026-12-08 | unreleased | Read-path fidelity, researched by a three-role panel before any code and reviewed by two of them after drafting. FR-007 strengthened to the stored bytes verbatim (go-webdav re-encodes every read through the vanilla encoder and answers Content-Length from bytes it never wrote — confirmed live with a red byte-fidelity test). FR-041: verbatim emission on every address-data surface via a fork of go-webdav (AddressObject.Data, Content-Length derived, replace directive, hand-roll rejected because the multistatus renderer is unreachable internal). FR-042 (honouring nresults) was drafted and then cut in review: without the §8.6.2 truncation marker it would replace a permitted silence with an ambiguity, and no client of this population sends it — the cut and the pushdown rejection are recorded as Known Divergences, and the spec's own status is now partial, itemised, until the fork lands. The pushdown entry's "LIKE-shaped predicate" hint is withdrawn as actively wrong. | — |
+| 2026-12-08 | unreleased | The fidelity amendment landed: the fork is `github.com/gumeniukcom/go-webdav` v0.8.0-chq.2, imported directly (the drafted `replace` mechanism turned out unworkable for a path-rewritten fork — Go resolves the fork's internal imports as a separate module — and the FR was corrected to match the code), carrying `AddressObject.Data` plus the sync-collection deleted-response fix the v0.8.0 bump surfaced. The re-encode divergence is closed: all four address-data surfaces serve the stored bytes, enforced by five tests in the claimed `get_fidelity_test.go` plus the strengthened sync-collection test. `go-vcard` stays at v0.7.0's pinned revision; go-webdav v0.7.0 → v0.8.0-chq.2 required two client-API call-site updates in `internal/sync` (PutAddressObject and RemoveAll options). | — |

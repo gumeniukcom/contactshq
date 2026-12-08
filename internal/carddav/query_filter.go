@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/emersion/go-vcard"
-	"github.com/emersion/go-webdav/carddav"
+	"github.com/gumeniukcom/go-webdav/carddav"
 )
 
 // Server-side evaluation of an addressbook-query filter (RFC 6352 §10.5).

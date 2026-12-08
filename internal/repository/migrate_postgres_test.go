@@ -478,3 +478,41 @@ func TestPostgres_EmptyListAndSearchAreNotNil(t *testing.T) {
 	assert.Zero(t, count)
 	assert.NotNil(t, found, "an empty search must marshal to [] and not null")
 }
+
+// FR-057's engine twin: on PostgreSQL, a needle holding LIKE metacharacters matches
+// literally — the explicit ESCAPE clause supplies what SQLite lacks and pins what
+// PostgreSQL guesses. Same corpus as the SQLite test in bun_contact_search_test.go.
+func TestPostgres_SearchNeedlesAreLiteralText(t *testing.T) {
+	db := setupPostgres(t)
+	ctx := context.Background()
+	require.NoError(t, repository.Migrate(ctx, db))
+
+	_, err := db.ExecContext(ctx,
+		`INSERT INTO users (id, email, password_hash) VALUES ('u-esc', 'a@example.com', 'x')`)
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx,
+		`INSERT INTO address_books (id, user_id, name) VALUES ('ab-esc', 'u-esc', 'Contacts')`)
+	require.NoError(t, err)
+
+	repo := repository.NewBunContactRepository(db)
+	c := newContact("ab-esc")
+	c.FirstName = "Perc"
+	c.LastName = "Ent"
+	c.Nickname = "under_score"
+	c.Note = "paid 100% of the invoice, back\\slash included"
+	require.NoError(t, repo.Save(ctx, c, domain.ChildRecords{}))
+
+	c2 := newContact("ab-esc")
+	c2.FirstName = "Plain"
+	c2.LastName = "Person"
+	require.NoError(t, repo.Save(ctx, c2, domain.ChildRecords{}))
+
+	for _, needle := range []string{"100%", "%", "_", "\\", "under_score"} {
+		found, count, err := repo.Search(ctx, "ab-esc", needle, 50, 0, repository.ListFilters{})
+		require.NoError(t, err, "needle %q", needle)
+		assert.Equal(t, 1, count, "needle %q must match only the contact holding it literally", needle)
+		if assert.Len(t, found, 1, "needle %q", needle) {
+			assert.Equal(t, c.ID, found[0].ID, "needle %q", needle)
+		}
+	}
+}

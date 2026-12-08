@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/emersion/go-webdav/carddav"
 	"github.com/gumeniukcom/contactshq/internal/authn"
+	"github.com/gumeniukcom/go-webdav/carddav"
 )
 
 // Prefix is where the CardDAV server is mounted, and the only value it takes.

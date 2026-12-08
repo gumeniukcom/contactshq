@@ -1,7 +1,7 @@
 # Feature Specification: Contact Record & Catalog
 
 Kind: journey
-Status: partial
+Status: shipped
 Constitution: v1.0.0
 
 This specification is retrospective: it was reconstructed from the implementation at commit
@@ -509,10 +509,10 @@ Written as found in the code, including where the implementation deliberately st
 
 ## Status
 
-Partial as of 2026-12-08. Every requirement through FR-056 describes behaviour present
-in the tree at `1ea5cd7`. **Not yet shipped, itemised:** FR-057 (LIKE-needle escaping in
-`Search`) — it lands with its engine-parity tests, and until then the Known Divergence
-"search needles still reach LIKE unescaped" is the truth of the tree.
+Shipped. FR-057 (LIKE-needle escaping) landed with its engine-parity tests; the
+divergence that stated the needles reached LIKE unescaped is closed and removed.
+Nothing here is aspirational; where shipped behaviour is wrong or unenforced it is
+recorded under Known Divergences, not softened.
 
 ## Code Paths
 
@@ -534,6 +534,7 @@ the five dense trees.
 - `internal/repository/bun_contact_order_test.go`
 - `internal/repository/bun_contact_save_test.go`
 - `internal/repository/bun_contact_search_test.go`
+- `internal/repository/like.go`
 - `internal/repository/change_journal.go`
 - `internal/repository/change_seq_export.go`
 - `internal/repository/change_journal_test.go`
@@ -692,10 +693,10 @@ changing what detection does with them is not.
   `TestContactCreate_RefusesTrailingData` (`internal/handler/contact_body_test.go`) — FR-056.
   The update test reads the contact back after the refusal, so "nothing changes" is asserted
   rather than inferred from the status.
-- Search-escaping tests, planned and cited with the code that lands them (both engines:
-  the SQLite test in package repository, a `TestPostgres`-prefixed twin in the CI job
-  that runs there): a needle of `100%`, `_` or `\` matches only contacts holding those
-  literal characters — FR-057.
+- `TestContactSearch_NeedlesAreLiteralText` (`internal/repository/bun_contact_search_test.go`),
+  `TestPostgres_SearchNeedlesAreLiteralText` (`internal/repository/migrate_postgres_test.go`) —
+  FR-057 on both engines: a needle of `100%`, `%`, `_`, `\` or `under_score` matches only
+  the contact holding it literally.
 - `TestContactCreate_AcceptsEverythingTheWebFormSends`, `TestContactCreate_AcceptsTheFlatFields`
   (`internal/handler/contact_body_test.go`) — the other half of FR-056, and the reason it is safe:
   a strict decoder is only correct if everything the product sends still passes. The first lists
@@ -753,15 +754,11 @@ updated `N` and left `FN` reading the old name. `FN` is now cleared when a name 
 changes, which re-derives it while leaving a deliberately-set display name alone on other edits.
 
 
-- **Search needles still reach `LIKE` unescaped** (`internal/repository/bun_contact.go`,
-  Search builds `"%" + strings.ToLower(query) + "%"` with no `ESCAPE`): every `%` or `_`
-  in a query acts as a wildcard, so searching `100%` matches the world. FR-057 is the
-  fix; it and its engine-parity tests land together, and this entry closes when they
-  do. Case folding is handled and witnessed (`TestPostgres_SearchIsCaseInsensitive`
-  runs the LOWER-both-sides fix against PostgreSQL); what stays engine-dependent is the
-  fold width: SQLite lowers ASCII, PostgreSQL lowers by locale, Go lowers Unicode — a
-  non-ASCII needle can match on one engine and miss on the other. The in-memory
-  comparison is the reference; SQL folding is an approximation.
+- **Search case folding is engine-dependent in width.** Case-insensitivity is handled
+  and witnessed on both engines; what stays engine-dependent is the fold width: SQLite
+  lowers ASCII, PostgreSQL lowers by locale, Go lowers Unicode — a non-ASCII needle can
+  match on one engine and miss on the other. The in-memory comparison is the reference;
+  SQL folding is an approximation.
 - **An empty address book serialises `contacts` as JSON `null`, not `[]`, while
   `GET /contacts/facets` normalises its empty lists to `[]`.** The repository returns a nil slice
   when nothing matches and the handler passes it straight to the encoder
@@ -861,3 +858,4 @@ changes, which re-derives it while leaving a deliberately-set display name alone
 | 2026-12-06 | unreleased | A JSON body with an unknown key is now refused with `400` on contact create and update, per the maintainer's decision of 2026-08-11; added FR-056, enforced by six handler-level tests in `internal/handler/contact_body_test.go`. The key used to be dropped and the request answered as if it had been understood. Closed the divergence "`POST /api/v1/contacts` accepts unknown top-level keys and still answers 201". The statement that `internal/handler` holds only two test files was already out of date and is corrected. Line citations into `internal/handler/contact_handler.go` were moved to follow the edit. | — |
 | 2026-12-08 | unreleased | The client-safe error strings — "contact not found", "address book not found" — moved from per-handler inline switches to `internal/service/client_message.go` (`ClientMessage`), claimed here, so the MCP tools (spec 009) and the HTTP handlers answer from one mapping. No string changed; the handler now calls the mapping. | — |
 | 2026-12-08 | unreleased | FR-057 drafted, not yet shipped: search needles are literal text — the LIKE pattern escapes `\`, `%` and `_` behind an explicit `ESCAPE` clause, so `100%` stops matching the world. Found by the CardDAV query research (the same helper a query pushdown would owe; spec 004 records why none is coming). The spec's status is partial until the fix and its engine-parity tests land; the divergence stating the needles still reach LIKE unescaped is the present tense. The stale claim that no PostgreSQL witness exists for search was corrected in the same pass. | — |
+| 2026-12-08 | unreleased | FR-057 shipped: `likePattern` (`internal/repository/like.go`, claimed) escapes `\\` first, then `%` and `_`, behind an explicit `ESCAPE '\\'` clause on every LIKE in Search. The divergence stating needles reached LIKE unescaped is closed; the fold-width divergence remains. Enforced on both engines by `TestContactSearch_NeedlesAreLiteralText` and `TestPostgres_SearchNeedlesAreLiteralText`. | — |

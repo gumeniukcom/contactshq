@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/emersion/go-vcard"
-	"github.com/emersion/go-webdav"
-	"github.com/emersion/go-webdav/carddav"
 	"github.com/google/uuid"
 	"github.com/gumeniukcom/contactshq/internal/domain"
 	"github.com/gumeniukcom/contactshq/internal/repository"
 	chqvcard "github.com/gumeniukcom/contactshq/internal/vcard"
+	"github.com/gumeniukcom/go-webdav"
+	"github.com/gumeniukcom/go-webdav/carddav"
 )
 
 // contextKey is used for passing auth info through context.
@@ -434,10 +434,21 @@ func extractUIDFromPath(path string) string {
 	return strings.TrimSuffix(last, ".vcf")
 }
 
+// contactToAddressObject builds the go-webdav view of one stored contact.
+//
+// Data carries the stored bytes verbatim: every read surface — GET bodies, whole-card
+// address-data, the derived content length — comes from them, so what a device reads is
+// exactly what this hub stored, never a re-encoding (the vanilla encoder escapes every
+// value uniformly, corrupting PHOTO/URL/CATEGORIES; that is why internal/vcard exists).
+// A card that fails to decode is served as stored; the Card is the minimal fallback the
+// query filter and prop-subset emission structurally need. ContentLength is deliberately
+// not set: the fork derives it from Data, and two owners of one length is how the
+// truncation bug was born.
 func contactToAddressObject(contact *domain.Contact, path string) (*carddav.AddressObject, error) {
 	card, err := vcard.NewDecoder(strings.NewReader(contact.VCardData)).Decode()
 	if err != nil {
-		// If we can't parse, return a minimal card
+		// If we can't parse, hand the filter and the subset emission a minimal card;
+		// the stored bytes still leave verbatim through Data.
 		card = make(vcard.Card)
 		card.SetValue(vcard.FieldUID, contact.UID)
 		card.SetValue(vcard.FieldVersion, "3.0")
@@ -445,11 +456,11 @@ func contactToAddressObject(contact *domain.Contact, path string) (*carddav.Addr
 	}
 
 	return &carddav.AddressObject{
-		Path:          path,
-		ModTime:       contact.UpdatedAt,
-		ContentLength: int64(len(contact.VCardData)),
-		ETag:          contact.ETag,
-		Card:          card,
+		Path:    path,
+		ModTime: contact.UpdatedAt,
+		ETag:    contact.ETag,
+		Card:    card,
+		Data:    []byte(contact.VCardData),
 	}, nil
 }
 

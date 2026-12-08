@@ -21,7 +21,20 @@ make clean    # Clean artifacts
 ## Tech Stack
 
 - **Go 1.27.4+** (the exact patch is pinned in `go.mod`), **Fiber v2** (HTTP), **Bun** (ORM), **SQLite/PostgreSQL**
-- **go-webdav** (CardDAV server), **go-vcard** (vCard parsing)
+- **go-webdav** (CardDAV server), **go-vcard** (vCard parsing) — **go-webdav is a fork**:
+  `github.com/gumeniukcom/go-webdav` (tag `v0.8.0-chq.2`), based on upstream v0.8.0 with
+  two patches: `AddressObject.Data []byte` (raw stored bytes served verbatim on
+  GET/HEAD, whole-card address-data, and the derived Content-Length — re-encoding
+  through the vanilla encoder corrupted PHOTO/URL/CATEGORIES and lied about
+  Content-Length) and the SyncCollection deleted-response fix (a shadowed type
+  assertion appended a typed nil). Import it directly (`gumeniukcom/go-webdav/carddav`),
+  **not** via a `replace` of the upstream path — a path-rewritten fork behind a replace
+  makes Go resolve the fork's own internal imports as a separate module and pick the
+  fork's inherited upstream tags, which declare the wrong module path. Bumping the fork
+  is not a routine `go get`: re-check that both patches are present (the fidelity tests
+  in `internal/carddav/get_fidelity_test.go` are the net) and that upstream hasn't taken
+  them. govulncheck keys advisories to module path, so upstream go-webdav advisories no
+  longer match the graph — check the fork's upstream manually on bumps.
 - **JWT** auth with argon2id password hashing
 - **Viper** config (YAML + env vars)
 

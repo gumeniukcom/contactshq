@@ -172,3 +172,53 @@ func TestContactSearchWithRelations_LoadsChildRows(t *testing.T) {
 	require.NotNil(t, results[0].Emails)
 	assert.Len(t, results[0].Emails, 2)
 }
+
+// A search needle is literal text (FR-057 in spec 002): `%`, `_` and `\` in a query
+// match only contacts holding those characters, never everything. Before the escaping,
+// a needle of `100%` matched the world — every LIKE metacharacter acted as a wildcard.
+func TestContactSearch_NeedlesAreLiteralText(t *testing.T) {
+	db := setupTestDB(t)
+	ctx := context.Background()
+	require.NoError(t, repository.Migrate(ctx, db))
+
+	_, err := db.ExecContext(ctx, `INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)`,
+		"u-esc", "esc@x.com", "h")
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, `INSERT INTO address_books (id, user_id, name) VALUES (?, ?, ?)`,
+		"ab-esc", "u-esc", "ab")
+	require.NoError(t, err)
+
+	repo := repository.NewBunContactRepository(db)
+	now := time.Now()
+
+	// One contact whose fields hold the exact metacharacters, one that matches everything.
+	matcher := &domain.Contact{
+		ID: "c-esc", AddressBookID: "ab-esc", UID: "uid-esc",
+		ETag: "e", VCardData: "BEGIN:VCARD\nVERSION:4.0\nFN:Perc Ent\nEND:VCARD",
+		FirstName: "Perc", LastName: "Ent", Nickname: "under_score",
+		Note:      "paid 100% of the invoice, back\\slash included",
+		CreatedAt: now, UpdatedAt: now,
+	}
+	require.NoError(t, repo.Create(ctx, matcher))
+	require.NoError(t, repo.Create(ctx, &domain.Contact{
+		ID: "c-plain", AddressBookID: "ab-esc", UID: "uid-plain",
+		ETag: "e", VCardData: "BEGIN:VCARD\nVERSION:4.0\nFN:Plain Person\nEND:VCARD",
+		FirstName: "Plain", LastName: "Person",
+		CreatedAt: now, UpdatedAt: now,
+	}))
+
+	for _, needle := range []string{"100%", "%", "_", "\\", "under_score"} {
+		found, count, err := repo.Search(ctx, "ab-esc", needle, 50, 0, repository.ListFilters{})
+		require.NoError(t, err, "needle %q", needle)
+		assert.Equal(t, 1, count, "needle %q must match only the contact holding it literally", needle)
+		if assert.Len(t, found, 1, "needle %q", needle) {
+			assert.Equal(t, "c-esc", found[0].ID, "needle %q", needle)
+		}
+	}
+
+	// Ordinary text still matches, and escaping itself does not corrupt the match.
+	found, count, err := repo.Search(ctx, "ab-esc", "invoice", 50, 0, repository.ListFilters{})
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+	_ = found
+}

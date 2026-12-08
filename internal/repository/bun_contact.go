@@ -167,24 +167,26 @@ func (r *BunContactRepository) List(ctx context.Context, addressBookID string, l
 
 func (r *BunContactRepository) Search(ctx context.Context, addressBookID, query string, limit, offset int, filters ListFilters) ([]*domain.Contact, int, error) {
 	contacts := []*domain.Contact{}
-	// Folded, because LIKE is case-sensitive on PostgreSQL — the engine docker-compose ships —
-	// while SQLite folds ASCII for it. Without this, searching "john" does not find "John Smith"
-	// on the deployment this project provisions for itself.
-	like := "%" + strings.ToLower(query) + "%"
+	// The needle is literal text: folded for the case-insensitive match both engines
+	// approximate with LOWER (LIKE is case-sensitive on PostgreSQL — the engine
+	// docker-compose ships — while SQLite folds ASCII), and escaped so a `%` or `_`
+	// in the query cannot act as a wildcard. The ESCAPE clause is explicit because
+	// the engines disagree on what it defaults to.
+	like := likePattern(query)
 	q := r.db.NewSelect().Model(&contacts).
 		Where("c.address_book_id = ?", addressBookID).
 		Where(`(
-			LOWER(c.first_name) LIKE ? OR LOWER(c.last_name) LIKE ? OR LOWER(c.nickname) LIKE ?
-			OR LOWER(c.email) LIKE ? OR LOWER(c.phone) LIKE ?
-			OR LOWER(c.org) LIKE ? OR LOWER(c.department) LIKE ? OR LOWER(c.title) LIKE ? OR LOWER(c.note) LIKE ?
+			LOWER(c.first_name) LIKE ? ESCAPE '\' OR LOWER(c.last_name) LIKE ? ESCAPE '\' OR LOWER(c.nickname) LIKE ? ESCAPE '\'
+			OR LOWER(c.email) LIKE ? ESCAPE '\' OR LOWER(c.phone) LIKE ? ESCAPE '\'
+			OR LOWER(c.org) LIKE ? ESCAPE '\' OR LOWER(c.department) LIKE ? ESCAPE '\' OR LOWER(c.title) LIKE ? ESCAPE '\' OR LOWER(c.note) LIKE ? ESCAPE '\'
 			OR c.id IN (
-				SELECT contact_id FROM contact_emails WHERE LOWER(value) LIKE ?
-				UNION SELECT contact_id FROM contact_phones WHERE LOWER(value) LIKE ?
+				SELECT contact_id FROM contact_emails WHERE LOWER(value) LIKE ? ESCAPE '\'
+				UNION SELECT contact_id FROM contact_phones WHERE LOWER(value) LIKE ? ESCAPE '\'
 				UNION SELECT contact_id FROM contact_addresses
-				      WHERE LOWER(street) LIKE ? OR LOWER(city) LIKE ? OR LOWER(region) LIKE ? OR LOWER(country) LIKE ?
-				UNION SELECT contact_id FROM contact_urls WHERE LOWER(value) LIKE ?
-				UNION SELECT contact_id FROM contact_ims WHERE LOWER(value) LIKE ?
-				UNION SELECT contact_id FROM contact_categories WHERE LOWER(value) LIKE ?
+				      WHERE LOWER(street) LIKE ? ESCAPE '\' OR LOWER(city) LIKE ? ESCAPE '\' OR LOWER(region) LIKE ? ESCAPE '\' OR LOWER(country) LIKE ? ESCAPE '\'
+				UNION SELECT contact_id FROM contact_urls WHERE LOWER(value) LIKE ? ESCAPE '\'
+				UNION SELECT contact_id FROM contact_ims WHERE LOWER(value) LIKE ? ESCAPE '\'
+				UNION SELECT contact_id FROM contact_categories WHERE LOWER(value) LIKE ? ESCAPE '\'
 			)
 		)`,
 			like, like, like,

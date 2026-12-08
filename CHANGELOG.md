@@ -27,6 +27,23 @@ changes may appear in a minor release.
 
 ### Fixed
 
+- **The CardDAV read path served corrupted, truncated cards.** Every card a device
+  downloaded — GET, the sync delta (multiget), the initial full sync (addressbook-query),
+  PROPFIND with address-data — was re-encoded by go-webdav through the vanilla go-vcard
+  encoder, which escapes every value uniformly: `PHOTO:…base64\,…` (the corruption that
+  once broke photos on iOS), `CATEGORIES:work\,friends` (one category instead of two),
+  escaped commas in URLs. The response's `Content-Length` came from the stored bytes
+  while the body was re-encoded, so over real HTTP the card was also **truncated** —
+  confirmed live: 254 re-encoded bytes served under a 250-byte Content-Length. Stored
+  data was never affected, and a device's re-PUT of a card re-normalises it. Fixed by
+  serving the stored bytes verbatim on every read surface, via a minimally patched fork
+  of go-webdav (`gumeniukcom/go-webdav`, `AddressObject.Data`); the fork also carries an
+  upstream v0.8.0 fix for sync-collection deleted responses. Byte-fidelity tests on all
+  four address-data surfaces are the enforcers.
+- **Searching for text containing `%` or `_` matched the world.** The REST search passed
+  the needle to `LIKE` unescaped, so every `%` and `_` acted as a wildcard — searching
+  `100%` returned every contact. Needles are now literal text (escaped, behind an
+  explicit `ESCAPE` clause), on both SQLite and PostgreSQL.
 - **Release binaries no longer report a `+dirty` module version.** The frontend build deleted
   the tracked `internal/web/static/spa/.gitkeep` placeholder on every run (vite's
   `emptyOutDir`), so Go's VCS stamping saw a dirty tree and stamped every release from v0.5.0

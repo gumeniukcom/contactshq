@@ -663,6 +663,16 @@ func TestSyncCollection_CarriesCardsWhenAddressDataRequested(t *testing.T) {
 	// The card is XML-escaped; a client's parser restores it.
 	require.Contains(t, body, "BEGIN:VCARD")
 	require.Contains(t, body, "UID:u1")
+
+	// The fourth address-data surface is ours, not go-webdav's, and it was already
+	// verbatim — this pins it that way with the fidelity corpus, so a future "cleanup"
+	// cannot swap in a re-encoded card unnoticed. See get_fidelity_test.go for the three
+	// surfaces the fork fixed.
+	srv2, db2, _ := setupServer(t)
+	stored := seedFidelityCard(t, srv2, db2)
+	_, body2 := syncCollection(t, srv2, "", true)
+	require.Contains(t, body2, xmlEscapeForCompare(stored),
+		"sync-collection address-data must carry the exact stored bytes")
 }
 
 // A token this server never issued must not be honoured: answering an empty delta would

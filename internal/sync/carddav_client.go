@@ -13,8 +13,8 @@ import (
 
 	"github.com/emersion/go-vcard"
 
-	"github.com/emersion/go-webdav/carddav"
 	vcardpkg "github.com/gumeniukcom/contactshq/internal/vcard"
+	"github.com/gumeniukcom/go-webdav/carddav"
 )
 
 // defaultHTTPTimeout caps every request to a remote CardDAV server. Without it a host that
@@ -405,7 +405,9 @@ func (p *CardDAVClientProvider) Put(ctx context.Context, item SyncItem) (PutResu
 	}
 
 	path := p.abPath + item.RemoteID + ".vcf"
-	obj, err := p.client.PutAddressObject(ctx, path, card)
+	// No If-Match/If-None-Match: v0.7 semantics, an unconditional put. The sync engine
+	// serialises its own writes per pipeline and reconciles conflicts separately.
+	obj, err := p.client.PutAddressObject(ctx, path, card, nil)
 	if err != nil {
 		return PutResult{}, err
 	}
@@ -416,7 +418,7 @@ func (p *CardDAVClientProvider) Put(ctx context.Context, item SyncItem) (PutResu
 
 func (p *CardDAVClientProvider) Delete(ctx context.Context, remoteID string) error {
 	path := p.abPath + remoteID + ".vcf"
-	return p.client.RemoveAll(ctx, path)
+	return p.client.RemoveAll(ctx, path, nil)
 }
 
 func getUID(card vcard.Card) string {
