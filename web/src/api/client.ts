@@ -42,7 +42,14 @@ client.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // The login request must never enter the refresh detour: a wrong password is a
+    // 401 the form needs to show, not a session to resurrect — and with a stale
+    // refresh token lying around, the detour turned every wrong password into a
+    // refresh round trip and a redirect instead of the form's own error message.
+    const isAuthEndpoint =
+      typeof originalRequest?.url === 'string' && originalRequest.url.startsWith('/auth/')
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject })

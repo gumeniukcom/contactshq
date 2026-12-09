@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { jwtDecode } from 'jwt-decode'
 import { login as apiLogin } from '@/api/auth'
 import { getMe } from '@/api/users'
+import { getApiError } from '@/api/client'
 import type { User, LoginInput } from '@/types'
 
 interface JwtPayload {
@@ -13,6 +14,9 @@ interface JwtPayload {
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
+  // Set when /users/me fails for a reason other than the session being over: the
+  // session is kept, the error is shown, and the next navigation retries the fetch.
+  const meError = ref('')
   const token = ref<string | null>(localStorage.getItem('access_token'))
 
   const isAuthenticated = computed(() => !!token.value)
@@ -36,11 +40,22 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUser() {
+    meError.value = ''
     try {
       const { data } = await getMe()
       user.value = data
-    } catch {
-      logout()
+    } catch (err: unknown) {
+      // A 401 that reaches here has already been through the client's refresh detour:
+      // the session is over. Anything else is a server hiccup — the session stays and
+      // the error surfaces (the login form shows it; the boot guard toasts it and
+      // retries on the next navigation). Logging the owner out over a 500 was the
+      // silent-logout bug.
+      if ((err as { response?: { status?: number } })?.response?.status === 401) {
+        logout()
+        return
+      }
+      meError.value = getApiError(err, 'Failed to load your profile')
+      throw err
     }
   }
 
@@ -51,5 +66,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('refresh_token')
   }
 
-  return { user, token, isAuthenticated, isAdmin, login, fetchUser, logout }
+  return { user, token, meError, isAuthenticated, isAdmin, login, fetchUser, logout }
 })

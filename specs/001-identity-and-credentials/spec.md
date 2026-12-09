@@ -547,6 +547,19 @@ the other down, and confirm from the stored rows that a second demotion is refus
   every hash goes through, so a route gains it by calling them and needs no wiring of its own
   (`internal/hashcap/hashcap.go`; `internal/service/auth.go`, `hashPassword` and
   `verifyPassword`; `internal/handler/hash_busy.go`). Until 2026-12-06 this path had no cap.
+- **FR-058**: The SPA's keep-alive treats the auth endpoints as terminal. A 401 from
+  `POST /auth/login` MUST propagate straight to the login form and MUST NOT enter the
+  refresh detour — with a stale refresh token in storage, a wrong password used to
+  become a refresh round trip and a redirect instead of the form's own error
+  (`web/src/api/client.ts`, the response interceptor's auth-endpoint check).
+- **FR-059**: A failed `GET /users/me` MUST NOT log the owner out unless the session is
+  truly over. A 401 that has been through the refresh detour ends the session as
+  before; any other failure keeps the tokens, records the error, and rethrows it — the
+  login form shows it under the email field, and the boot guard toasts it and retries
+  on the next navigation (`web/src/stores/auth.ts`, `fetchUser`; `web/src/router/index.ts`).
+  Until this, any server hiccup on the profile read silently discarded a working
+  session.
+
 
 ### Key Entities
 
@@ -675,6 +688,7 @@ routes (008); or the CLI dispatch contract as a class (008).
 - `migrations/017_app_passwords.down.sql`
 - `web/src/api/client.ts`
 - `web/src/api/client.spec.ts`
+- `web/src/stores/auth.spec.ts`
 - `web/src/api/auth.ts`
 - `web/src/api/users.ts`
 - `web/src/api/admin.ts`
@@ -950,3 +964,4 @@ Neighbouring specs:
 | 2026-12-06 | unreleased | An instance now keeps at least one administrator. Added FR-055: demoting or deleting the last administrator is refused with `409`, on all three routes that could do it. Added FR-056 and User Story 8: `contactshq set-role <email> <role>` appoints an administrator, which repairs an instance that has none and was not possible before. Closed the divergence "Nothing prevents an instance from losing its last administrator" and replaced it with the narrower one that remains: the guard is a count followed by a write. Line citations into the five files this changed were moved to follow the edit. | — |
 | 2026-12-06 | unreleased | Citations only; no requirement changed. Thirteen references into `internal/carddav/server.go` carried line numbers from before the credential code moved to `internal/carddav/auth.go`, so they pointed past the end of the file. Each now gives the function's current lines in `auth.go`; five more that were in range but a few lines off were aligned. Closed the divergence "The credential-verification code lives in a file this spec does not own": the split it asked for has landed. | — |
 | 2026-12-06 | unreleased | Password hashing on the API is now bounded to four concurrent computations, with a five-second wait and a `503` with `Retry-After` for a request that does not get a turn; added FR-057 and SC-012, enforced by eleven new tests in `internal/hashcap`, `internal/service` and `internal/handler`. The bound lives in `hashPassword` and `verifyPassword`, so every route that hashes has it. Closed the divergence "The API login path has no argon2 concurrency cap" and renumbered those after it. `AppPasswordService.Verify`, which had no caller, now reports a hashing error instead of reading it as no match. Line citations into the seven files this changed were moved to follow the edit. | — |
+| 2026-12-09 | unreleased | FR-058 and FR-059 — the SPA stops two auth-surface lies, per spec 010 FR-026: a 401 from the login endpoint no longer enters the refresh detour (a wrong password was a refresh round trip and a redirect when a stale refresh token sat in storage), and a failed /users/me no longer silently logs the owner out — only the session actually being over does that; a server hiccup keeps the tokens, records the error and rethrows it, shown under the login form or toasted by the boot guard with a retry on the next navigation. Two tests in the claimed auth spec file plus two in the existing client spec. | — |

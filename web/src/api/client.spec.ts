@@ -123,3 +123,50 @@ describe('401 refresh flow', () => {
     expect(refreshCalls, 'the token is refreshed once, not once per attempt').toBe(1)
   })
 })
+
+describe('a 401 from the auth endpoints never enters the refresh detour', () => {
+  // The wrong-password bug: with a stale refresh token in storage, the login form's
+  // own 401 triggered a refresh round trip and a redirect, instead of the form's error.
+  let mock: MockAdapter
+  let rawMock: MockAdapter
+
+  beforeEach(() => {
+    localStorage.clear()
+    mock = new MockAdapter(client)
+    rawMock = new MockAdapter(axios)
+    Object.defineProperty(window, 'location', {
+      value: { href: '' },
+      writable: true,
+    })
+  })
+
+  afterEach(() => {
+    mock.restore()
+    rawMock.restore()
+    vi.restoreAllMocks()
+  })
+
+  it('rejects the login 401 straight through, with a refresh token present', async () => {
+    localStorage.setItem('refresh_token', 'stale')
+    mock.onPost('/auth/login').reply(401, { error: 'invalid email or password' })
+
+    await expect(client.post('/auth/login', { email: 'a@b.c', password: 'x' })).rejects.toMatchObject({
+      response: { status: 401 },
+    })
+
+    expect(rawMock.history.post.length).toBe(0)
+    expect(window.location.href).toBe('')
+  })
+
+  it('still refreshes for an ordinary endpoint 401', async () => {
+    localStorage.setItem('access_token', 'tok-1')
+    localStorage.setItem('refresh_token', 'ref-1')
+    mock.onGet('/contacts').replyOnce(401).onGet('/contacts').reply(200, { contacts: [] })
+    rawMock.onPost('/api/v1/auth/refresh').reply(200, { access_token: 'tok-2', refresh_token: 'ref-2' })
+
+    await client.get('/contacts')
+
+    expect(rawMock.history.post.length).toBe(1)
+    expect(localStorage.getItem('access_token')).toBe('tok-2')
+  })
+})

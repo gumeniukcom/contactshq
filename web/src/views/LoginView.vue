@@ -36,6 +36,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { getApiError } from '@/api/client'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 
@@ -54,8 +55,9 @@ async function handleLogin() {
     await auth.login({ email: email.value, password: password.value })
     router.push({ name: 'dashboard' })
   } catch (e: unknown) {
-    const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
-    error.value = msg || 'Invalid email or password'
+    // getApiError prefers the server's message — a wrong password, a locked-out
+    // limiter, or a profile-load failure each says what actually happened.
+    error.value = getApiError(e, 'Invalid email or password')
   } finally {
     loading.value = false
   }

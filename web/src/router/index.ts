@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
@@ -158,6 +159,7 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  const toast = useToast()
 
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     return { name: 'login' }
@@ -168,7 +170,14 @@ router.beforeEach(async (to) => {
   }
 
   if (auth.isAuthenticated && !auth.user) {
-    await auth.fetchUser()
+    try {
+      await auth.fetchUser()
+    } catch {
+      // A transient /users/me failure must not log the owner out (the store keeps the
+      // session and records the error); the fetch retries on the next navigation,
+      // because user is still unset.
+      toast.error(auth.meError || 'Failed to load your profile')
+    }
   }
 })
 
