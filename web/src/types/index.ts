@@ -420,7 +420,10 @@ export interface RestoreResult {
 export interface ImportResult {
   imported: number
   skipped: number
-  errors: string[]
+  // The server sends a count, not a list: every rejected card increments it, and the
+  // import screen used to declare an array here — the error count was dead code and a
+  // partly failed import rendered as a clean run.
+  errors: number
 }
 
 export interface SyncProvider {

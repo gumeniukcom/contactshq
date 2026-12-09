@@ -520,6 +520,12 @@ reader would expect, the entry says so and **Known Divergences** carries the adm
   not as a percentage. (`web/src/utils/duplicates.ts:40-69`,
   `web/src/views/contacts/DuplicatesView.vue:84-92`)
 
+- **FR-062**: The duplicates screen does not swallow its failures. A failed pairs list
+  shows an error with a retry (`DuplicatesView.vue`, `loadError`); a failed dismiss and a
+  failed scan report the error instead of leaving a stopped button and an unchanged
+  table; a failed scan-settings load shows the error and disables Save (the same
+  defaults-overwrite bug as backup settings — saving overwrote the stored schedule), and
+  a refused save reports.
 ### Key Entities
 
 - **Potential duplicate pair** — `potential_duplicates`. One row per unordered pair of contacts
@@ -1091,3 +1097,4 @@ characterisation test can pin what the bucketed scan must reproduce
 | 2026-08-07 | unreleased | **D5** — detection now buckets on secondary emails and second phone numbers, not only on `contacts.email` / `contacts.phone`. Added FR-001a (union of flat and child values, never substitution — migration 014 backfilled nothing) and FR-001b (one contact per bucket at most once, because a repeated entry inflates the bucket against the cap of FR-010 rather than creating a false pair); widened FR-013 to require two narrow `(contact_id, value)` projections rather than a relation load or a join; corrected the Assumptions bullet that said the primary columns represent the contact. Removed the "Detection is blind to the child tables" divergence, which is no longer true, and replaced it with four narrower admissions: the `seen` set costs about 50% more memory on every scan (4.9 MB → 7.3 MB at 10 000 contacts, same machine and session), the bucket cap now counts secondary values and can therefore *stop* reporting a pair it used to report, only the two child tables the scorer can match on are read, and the detector and the subset check still normalise phone numbers two different ways. Restated SC-001/SC-002 with the new measurements and named the machines, since the 2026-08-06 and 2026-08-07 figures are not comparable. Added a divergence recording that no benchmark measures the new query. | — |
 | 2026-08-07 | unreleased | D4: corrected the statement that `internal/handler/` holds exactly two test files (it holds three; `backup_download_test.go` is owned by spec 005) and rewrapped the paragraph. Wording only; no requirement, enforcer or code path changed here. | D4 |
 | 2026-12-06 | unreleased | Citations only; no requirement changed. The references into `CHANGELOG.md` named line numbers, and every entry added above them moved those lines — two had been pointing into a later release since v0.5.0. They now name the section and the entry, which do not move. | — |
+| 2026-12-09 | unreleased | FR-062 — the duplicates screen stops swallowing failures, per spec 010 FR-026: a failed pairs list is an error with a retry; failed dismiss and scan report their errors; the scan-settings load failure shows the error and disables Save (the defaults-overwrite bug), and a refused save reports. | — |

@@ -25,15 +25,35 @@
         <AppButton :loading="loading" :disabled="!selectedFile" @click="handleImport"> Import </AppButton>
       </div>
 
-      <div v-if="result" class="mt-6 p-4 rounded-md bg-muted/50 border border-border">
+      <div
+        v-if="importError"
+        class="mt-6 p-4 rounded-md bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30"
+      >
+        <p class="text-sm text-red-700 dark:text-red-400">{{ importError }}</p>
+      </div>
+
+      <div
+        v-if="result"
+        class="mt-6 p-4 rounded-md border"
+        :class="
+          result.errors > 0
+            ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30'
+            : 'bg-muted/50 border-border'
+        "
+      >
         <p class="text-sm">
           <span class="font-medium text-green-700 dark:text-green-400">Imported: {{ result.imported }}</span>
           <span class="mx-2 text-border">|</span>
           <span class="text-muted-foreground">Skipped: {{ result.skipped }}</span>
+          <template v-if="result.errors > 0">
+            <span class="mx-2 text-border">|</span>
+            <span class="font-medium text-red-700 dark:text-red-400">Failed: {{ result.errors }}</span>
+          </template>
         </p>
-        <ul v-if="result.errors?.length" class="mt-2 text-sm text-destructive list-disc list-inside">
-          <li v-for="(err, i) in result.errors" :key="i">{{ err }}</li>
-        </ul>
+        <p v-if="result.errors > 0" class="mt-2 text-sm text-red-700 dark:text-red-400">
+          {{ result.errors }} contact(s) could not be imported. They were skipped — check the file and
+          re-import the failed entries.
+        </p>
       </div>
     </AppCard>
   </div>
@@ -43,6 +63,7 @@
 import { ref } from 'vue'
 import { importVCard, importCSV } from '@/api/import-export'
 import type { ImportResult } from '@/types'
+import { getApiError } from '@/api/client'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import FileUpload from '@/components/ui/FileUpload.vue'
@@ -52,17 +73,21 @@ const tab = ref<(typeof tabs)[number]>('vCard')
 const selectedFile = ref<File | null>(null)
 const loading = ref(false)
 const result = ref<ImportResult | null>(null)
+const importError = ref('')
 
 async function handleImport() {
   if (!selectedFile.value) return
   loading.value = true
   result.value = null
+  importError.value = ''
   try {
     const fn = tab.value === 'vCard' ? importVCard : importCSV
     const { data } = await fn(selectedFile.value)
     result.value = data
-  } catch {
-    result.value = { imported: 0, skipped: 0, errors: ['Import failed'] }
+  } catch (e: unknown) {
+    // A transport failure is not an ImportResult: show it as the error it is, with
+    // the server's reason, not as a zero-count "completed" run.
+    importError.value = getApiError(e, 'Import failed')
   } finally {
     loading.value = false
   }

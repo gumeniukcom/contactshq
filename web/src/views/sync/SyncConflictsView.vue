@@ -24,6 +24,10 @@
     </div>
 
     <div v-if="loading" class="py-8 text-center text-muted-foreground">Loading...</div>
+    <div v-else-if="loadError" class="py-12 text-center">
+      <p class="text-sm text-red-600 dark:text-red-400 mb-3">{{ loadError }}</p>
+      <AppButton @click="fetchConflicts">Retry</AppButton>
+    </div>
     <div v-else-if="conflicts.length === 0" class="py-12 text-center text-muted-foreground">
       <svg
         class="mx-auto h-12 w-12 text-muted-foreground/50 mb-3"
@@ -106,6 +110,7 @@ import { parseFieldDiffs } from '@/utils/sync-conflicts'
 import { ref, watch, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { listConflicts, dismissConflict } from '@/api/sync'
+import { getApiError } from '@/api/client'
 import type { SyncConflict, FieldDiff } from '@/types'
 import AppButton from '@/components/ui/AppButton.vue'
 import { formatDateTime } from '@/utils/date'
@@ -118,8 +123,11 @@ const offset = ref(0)
 const page = ref(0)
 const statusFilter = ref('pending')
 
+const loadError = ref('')
+
 async function fetchConflicts() {
   loading.value = true
+  loadError.value = ''
   try {
     const { data } = await listConflicts({
       status: statusFilter.value || undefined,
@@ -128,6 +136,8 @@ async function fetchConflicts() {
     })
     conflicts.value = data.conflicts
     total.value = data.total
+  } catch (e: unknown) {
+    loadError.value = getApiError(e, 'Failed to load conflicts')
   } finally {
     loading.value = false
   }

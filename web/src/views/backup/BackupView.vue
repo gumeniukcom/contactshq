@@ -74,8 +74,11 @@
       </div>
 
       <div class="mt-5 flex items-center gap-3">
-        <AppButton :loading="savingSettings" @click="handleSaveSettings">Save Settings</AppButton>
+        <AppButton :loading="savingSettings" :disabled="!!settingsError" @click="handleSaveSettings">
+          Save Settings
+        </AppButton>
         <span v-if="settingsSaved" class="text-sm text-green-600 dark:text-green-400">Settings saved</span>
+        <span v-if="settingsError" class="text-sm text-red-600 dark:text-red-400">{{ settingsError }}</span>
       </div>
     </AppCard>
 
@@ -86,7 +89,11 @@
         <AppButton @click="handleCreate" :loading="creating">Create Backup Now</AppButton>
       </div>
 
-      <AppTable :columns="columns" :rows="backups" :loading="loading" empty-text="No backups yet">
+      <div v-if="loadError" class="text-center py-8">
+        <p class="text-sm text-red-600 dark:text-red-400 mb-3">{{ loadError }}</p>
+        <AppButton @click="load">Retry</AppButton>
+      </div>
+      <AppTable v-else :columns="columns" :rows="backups" :loading="loading" empty-text="No backups yet">
         <template #body="{ rows }">
           <tr v-for="b in rows as BackupInfo[]" :key="b.id" class="hover:bg-muted/50">
             <td class="px-4 py-4 text-sm font-medium text-foreground">{{ b.filename }}</td>
@@ -105,7 +112,7 @@
     </AppCard>
 
     <!-- Restore Modal -->
-    <AppModal :show="!!restoreTarget" label="Restore from Backup" @close="closeRestore">
+    <AppModal :show="!!restoreTarget" label="Restore from Backup" :locked="restoring" @close="closeRestore">
       <div v-if="restoreTarget">
         <h3 class="text-lg font-semibold text-foreground mb-2">Restore from Backup</h3>
         <p class="text-sm text-muted-foreground mb-4">
@@ -235,11 +242,18 @@ const columns = [
   { key: 'actions', label: '' },
 ]
 
+const loadError = ref('')
+
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const { data } = await listBackups()
     backups.value = data.backups || []
+  } catch (e: unknown) {
+    // A failed list is an error with a retry, never "No backups yet": the health line
+    // would read the absence as neglect and tell the owner to enable backups.
+    loadError.value = getApiError(e, 'Failed to load backups')
   } finally {
     loading.value = false
   }
@@ -351,24 +365,36 @@ const settings = ref<BackupSettings>({
 const savingSettings = ref(false)
 const settingsSaved = ref(false)
 
+const settingsError = ref('')
+
 async function loadSettings() {
+  settingsError.value = ''
   try {
     const { data } = await getBackupSettings()
     settings.value = data
-  } catch {
-    // keep defaults
+  } catch (e: unknown) {
+    // Defaults-as-values was the data-loss half: Save would overwrite the stored
+    // schedule with the default the form never really loaded. The error is shown and
+    // Save is disabled until a load succeeds.
+    settingsError.value = getApiError(e, 'Failed to load backup settings')
   }
 }
 
 async function handleSaveSettings() {
   savingSettings.value = true
   settingsSaved.value = false
+  settingsError.value = ''
   try {
     await saveBackupSettings(settings.value)
     settingsSaved.value = true
     setTimeout(() => {
       settingsSaved.value = false
     }, 3000)
+  } catch (e: unknown) {
+    // A refused save said nothing: the spinner stopped and the "Saved" flash never
+    // came, which reads as success on a slow connection.
+    settingsError.value = getApiError(e, 'Failed to save backup settings')
+    toast.error(settingsError.value)
   } finally {
     savingSettings.value = false
   }

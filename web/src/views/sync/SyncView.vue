@@ -8,6 +8,10 @@
 
       <div v-if="loadingProviders" class="text-sm text-muted-foreground">Loading...</div>
 
+      <div v-else-if="providersError" class="text-sm text-red-600 dark:text-red-400 py-2">
+        {{ providersError }}
+        <button class="ml-2 underline" @click="loadProviders">Retry</button>
+      </div>
       <div v-else-if="providers.length === 0" class="text-sm text-muted-foreground py-2">
         No providers connected yet. Add a CardDAV connection below.
       </div>
@@ -161,6 +165,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { listProviders, connectCardDAV, triggerCardDAVSync, disconnectProvider } from '@/api/sync'
+import { getApiError } from '@/api/client'
+import { useToast } from '@/composables/useToast'
 import type { SyncProvider } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -169,17 +175,23 @@ import { formatDateTime } from '@/utils/date'
 
 // ── Providers list ─────────────────────────────────────────────────────────
 const providers = ref<SyncProvider[]>([])
+const toast = useToast()
 const loadingProviders = ref(true)
 
 const hasCardDAV = computed(() => providers.value.some((p) => p.provider_type === 'carddav'))
 
+const providersError = ref('')
+
 async function loadProviders() {
   loadingProviders.value = true
+  providersError.value = ''
   try {
     const { data } = await listProviders()
     providers.value = data.providers || []
-  } catch {
-    providers.value = []
+  } catch (e: unknown) {
+    // Catching into an empty list was the lie: "no providers" reads as a fresh start,
+    // a failed read reads as one.
+    providersError.value = getApiError(e, 'Failed to load providers')
   } finally {
     loadingProviders.value = false
   }
@@ -192,6 +204,9 @@ async function handleTrigger(p: SyncProvider) {
   triggeringId.value = p.id
   try {
     await triggerCardDAVSync()
+  } catch (e: unknown) {
+    // The spinner stopping was the only feedback a failed sync gave.
+    toast.error(getApiError(e, 'Sync failed'))
   } finally {
     triggeringId.value = null
   }
@@ -201,6 +216,7 @@ async function handleTrigger(p: SyncProvider) {
 const disconnectingId = ref<string | null>(null)
 
 async function handleDisconnect(p: SyncProvider) {
+  // falls through to the same try — see below
   disconnectingId.value = p.id
   try {
     await disconnectProvider(p.id)
@@ -236,7 +252,7 @@ async function handleConnect() {
     }, 3000)
     await loadProviders()
   } catch (e: unknown) {
-    connectError.value = (e as Error)?.message ?? 'Connection failed'
+    connectError.value = getApiError(e, 'Connection failed')
   } finally {
     connecting.value = false
   }

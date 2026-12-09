@@ -9,6 +9,10 @@
     <AppCard>
       <div v-if="loading" class="text-sm text-muted-foreground py-4 text-center">Loading...</div>
 
+      <div v-else-if="loadError" class="text-sm text-center py-6">
+        <p class="text-red-600 dark:text-red-400 mb-3">{{ loadError }}</p>
+        <AppButton size="sm" @click="loadCredentials">Retry</AppButton>
+      </div>
       <div v-else-if="credentials.length === 0" class="text-sm text-muted-foreground py-6 text-center">
         No credentials yet. Click <strong>+ Add Credential</strong> to add your first connection.
       </div>
@@ -138,11 +142,16 @@ const toast = useToast()
 const credentials = ref<Credential[]>([])
 const loading = ref(true)
 
+const loadError = ref('')
+
 async function loadCredentials() {
   loading.value = true
+  loadError.value = ''
   try {
     const { data } = await listCredentials()
     credentials.value = data.credentials ?? []
+  } catch (e: unknown) {
+    loadError.value = getApiError(e, 'Failed to load credentials')
   } finally {
     loading.value = false
   }

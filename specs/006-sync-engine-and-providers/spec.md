@@ -692,6 +692,13 @@ from `## Success Criteria`, `## Assumptions` and sibling specs — keeps its mea
   (`web/src/views/sync/SyncConflictDetailView.vue` `confirmRemote`, `resolveAllRemote`,
   `resolveAllLocal`).
 
+- **FR-087**: The SPA's sync surfaces do not render failures as empty states. A failed
+  conflicts list, provider list, pipeline list or credentials list shows an error with a
+  retry (`SyncConflictsView.vue`, `SyncView.vue`, `PipelineListView.vue`,
+  `CredentialsView.vue`, each a `loadError`). A failed sync trigger and a failed provider
+  disconnect report the error — until now the spinner simply stopped. A provider-connect
+  failure shows the server's message (`getApiError`), not the transport exception's text,
+  so a refused endpoint says so.
 ### Key Entities
 
 - **Provider connection** (`provider_connections`) — a stored credential or OAuth grant for one
@@ -1298,3 +1305,4 @@ therefore permanent, not transitional — nothing rewrites those rows.
 | 2026-08-07 | unreleased | D2: `ApplyResolution` now implements the `*` wildcard the conflict UI has always sent, so "Apply remote (source wins)" writes the remote card instead of silently keeping the local one. New FR-085 (wildcard semantics, per-field keys win, empty remote refused with `ErrRemoteCardEmpty`) and FR-086 (the button now goes through a `ConfirmDialog` naming the consequence, and the banner and button name the action identically). The Known Divergence "`ApplyResolution` has no wildcard" is retired and replaced by two narrower ones: the pre-resolution card is recoverable only outside the UI, and `ErrRemoteCardEmpty` still reaches the client as a 500. `docs/sync.md` corrected in the same pass. | — |
 | 2026-08-07 | unreleased | D7: `createProvider` now resolves a `credential_id` into the config and validates the endpoint it will actually construct the provider from, before any network call and before the OAuth token exchange. **Breaking**: a credential stored before v0.4.0 with an `http://` endpoint now fails its next run instead of sending the provider password, or an OAuth bearer token, in clear text; `CHQ_SYNC_ALLOW_INSECURE_ENDPOINTS=true` restores it. New FR-021a, with SC-005 extended to cover use as well as entry. The Known Divergence "stored credentials are grandfathered past endpoint validation at run time" is retired and replaced by a narrower one: `skip_tls_verify` is still copied from the credential and never validated, so a permitted `https://` endpoint is not thereby confidential. `ValidateProviderEndpoint`'s refusal now names `CHQ_SYNC_ALLOW_INSECURE_ENDPOINTS` alongside the YAML key, since `configs/config.yaml` is not in the container image. New file `internal/sync/pipeline_test.go` claimed under `## Code Paths`; `docs/sync.md`, `README.md` and `CHANGELOG.md` corrected in the same pass. | — |
 | 2026-08-07 | unreleased | D4: corrected the statement that `internal/handler/` holds exactly two test files. It holds three — `backup_download_test.go` was added by D4, which this spec does not own. Wording only; no requirement, enforcer or code path changed here. | D4 |
+| 2026-12-09 | unreleased | FR-087 — the sync surfaces stop rendering failures as empty states, per spec 010 FR-026: the conflicts, providers, pipelines and credentials lists each gain a load error with a retry; a failed sync trigger and provider disconnect report instead of stopping their spinners silently; a provider-connect failure shows the server's message, not the transport exception text, so a refused endpoint says so. | — |

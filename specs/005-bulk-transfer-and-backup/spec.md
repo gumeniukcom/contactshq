@@ -448,6 +448,22 @@ they are in **Known Divergences**.
   significant than an older success, and marking a success older than two schedule periods as
   overdue (`web/src/utils/backup-health.ts:12-100`).
 
+- **FR-060**: The SPA reports an import honestly. `ImportResult.errors` is a count the
+  server sends, not a list the client declared (`web/src/types/index.ts`): the declared
+  array made the count dead code, and a partly failed import rendered as a clean green
+  run. The import screen now shows a red "Failed: N" block with guidance when N > 0, and
+  a transport failure shows the server's message rather than a zero-count "completed"
+  run (`web/src/views/import-export/ImportView.vue`).
+- **FR-061**: A failed backups list, a failed backup-settings load, and a refused
+  settings save are states, not silences. The list shows an error with a retry
+  (`web/src/views/backup/BackupView.vue`, `loadError`); a failed settings load shows the
+  error and disables Save — until now the defaults rendered as editable values and
+  saving overwrote the stored schedule; a refused save reports the error.
+- **FR-062**: While a restore runs, its dialog is locked: backdrop click, the close
+  button and Escape do not close it (`AppModal.vue`'s `locked` prop, `BackupView.vue`
+  passes `restoring`). Closing mid-restore dropped the result on the floor while the
+  request kept running. This is the one exception to spec 008 FR-081's close-on-Escape
+  rule, recorded here.
 ### Key Entities
 
 - **Backup file**: a plain vCard document containing every contact in one user's address book at
@@ -864,3 +880,4 @@ These are review-only. Naming them is the point of this section; each is a gap, 
 | 2026-08-07 | v0.4.0 | Initial retrospective spec, reconstructed at `23a167c`. | — |
 | 2026-08-07 | v0.4.0 | Conformed to the house template: house header replacing `Feature Branch`/`Input`; ownership recorded in `Code Paths` and `References`; `Enforced By` added with verified test names; admissions moved out of Edge Cases and Assumptions into `Known Divergences`, including the requirements that have no enforcer; SC-002 restated as FR-049 states it rather than as an absolute; SC-009 corrected to agree with FR-013; test and file citations removed from Success Criteria and added to the user stories. | — |
 | 2026-08-07 | unreleased | D4: `GET /backup/download/:id` now sets an `attachment` content disposition naming the file (FR-057 added, enforced by `TestBackupDownload_SetsAnAttachmentFilename`); the matching Known Divergence is replaced by the narrower one that the response's content type is still inferred by `SendFile`. The Backup screen's download button now reports a failed request instead of doing nothing. | — |
+| 2026-12-09 | unreleased | FR-060, FR-061 and FR-062 — the import and backup screens stop lying, per spec 010 FR-026: the import type now declares the errors COUNT the server sends (the declared array made a partly failed import render as a clean green run); the backups list gains an error state with a retry; a failed settings load shows the error and disables Save (defaults rendered as editable and saving overwrote the stored schedule); a refused settings save reports; the restore dialog is locked while a restore runs — backdrop, X and Escape no longer drop the result mid-flight (the one exception to 008 FR-081's close-on-Escape). AppModal gains the `locked` prop. Tests: ImportView (3) and AppModal.locked (3). | — |

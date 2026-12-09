@@ -8,7 +8,11 @@
     </div>
 
     <AppCard>
-      <AppTable :columns="columns" :rows="pipelines" :loading="loading" empty-text="No pipelines yet">
+      <div v-if="loadError" class="text-center py-8">
+        <p class="text-sm text-red-600 dark:text-red-400 mb-3">{{ loadError }}</p>
+        <AppButton size="sm" @click="load">Retry</AppButton>
+      </div>
+      <AppTable v-else :columns="columns" :rows="pipelines" :loading="loading" empty-text="No pipelines yet">
         <template #body="{ rows }">
           <tr
             v-for="p in rows as Pipeline[]"
@@ -87,11 +91,16 @@ const columns = [
   { key: 'actions', label: '' },
 ]
 
+const loadError = ref('')
+
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const { data } = await listPipelines()
     pipelines.value = data.pipelines ?? []
+  } catch (e: unknown) {
+    loadError.value = getApiError(e, 'Failed to load pipelines')
   } finally {
     loading.value = false
   }

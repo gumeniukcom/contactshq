@@ -18,10 +18,19 @@
       </div>
 
       <div class="mt-5 flex items-center gap-3">
-        <AppButton :loading="savingDedupSettings" @click="handleSaveDedupSettings">Save Settings</AppButton>
+        <AppButton
+          :loading="savingDedupSettings"
+          :disabled="!!dedupSettingsError"
+          @click="handleSaveDedupSettings"
+        >
+          Save Settings
+        </AppButton>
         <span v-if="dedupSettingsSaved" class="text-sm text-green-600 dark:text-green-400"
           >Settings saved</span
         >
+        <span v-if="dedupSettingsError" class="text-sm text-red-600 dark:text-red-400">{{
+          dedupSettingsError
+        }}</span>
       </div>
     </AppCard>
 
@@ -55,6 +64,10 @@
     </p>
 
     <div v-if="loading" class="py-8 text-center text-muted-foreground">Loading…</div>
+    <div v-else-if="loadError" class="py-12 text-center">
+      <p class="text-sm text-red-600 dark:text-red-400 mb-3">{{ loadError }}</p>
+      <AppButton @click="fetchDuplicates">Retry</AppButton>
+    </div>
     <div v-else-if="duplicates.length === 0" class="py-12 text-center text-muted-foreground">
       <svg
         class="mx-auto h-12 w-12 text-muted-foreground/60 mb-3"
@@ -215,8 +228,11 @@ const page = ref(0)
 const statusFilter = ref<DuplicateStatusFilter>('pending')
 const mergingId = ref('')
 
+const loadError = ref('')
+
 async function fetchDuplicates() {
   loading.value = true
+  loadError.value = ''
   try {
     const { data } = await listDuplicates({
       // 'all' is the explicit "every status": an empty string used to be replaced by the
@@ -227,6 +243,8 @@ async function fetchDuplicates() {
     })
     duplicates.value = data.duplicates
     total.value = data.total
+  } catch (e: unknown) {
+    loadError.value = getApiError(e, 'Failed to load duplicates')
   } finally {
     loading.value = false
   }
@@ -250,8 +268,14 @@ function nextPage() {
 }
 
 async function dismiss(id: string) {
-  await dismissDuplicate(id)
-  fetchDuplicates()
+  try {
+    await dismissDuplicate(id)
+    fetchDuplicates()
+  } catch (e: unknown) {
+    // The row stayed, the button stopped, nothing was said — and on a slow link it
+    // read as if the dismissal had worked.
+    toast.error(getApiError(e, 'Failed to dismiss duplicate'))
+  }
 }
 
 async function runDetect() {
@@ -261,6 +285,8 @@ async function runDetect() {
     const { data } = await detectDuplicates()
     detectMsg.value = `Found ${data.found} new duplicate pair(s) out of ${data.checked} contacts checked.`
     fetchDuplicates()
+  } catch (e: unknown) {
+    toast.error(getApiError(e, 'Failed to scan for duplicates'))
   } finally {
     detecting.value = false
   }
@@ -312,24 +338,33 @@ const dedupSettings = ref<DedupSettings>({ schedule: '0 2 * * *', enabled: false
 const savingDedupSettings = ref(false)
 const dedupSettingsSaved = ref(false)
 
+const dedupSettingsError = ref('')
+
 async function loadDedupSettings() {
+  dedupSettingsError.value = ''
   try {
     const { data } = await getDedupSettings()
     dedupSettings.value = { schedule: data.schedule, enabled: data.enabled }
-  } catch {
-    // keep defaults
+  } catch (e: unknown) {
+    // Defaults-as-values is the data-loss half: Save would overwrite the stored
+    // schedule with the default the form never really loaded.
+    dedupSettingsError.value = getApiError(e, 'Failed to load scan settings')
   }
 }
 
 async function handleSaveDedupSettings() {
   savingDedupSettings.value = true
   dedupSettingsSaved.value = false
+  dedupSettingsError.value = ''
   try {
     await saveDedupSettings(dedupSettings.value)
     dedupSettingsSaved.value = true
     setTimeout(() => {
       dedupSettingsSaved.value = false
     }, 3000)
+  } catch (e: unknown) {
+    dedupSettingsError.value = getApiError(e, 'Failed to save scan settings')
+    toast.error(dedupSettingsError.value)
   } finally {
     savingDedupSettings.value = false
   }
