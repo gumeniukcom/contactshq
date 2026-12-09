@@ -11,15 +11,17 @@
         </span>
       </h1>
       <div class="flex gap-2">
-        <select
-          v-model="statusFilter"
-          class="text-sm rounded-md border-input border px-3 py-2 bg-card text-foreground"
-        >
-          <option value="">All</option>
-          <option value="pending">Pending</option>
-          <option value="resolved">Resolved</option>
-          <option value="dismissed">Dismissed</option>
-        </select>
+        <Select v-model="statusFilter">
+          <SelectTrigger class="w-[130px]">
+            <SelectValue placeholder="All" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="resolved">Resolved</SelectItem>
+            <SelectItem value="dismissed">Dismissed</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
     </div>
 
@@ -130,7 +132,7 @@ async function fetchConflicts() {
   loadError.value = ''
   try {
     const { data } = await listConflicts({
-      status: statusFilter.value || undefined,
+      status: statusFilter.value === 'all' ? undefined : statusFilter.value,
       limit,
       offset: offset.value,
     })

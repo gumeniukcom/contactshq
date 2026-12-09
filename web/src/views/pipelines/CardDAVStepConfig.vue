@@ -7,16 +7,20 @@
     <!-- Credential selector -->
     <div>
       <label class="block text-xs text-muted-foreground mb-1">Credential</label>
-      <select
-        :value="modelValue.credential_id"
-        class="block w-full rounded-md border-input text-sm px-3 py-2 border"
-        @change="onCredentialChange"
+      <Select
+        :model-value="modelValue.credential_id || 'none'"
+        @update:model-value="(v: unknown) => onCredentialChange(String(v))"
       >
-        <option value="">— Enter manually —</option>
-        <option v-for="cred in credentials" :key="cred.id" :value="cred.id">
-          {{ cred.name }} — {{ cred.endpoint }}
-        </option>
-      </select>
+        <SelectTrigger class="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">— Enter manually —</SelectItem>
+          <SelectItem v-for="cred in credentials" :key="cred.id" :value="cred.id">
+            {{ cred.name }} — {{ cred.endpoint }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
     </div>
 
     <!-- Manual fields (only when no credential selected) -->
@@ -77,6 +81,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { Credential } from '@/types'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppInput from '@/components/ui/AppInput.vue'
 
 export interface CardDAVConfig {
@@ -106,10 +111,10 @@ function update<K extends keyof CardDAVConfig>(key: K, value: CardDAVConfig[K]) 
   emit('update:modelValue', { ...props.modelValue, [key]: value })
 }
 
-function onCredentialChange(e: Event) {
-  const credId = (e.target as HTMLSelectElement).value
+function onCredentialChange(credId: string) {
   emit('update:modelValue', {
-    credential_id: credId,
+    // 'none' is the Select's way of the old empty option: enter manually.
+    credential_id: credId === 'none' ? '' : credId,
     endpoint: '',
     username: '',
     password: '',

@@ -39,7 +39,7 @@
       <div class="space-y-4">
         <!-- Enabled toggle -->
         <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" v-model="settings.enabled" class="h-4 w-4 text-brand rounded" />
+          <Checkbox v-model:checked="settings.enabled" id="backup-enabled" />
           <span class="text-sm font-medium text-foreground">Enable scheduled backups</span>
         </label>
 
@@ -49,12 +49,13 @@
           <!-- Retention -->
           <div class="flex items-center gap-3">
             <label class="text-sm font-medium text-foreground w-40">Keep last</label>
-            <input
-              v-model.number="settings.retention"
+            <Input
+              :model-value="settings.retention"
               type="number"
               min="1"
               max="365"
-              class="w-20 rounded-md border border-input bg-background text-foreground px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              class="w-24"
+              @update:model-value="(v: unknown) => (settings.retention = Number(v) || 1)"
             />
             <span class="text-sm text-muted-foreground">backups</span>
           </div>
@@ -64,7 +65,7 @@
 
           <!-- Compress -->
           <label class="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" v-model="settings.compress" class="h-4 w-4 text-brand rounded" />
+            <Checkbox v-model:checked="settings.compress" id="backup-compress" />
             <span class="text-sm font-medium text-foreground">
               Compress backups with gzip
               <span class="text-muted-foreground font-normal">(saves disk space)</span>
@@ -128,7 +129,7 @@
                 : 'border-border hover:border-muted-foreground'
             "
           >
-            <input type="radio" v-model="restoreMode" value="merge" class="mt-0.5 text-brand" />
+            <input type="radio" v-model="restoreMode" value="merge" class="mt-0.5 accent-brand" />
             <div>
               <p class="text-sm font-medium text-foreground">Merge</p>
               <p class="text-xs text-muted-foreground">
@@ -145,7 +146,7 @@
                 : 'border-border hover:border-muted-foreground'
             "
           >
-            <input type="radio" v-model="restoreMode" value="replace" class="mt-0.5 text-destructive" />
+            <input type="radio" v-model="restoreMode" value="replace" class="mt-0.5 accent-destructive" />
             <div>
               <p class="text-sm font-medium text-foreground">Replace</p>
               <p class="text-xs text-destructive">
@@ -218,6 +219,7 @@ import { formatDateTime } from '@/utils/date'
 import { formatAgo, formatSize } from '@/utils/format'
 import { backupHealth } from '@/utils/backup-health'
 import type { BackupInfo, BackupSettings, BackupStatus, RestoreResult } from '@/types'
+import { Checkbox } from '@/components/ui/checkbox'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'

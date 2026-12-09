@@ -69,33 +69,27 @@
       <form @submit.prevent="handleConnect" class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-foreground mb-1">Server URL</label>
-          <input
+          <Input
             v-model="form.url"
             type="url"
             placeholder="https://dav.example.com/addressbooks/user/"
             required
-            class="block w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-sm font-medium text-foreground mb-1">Username</label>
-            <input
-              v-model="form.username"
-              type="text"
-              autocomplete="off"
-              class="block w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-            />
+            <Input v-model="form.username" type="text" autocomplete="off" />
           </div>
           <div>
             <label class="block text-sm font-medium text-foreground mb-1">Password</label>
             <div class="relative">
-              <input
+              <Input
                 v-model="form.password"
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="off"
-                class="block w-full rounded-md border border-input bg-card px-3 py-2 pr-9 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                class="pr-9"
               />
               <button
                 type="button"
@@ -136,12 +130,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <input
-            id="skip-tls"
-            v-model="form.skipTLS"
-            type="checkbox"
-            class="rounded border-input text-primary focus:ring-ring"
-          />
+          <Checkbox id="skip-tls" v-model:checked="form.skipTLS" />
           <label for="skip-tls" class="text-sm text-foreground">
             Skip TLS/SSL certificate verification
             <span class="text-xs text-muted-foreground">(use for self-signed certs)</span>
@@ -169,6 +158,8 @@ import { getApiError } from '@/api/client'
 import { useToast } from '@/composables/useToast'
 import type { SyncProvider } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import { formatDateTime } from '@/utils/date'

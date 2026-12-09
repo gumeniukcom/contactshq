@@ -18,14 +18,18 @@
             <td class="px-4 py-4 text-sm font-medium text-foreground">{{ u.email }}</td>
             <td class="px-4 py-4 text-sm text-muted-foreground">{{ u.display_name }}</td>
             <td class="px-4 py-4 text-sm">
-              <select
-                :value="u.role"
-                class="rounded-md border-input bg-background text-foreground text-sm px-2 py-1 border"
-                @change="handleRoleChange(u.id, ($event.target as HTMLSelectElement).value)"
+              <Select
+                :model-value="u.role"
+                @update:model-value="(role) => handleRoleChange(u.id, String(role))"
               >
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-              </select>
+                <SelectTrigger class="h-8 w-[90px] text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">User</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
             </td>
             <td class="px-4 py-4 text-sm text-muted-foreground">{{ formatDate(u.created_at) }}</td>
             <td class="px-4 py-4 text-sm text-right">
@@ -59,6 +63,7 @@ import type { User } from '@/types'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { formatDate } from '@/utils/date'
 

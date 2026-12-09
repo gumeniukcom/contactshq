@@ -6,16 +6,20 @@
 
     <div v-if="credentials.length > 0">
       <label class="block text-xs text-muted-foreground mb-1">Google Account</label>
-      <select
-        :value="modelValue.credential_id"
-        class="block w-full rounded-md border-input text-sm px-3 py-2 border"
-        @change="onCredentialChange"
+      <Select
+        :model-value="modelValue.credential_id || 'none'"
+        @update:model-value="(v: unknown) => onCredentialChange(String(v))"
       >
-        <option value="">— Select account —</option>
-        <option v-for="cred in credentials" :key="cred.id" :value="cred.id">
-          {{ cred.name }}
-        </option>
-      </select>
+        <SelectTrigger class="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">— Select account —</SelectItem>
+          <SelectItem v-for="cred in credentials" :key="cred.id" :value="cred.id">
+            {{ cred.name }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
 
       <div v-if="modelValue.credential_id" class="mt-1 text-xs text-muted-foreground flex items-center gap-1">
         <svg
@@ -63,8 +67,7 @@ const selectedCredentialName = computed(
   () => props.credentials.find((c) => c.id === props.modelValue.credential_id)?.name ?? '',
 )
 
-function onCredentialChange(e: Event) {
-  const credId = (e.target as HTMLSelectElement).value
-  emit('update:modelValue', { credential_id: credId })
+function onCredentialChange(credId: string) {
+  emit('update:modelValue', { credential_id: credId === 'none' ? '' : credId })
 }
 </script>

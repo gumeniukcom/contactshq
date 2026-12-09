@@ -85,13 +85,7 @@
       </div>
       <div>
         <label for="note" class="block text-sm font-medium text-foreground mb-1">Note</label>
-        <textarea
-          id="note"
-          v-model="form.note"
-          rows="3"
-          class="block w-full rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring sm:text-sm px-3 py-2"
-          placeholder="Notes..."
-        />
+        <Textarea id="note" v-model="form.note" rows="3" placeholder="Notes..." />
       </div>
     </section>
 
@@ -197,6 +191,7 @@
 
 <script setup lang="ts">
 import { reactive, watchEffect } from 'vue'
+import { Textarea } from '@/components/ui/textarea'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import MultiFieldRow from '@/components/contacts/MultiFieldRow.vue'

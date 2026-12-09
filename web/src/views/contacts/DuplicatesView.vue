@@ -5,7 +5,7 @@
       <h2 class="text-lg font-semibold text-foreground mb-4">Automatic Detection</h2>
       <div class="space-y-4">
         <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" v-model="dedupSettings.enabled" class="h-4 w-4 text-brand rounded" />
+          <Checkbox id="dedup-enabled" v-model:checked="dedupSettings.enabled" />
           <span class="text-sm font-medium text-foreground">Enable scheduled duplicate detection</span>
         </label>
 
@@ -45,11 +45,16 @@
         </span>
       </h1>
       <div class="flex gap-2">
-        <select v-model="statusFilter" class="text-sm rounded-md border-input border px-3 py-2">
-          <option value="pending">Pending</option>
-          <option value="dismissed">Dismissed</option>
-          <option value="all">All</option>
-        </select>
+        <Select v-model="statusFilter">
+          <SelectTrigger class="w-[130px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="dismissed">Dismissed</SelectItem>
+            <SelectItem value="all">All</SelectItem>
+          </SelectContent>
+        </Select>
         <AppButton size="sm" variant="secondary" :loading="detecting" @click="runDetect">
           Scan now
         </AppButton>
@@ -204,7 +209,9 @@ import {
 } from '@/api/contacts'
 import type { PotentialDuplicate, DedupSettings, DuplicateStatusFilter } from '@/types'
 import { canKeepA, canKeepB, confidenceLabel, reasonLabels } from '@/utils/duplicates'
+import { Checkbox } from '@/components/ui/checkbox'
 import AppButton from '@/components/ui/AppButton.vue'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import DuplicateSummary from '@/components/contacts/DuplicateSummary.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import ScheduleInput from '@/components/ui/ScheduleInput.vue'

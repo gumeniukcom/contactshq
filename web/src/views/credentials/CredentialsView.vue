@@ -71,13 +71,15 @@
 
         <div>
           <label class="block text-sm font-medium text-foreground mb-1">Type</label>
-          <select
-            v-model="modal.form.provider_type"
-            class="block w-full rounded-md border border-input bg-background text-foreground px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            <option value="carddav">CardDAV</option>
-            <option value="google" disabled>Google (coming soon)</option>
-          </select>
+          <Select v-model="modal.form.provider_type">
+            <SelectTrigger class="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="carddav">CardDAV</SelectItem>
+              <SelectItem value="google" disabled>Google (coming soon)</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <AppInput
@@ -130,6 +132,7 @@ import { listCredentials, createCredential, updateCredential, deleteCredential }
 import AppCard from '@/components/ui/AppCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppInput from '@/components/ui/AppInput.vue'
 import { useToast } from '@/composables/useToast'
 import { getApiError } from '@/api/client'

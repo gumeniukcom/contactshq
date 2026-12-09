@@ -26,37 +26,47 @@
             <div class="flex flex-wrap gap-3 items-end">
               <div class="flex-1 min-w-[10rem]">
                 <label class="block text-xs text-muted-foreground mb-1">Provider</label>
-                <select
-                  v-model="step.source_type"
-                  class="block w-full rounded-md border-input text-sm px-3 py-2 border"
-                >
-                  <option value="carddav">CardDAV</option>
-                  <option value="google">Google</option>
-                </select>
+                <Select v-model="step.source_type">
+                  <SelectTrigger class="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="carddav">CardDAV</SelectItem>
+                    <SelectItem value="google">Google</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div class="flex-1 min-w-[14rem]">
                 <label class="block text-xs text-muted-foreground mb-1">Direction</label>
-                <select
-                  v-model="step.direction"
-                  class="block w-full rounded-md border-input text-sm px-3 py-2 border"
-                >
-                  <option value="import">Import ({{ providerLabel(step.source_type) }} → ContactsHQ)</option>
-                  <option value="export">Export (ContactsHQ → {{ providerLabel(step.source_type) }})</option>
-                  <option value="two_way">Two-way</option>
-                </select>
+                <Select v-model="step.direction">
+                  <SelectTrigger class="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="import">
+                      Import ({{ providerLabel(step.source_type) }} → ContactsHQ)
+                    </SelectItem>
+                    <SelectItem value="export">
+                      Export (ContactsHQ → {{ providerLabel(step.source_type) }})
+                    </SelectItem>
+                    <SelectItem value="two_way">Two-way</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div class="flex-1 min-w-[12rem]">
                 <label class="block text-xs text-muted-foreground mb-1">Conflict</label>
-                <select
-                  v-model="step.conflict_mode"
-                  class="block w-full rounded-md border-input text-sm px-3 py-2 border"
-                >
-                  <option value="auto">Auto-merge (three-way)</option>
-                  <option value="source_wins">{{ providerLabel(step.source_type) }} wins</option>
-                  <option value="dest_wins">ContactsHQ wins</option>
-                  <option value="skip">Skip on conflict</option>
-                  <option value="manual">Always ask me</option>
-                </select>
+                <Select v-model="step.conflict_mode">
+                  <SelectTrigger class="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">Auto-merge (three-way)</SelectItem>
+                    <SelectItem value="source_wins">{{ providerLabel(step.source_type) }} wins</SelectItem>
+                    <SelectItem value="dest_wins">ContactsHQ wins</SelectItem>
+                    <SelectItem value="skip">Skip on conflict</SelectItem>
+                    <SelectItem value="manual">Always ask me</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <button
                 type="button"
@@ -110,6 +120,7 @@ import { createPipeline } from '@/api/pipelines'
 import { listCredentials } from '@/api/credentials'
 import type { PipelineStep, Credential } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppButton from '@/components/ui/AppButton.vue'
 import ScheduleInput from '@/components/ui/ScheduleInput.vue'
 import { SYNC_PRESETS } from '@/utils/cron'

@@ -21,12 +21,12 @@
       </select>
 
       <!-- Value input -->
-      <input
+      <Input
         :type="inputType || 'text'"
-        :value="item.value"
+        :model-value="item.value"
         :placeholder="placeholder"
-        class="flex-1 block rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring sm:text-sm px-3 py-2"
-        @input="updateValue(i, ($event.target as HTMLInputElement).value)"
+        class="flex-1"
+        @update:model-value="(v: string | number) => updateValue(i, String(v))"
       />
 
       <!-- Remove button -->
