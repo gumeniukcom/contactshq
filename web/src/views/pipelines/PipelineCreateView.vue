@@ -11,7 +11,7 @@
           <input
             type="checkbox"
             v-model="form.enabled"
-            class="rounded border-input text-accent focus:ring-ring"
+            class="rounded border-input text-brand focus:ring-ring"
           />
         </div>
 

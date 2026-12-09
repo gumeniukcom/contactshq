@@ -6,7 +6,7 @@
         class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-lg hover:bg-muted/50"
         :class="
           selectedCategories.length > 0
-            ? 'border-accent bg-accent/10 text-accent'
+            ? 'border-brand bg-brand/10 text-brand'
             : 'border-input text-foreground'
         "
         @click="showCatDropdown = !showCatDropdown"
@@ -14,7 +14,7 @@
         Tags
         <span
           v-if="selectedCategories.length > 0"
-          class="inline-flex items-center justify-center w-5 h-5 text-xs font-medium rounded-full bg-accent text-accent-foreground"
+          class="inline-flex items-center justify-center w-5 h-5 text-xs font-medium rounded-full bg-brand text-brand-foreground"
         >
           {{ selectedCategories.length }}
         </span>
@@ -38,7 +38,7 @@
           <input
             type="checkbox"
             :checked="selectedCategories.includes(cat)"
-            class="rounded border-input text-accent mr-2"
+            class="rounded border-input text-brand mr-2"
             @change="toggleCategory(cat)"
           />
           {{ cat }}
@@ -50,7 +50,7 @@
     <div class="relative" ref="orgDropdownRef">
       <button
         class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-lg hover:bg-muted/50"
-        :class="selectedOrg ? 'border-accent bg-accent/10 text-accent' : 'border-input text-foreground'"
+        :class="selectedOrg ? 'border-brand bg-brand/10 text-brand' : 'border-input text-foreground'"
         @click="showOrgDropdown = !showOrgDropdown"
       >
         {{ selectedOrg || 'Organization' }}
@@ -77,7 +77,7 @@
           v-for="org in orgs"
           :key="org"
           class="w-full text-left px-3 py-1.5 text-sm hover:bg-muted/50"
-          :class="org === selectedOrg ? 'text-accent font-medium' : 'text-foreground'"
+          :class="org === selectedOrg ? 'text-brand font-medium' : 'text-foreground'"
           @click="selectOrg(org)"
         >
           {{ org }}
@@ -89,7 +89,7 @@
     <button
       class="px-3 py-1.5 text-sm border rounded-lg"
       :class="
-        hasEmail ? 'border-accent bg-accent/10 text-accent' : 'border-input text-foreground hover:bg-muted/50'
+        hasEmail ? 'border-brand bg-brand/10 text-brand' : 'border-input text-foreground hover:bg-muted/50'
       "
       @click="$emit('update:hasEmail', !hasEmail)"
     >
@@ -100,7 +100,7 @@
     <button
       class="px-3 py-1.5 text-sm border rounded-lg"
       :class="
-        hasPhone ? 'border-accent bg-accent/10 text-accent' : 'border-input text-foreground hover:bg-muted/50'
+        hasPhone ? 'border-brand bg-brand/10 text-brand' : 'border-input text-foreground hover:bg-muted/50'
       "
       @click="$emit('update:hasPhone', !hasPhone)"
     >
@@ -110,7 +110,7 @@
     <!-- Clear filters -->
     <button
       v-if="activeCount > 0"
-      class="px-3 py-1.5 text-sm text-accent hover:text-accent/80"
+      class="px-3 py-1.5 text-sm text-brand hover:text-brand/80"
       @click="$emit('clear')"
     >
       Clear filters

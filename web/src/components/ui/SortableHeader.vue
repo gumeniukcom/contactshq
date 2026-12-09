@@ -2,8 +2,8 @@
   <th
     :class="[
       'px-4 py-3 text-left text-xs font-medium uppercase tracking-wider select-none',
-      sortable ? 'cursor-pointer hover:text-accent' : '',
-      isActive ? 'text-accent' : 'text-muted-foreground',
+      sortable ? 'cursor-pointer hover:text-brand' : '',
+      isActive ? 'text-brand' : 'text-muted-foreground',
     ]"
     @click="sortable && $emit('sort', columnKey)"
   >

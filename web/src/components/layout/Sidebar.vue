@@ -12,7 +12,7 @@
   >
     <div class="h-16 flex items-center px-6 border-b border-sidebar-border">
       <RouterLink to="/" class="flex items-center gap-2">
-        <svg class="h-7 w-7 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="h-7 w-7 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
             stroke-linecap="round"
             stroke-linejoin="round"

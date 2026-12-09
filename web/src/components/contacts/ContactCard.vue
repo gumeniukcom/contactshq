@@ -1,7 +1,7 @@
 <template>
   <div
     class="bg-card border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
-    :class="selected ? 'ring-2 ring-ring border-accent' : 'border-border'"
+    :class="selected ? 'ring-2 ring-ring border-brand' : 'border-border'"
     @click="$emit('select', contact)"
   >
     <div class="flex items-start gap-3">
@@ -10,7 +10,7 @@
         v-if="showCheckbox"
         type="checkbox"
         :checked="selected"
-        class="mt-1 rounded border-input text-accent"
+        class="mt-1 rounded border-input text-brand"
         @click.stop
         @change="$emit('toggleSelect', contact.id)"
       />

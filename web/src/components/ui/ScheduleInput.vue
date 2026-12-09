@@ -14,7 +14,7 @@
         :class="
           activePreset === preset.value
             ? 'bg-primary text-primary-foreground border-primary'
-            : 'bg-background text-foreground border-input hover:border-accent'
+            : 'bg-background text-foreground border-input hover:border-brand'
         "
       >
         {{ preset.label }}

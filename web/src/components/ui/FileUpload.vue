@@ -1,7 +1,7 @@
 <template>
   <div
     class="border-2 border-dashed rounded-lg p-8 text-center transition-colors"
-    :class="dragOver ? 'border-accent bg-accent/10' : 'border-input hover:border-muted-foreground'"
+    :class="dragOver ? 'border-brand bg-brand/10' : 'border-input hover:border-muted-foreground'"
     @dragover.prevent="dragOver = true"
     @dragleave="dragOver = false"
     @drop.prevent="onDrop"
@@ -21,7 +21,7 @@
     </svg>
     <p class="mt-2 text-sm text-muted-foreground">
       Drag and drop your file here, or
-      <label class="text-accent hover:text-accent/80 cursor-pointer font-medium">
+      <label class="text-brand hover:text-brand/80 cursor-pointer font-medium">
         browse
         <input type="file" class="hidden" :accept="accept" @change="onFileChange" />
       </label>

@@ -9,7 +9,7 @@
               type="checkbox"
               :checked="allSelected"
               :indeterminate="someSelected && !allSelected"
-              class="rounded border-input text-accent"
+              class="rounded border-input text-brand"
               @change="$emit('selectAll')"
             />
           </th>
@@ -84,7 +84,7 @@
             <input
               type="checkbox"
               :checked="ids.has(contact.id)"
-              class="rounded border-input text-accent"
+              class="rounded border-input text-brand"
               @click.stop
               @change="$emit('toggleSelect', contact.id)"
             />
@@ -118,7 +118,7 @@
             <span>{{ primaryEmail(contact) }}</span>
             <span
               v-if="extraEmailCount(contact) > 0"
-              class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-accent/10 text-accent"
+              class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-brand/10 text-brand"
             >
               +{{ extraEmailCount(contact) }}
             </span>
@@ -129,7 +129,7 @@
             <span>{{ primaryPhone(contact) }}</span>
             <span
               v-if="extraPhoneCount(contact) > 0"
-              class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-accent/10 text-accent"
+              class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-brand/10 text-brand"
             >
               +{{ extraPhoneCount(contact) }}
             </span>

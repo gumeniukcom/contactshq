@@ -46,7 +46,7 @@ describe('DuplicateSummary', () => {
     const wrapper = mount(DuplicateSummary, { props: { contact: contact() } })
 
     // Asserted on the element, not the text: the phone number itself starts with "+1".
-    expect(wrapper.find('.bg-accent\\/10').exists()).toBe(false)
+    expect(wrapper.find('.bg-brand\\/10').exists()).toBe(false)
     expect(wrapper.text()).toContain('+15550001')
   })
 

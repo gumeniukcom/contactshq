@@ -19,7 +19,7 @@
       </div>
       <p class="mt-2 text-sm text-muted-foreground">
         Use an
-        <RouterLink to="/settings/app-passwords" class="text-accent underline">App Password</RouterLink>
+        <RouterLink to="/settings/app-passwords" class="text-brand underline">App Password</RouterLink>
         instead of your main password for CardDAV clients.
       </p>
     </AppCard>
@@ -58,7 +58,7 @@
                 </li>
                 <li>
                   Password: your
-                  <RouterLink to="/settings/app-passwords" class="text-accent underline"
+                  <RouterLink to="/settings/app-passwords" class="text-brand underline"
                     >app password</RouterLink
                   >
                 </li>
@@ -88,7 +88,7 @@
             </li>
             <li>
               Password: your
-              <RouterLink to="/settings/app-passwords" class="text-accent underline">app password</RouterLink>
+              <RouterLink to="/settings/app-passwords" class="text-brand underline">app password</RouterLink>
             </li>
           </ul>
         </li>
@@ -108,7 +108,7 @@
         </li>
         <li>
           Enter your email and
-          <RouterLink to="/settings/app-passwords" class="text-accent underline">app password</RouterLink>
+          <RouterLink to="/settings/app-passwords" class="text-brand underline">app password</RouterLink>
         </li>
         <li>Click <strong>Validate</strong>, then <strong>Next</strong></li>
       </ol>

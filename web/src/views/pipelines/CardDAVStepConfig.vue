@@ -46,7 +46,7 @@
           :id="`${side}-tls-${index}`"
           :checked="modelValue.skip_tls_verify"
           type="checkbox"
-          class="rounded border-input text-accent focus:ring-ring"
+          class="rounded border-input text-brand focus:ring-ring"
           @change="update('skip_tls_verify', ($event.target as HTMLInputElement).checked)"
         />
         <label :for="`${side}-tls-${index}`" class="text-xs text-muted-foreground">
@@ -66,7 +66,7 @@
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
       </svg>
       Using saved credential "{{ selectedCredentialName }}"
-      <RouterLink to="/credentials" class="text-accent hover:text-accent/80 hover:underline ml-1"
+      <RouterLink to="/credentials" class="text-brand hover:text-brand/80 hover:underline ml-1"
         >manage</RouterLink
       >
     </div>

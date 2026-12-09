@@ -1,13 +1,28 @@
 <!DOCTYPE html>
-<html lang="en" class="light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/app/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>ContactsHQ</title>
+    <!--
+      The theme is resolved before first paint: a self-hosted app makes no request to a
+      font CDN (FR-006), and the hard-coded class="light" was the light-theme flash —
+      a dark-mode owner saw a white frame on every load.
+    -->
+    <script>
+      ;(function () {
+        try {
+          var mode = localStorage.getItem('chq-theme') || 'system'
+          var dark =
+            mode === 'dark' ||
+            (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.add(dark ? 'dark' : 'light')
+        } catch (e) {
+          document.documentElement.classList.add('light')
+        }
+      })()
+    </script>
   </head>
   <body class="antialiased">
     <div id="app"></div>

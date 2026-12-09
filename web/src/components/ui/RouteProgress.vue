@@ -1,6 +1,6 @@
 <template>
-  <div v-if="loading" class="fixed top-0 left-0 right-0 z-[100] h-0.5 bg-accent/20">
-    <div class="h-full bg-accent animate-progress" />
+  <div v-if="loading" class="fixed top-0 left-0 right-0 z-[100] h-0.5 bg-brand/20">
+    <div class="h-full bg-brand animate-progress" />
   </div>
 </template>
 

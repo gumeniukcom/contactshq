@@ -99,11 +99,7 @@
     <section>
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Addresses</h3>
-        <button
-          type="button"
-          class="text-sm text-accent hover:text-accent/80 font-medium"
-          @click="addAddress"
-        >
+        <button type="button" class="text-sm text-brand hover:text-brand/80 font-medium" @click="addAddress">
           + Add address
         </button>
       </div>

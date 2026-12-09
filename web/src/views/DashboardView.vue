@@ -7,8 +7,8 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       <AppCard>
         <div class="flex items-center gap-4">
-          <div class="h-12 w-12 rounded-lg bg-accent/10 flex items-center justify-center">
-            <svg class="h-6 w-6 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div class="h-12 w-12 rounded-lg bg-brand/10 flex items-center justify-center">
+            <svg class="h-6 w-6 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"

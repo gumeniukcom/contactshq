@@ -32,7 +32,7 @@
 
     <div v-else class="text-xs text-muted-foreground">
       No Google account connected.
-      <RouterLink to="/settings/google" class="text-accent hover:text-accent/80 hover:underline">
+      <RouterLink to="/settings/google" class="text-brand hover:text-brand/80 hover:underline">
         Connect Google first
       </RouterLink>
     </div>

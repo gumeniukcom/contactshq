@@ -2,14 +2,14 @@
   <div class="flex items-baseline gap-3 group">
     <dt class="w-28 shrink-0 text-xs uppercase tracking-wide text-muted-foreground">{{ label }}</dt>
     <dd class="flex-1 min-w-0 flex items-center gap-2">
-      <a v-if="href" :href="href" class="text-accent hover:underline break-all">{{ value }}</a>
+      <a v-if="href" :href="href" class="text-brand hover:underline break-all">{{ value }}</a>
       <span v-else class="text-foreground break-all whitespace-pre-wrap">{{ value }}</span>
       <button
         class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-foreground shrink-0"
         :aria-label="`Copy ${label}`"
         @click="copy"
       >
-        <span v-if="copied" class="text-xs text-accent">Copied</span>
+        <span v-if="copied" class="text-xs text-brand">Copied</span>
         <svg v-else class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path
             stroke-linecap="round"

@@ -110,7 +110,7 @@
         <p class="mt-1 text-sm text-muted-foreground">
           <template v-if="hasActiveFilters">
             No contacts match your filters.
-            <button class="text-accent hover:text-accent/80" @click="clearFilters">Clear filters</button>
+            <button class="text-brand hover:text-brand/80" @click="clearFilters">Clear filters</button>
           </template>
           <template v-else>Get started by adding your first contact.</template>
         </p>

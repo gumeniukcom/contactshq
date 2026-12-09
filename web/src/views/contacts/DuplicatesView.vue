@@ -5,7 +5,7 @@
       <h2 class="text-lg font-semibold text-foreground mb-4">Automatic Detection</h2>
       <div class="space-y-4">
         <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" v-model="dedupSettings.enabled" class="h-4 w-4 text-accent rounded" />
+          <input type="checkbox" v-model="dedupSettings.enabled" class="h-4 w-4 text-brand rounded" />
           <span class="text-sm font-medium text-foreground">Enable scheduled duplicate detection</span>
         </label>
 

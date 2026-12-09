@@ -39,7 +39,7 @@
       <div class="space-y-4">
         <!-- Enabled toggle -->
         <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" v-model="settings.enabled" class="h-4 w-4 text-accent rounded" />
+          <input type="checkbox" v-model="settings.enabled" class="h-4 w-4 text-brand rounded" />
           <span class="text-sm font-medium text-foreground">Enable scheduled backups</span>
         </label>
 
@@ -64,7 +64,7 @@
 
           <!-- Compress -->
           <label class="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" v-model="settings.compress" class="h-4 w-4 text-accent rounded" />
+            <input type="checkbox" v-model="settings.compress" class="h-4 w-4 text-brand rounded" />
             <span class="text-sm font-medium text-foreground">
               Compress backups with gzip
               <span class="text-muted-foreground font-normal">(saves disk space)</span>
@@ -124,11 +124,11 @@
             class="flex items-start gap-3 cursor-pointer p-3 rounded-lg border transition-colors"
             :class="
               restoreMode === 'merge'
-                ? 'border-accent bg-accent/10'
+                ? 'border-brand bg-brand/10'
                 : 'border-border hover:border-muted-foreground'
             "
           >
-            <input type="radio" v-model="restoreMode" value="merge" class="mt-0.5 text-accent" />
+            <input type="radio" v-model="restoreMode" value="merge" class="mt-0.5 text-brand" />
             <div>
               <p class="text-sm font-medium text-foreground">Merge</p>
               <p class="text-xs text-muted-foreground">

@@ -106,7 +106,7 @@
       </AppCard>
 
       <div class="flex justify-between pt-2">
-        <button class="text-sm text-accent hover:underline" @click="router.push({ name: 'contacts' })">
+        <button class="text-sm text-brand hover:underline" @click="router.push({ name: 'contacts' })">
           ← Back to Contacts
         </button>
         <AppButton variant="danger" size="sm" @click="showDeleteConfirm = true">Delete</AppButton>

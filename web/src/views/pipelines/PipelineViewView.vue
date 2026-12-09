@@ -115,7 +115,7 @@
     <!-- Back link -->
     <div>
       <button
-        class="text-sm text-accent hover:text-accent/80 hover:underline"
+        class="text-sm text-brand hover:text-brand/80 hover:underline"
         @click="router.push({ name: 'pipelines' })"
       >
         ← Back to Pipelines

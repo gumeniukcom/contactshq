@@ -1,11 +1,15 @@
 <template>
-  <span :class="['inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', colorClasses]">
+  <!-- AppBadge adapter (spec 010 FR-004, FR-003's status map): the old colour names map
+       to the new status tokens, so a run state, a backup health and a conflict status all
+       come from the token table, not from a per-screen palette pick. -->
+  <Badge :variant="variant" :class="badgeClass">
     <slot />
-  </span>
+  </Badge>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Badge } from '@/components/ui/badge'
 
 const props = withDefaults(
   defineProps<{
@@ -14,13 +18,17 @@ const props = withDefaults(
   { color: 'gray' },
 )
 
-const colorClasses = computed(() => {
+const variant = computed(() =>
+  props.color === 'gray' ? 'secondary' : props.color === 'red' ? 'destructive' : 'default',
+)
+
+const badgeClass = computed(() => {
   const map = {
-    purple: 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300',
-    blue: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300',
-    green: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300',
-    red: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300',
-    gray: 'bg-muted text-muted-foreground',
+    purple: 'bg-brand/10 text-brand border border-brand/20',
+    blue: 'bg-info/10 text-info border border-info/20',
+    green: 'bg-success/10 text-success border border-success/20',
+    red: '',
+    gray: '',
   }
   return map[props.color]
 })

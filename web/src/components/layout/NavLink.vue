@@ -3,7 +3,7 @@
     <button
       :class="[
         'w-full flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors',
-        (exact ? isExactActive : isActive) ? 'bg-accent/10 text-accent' : 'text-foreground hover:bg-muted',
+        (exact ? isExactActive : isActive) ? 'bg-brand/10 text-brand' : 'text-foreground hover:bg-muted',
       ]"
       @click="navigate"
     >

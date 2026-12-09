@@ -7,7 +7,7 @@
     </p>
     <RouterLink
       to="/"
-      class="mt-6 inline-flex items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent/90"
+      class="mt-6 inline-flex items-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground hover:bg-brand/90"
     >
       Back to Dashboard
     </RouterLink>

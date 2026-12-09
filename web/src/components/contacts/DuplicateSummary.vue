@@ -40,7 +40,7 @@ import ContactAvatar from './ContactAvatar.vue'
 const props = defineProps<{ contact: Contact }>()
 
 const badgeClass =
-  'ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-accent/10 text-accent'
+  'ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-brand/10 text-brand'
 
 const displayName = computed(() => {
   const name = [props.contact.first_name, props.contact.last_name].filter(Boolean).join(' ')

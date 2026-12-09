@@ -2,7 +2,7 @@
   <div class="inline-flex rounded-lg border border-input bg-background">
     <button
       class="p-2 rounded-l-lg transition-colors"
-      :class="modelValue === 'table' ? 'bg-muted text-accent' : 'text-muted-foreground hover:text-foreground'"
+      :class="modelValue === 'table' ? 'bg-muted text-brand' : 'text-muted-foreground hover:text-foreground'"
       title="Table view"
       @click="$emit('update:modelValue', 'table')"
     >
@@ -12,7 +12,7 @@
     </button>
     <button
       class="p-2 rounded-r-lg border-l border-input transition-colors"
-      :class="modelValue === 'card' ? 'bg-muted text-accent' : 'text-muted-foreground hover:text-foreground'"
+      :class="modelValue === 'card' ? 'bg-muted text-brand' : 'text-muted-foreground hover:text-foreground'"
       title="Card view"
       @click="$emit('update:modelValue', 'card')"
     >

@@ -6,7 +6,7 @@
     <span class="text-sm font-medium"> {{ selectedCount }} selected </span>
     <button
       v-if="selectedCount < pageCount"
-      class="text-sm text-accent hover:text-accent/80"
+      class="text-sm text-brand hover:text-brand/80"
       @click="$emit('selectAll')"
     >
       Select all {{ pageCount }} on this page
@@ -15,7 +15,7 @@
     <div class="h-5 w-px bg-muted-foreground/30" />
 
     <button
-      class="inline-flex items-center gap-1.5 text-sm hover:text-accent transition-colors"
+      class="inline-flex items-center gap-1.5 text-sm hover:text-brand transition-colors"
       @click="$emit('export')"
     >
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

@@ -102,7 +102,7 @@
             id="cred-tls"
             v-model="modal.form.skip_tls_verify"
             type="checkbox"
-            class="rounded border-input text-accent focus:ring-ring"
+            class="rounded border-input text-brand focus:ring-ring"
           />
           <label for="cred-tls" class="text-sm text-foreground">
             Skip TLS/SSL certificate verification

@@ -77,7 +77,7 @@
           <RouterLink
             v-if="c.status === 'pending'"
             :to="{ name: 'sync-conflict-detail', params: { id: c.id } }"
-            class="text-xs font-medium text-accent hover:text-accent/80 whitespace-nowrap"
+            class="text-xs font-medium text-brand hover:text-brand/80 whitespace-nowrap"
           >
             Resolve →
           </RouterLink>

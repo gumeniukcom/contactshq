@@ -1,11 +1,27 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
+/*
+ * The token architecture is shadcn-admin's theme.css, in oklch, light and dark — with
+ * the ContactsHQ brand layer from spec 010 FR-003:
+ *   --brand / --brand-foreground, mapped to --primary (indigo #4f46e5 light at 6.3:1,
+ *   #a78bfa dark at 6.5:1 — the old #6366f1 failed the 4.5:1 rule on both);
+ *   --sidebar-accent set to the brand pair, so the active nav item is brand, not the
+ *   hover grey shadcn aliases it to;
+ *   --success / --warning / --info, which the old file never had.
+ * The old file used --accent as the brand colour (84 uses, now migrated to --brand);
+ * here --accent is shadcn's subtle hover surface, as the vocabulary expects.
+ */
+
+@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -16,68 +32,153 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.129 0.042 264.695);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.129 0.042 264.695);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.129 0.042 264.695);
+  /* The brand layer: indigo #4f46e5 as oklch, with white foreground (6.3:1). */
+  --brand: oklch(0.511 0.23 276.966);
+  --brand-foreground: oklch(1 0 0);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: oklch(0.968 0.007 247.896);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.554 0.046 257.417);
+  /* shadcn's accent: the subtle hover surface. The brand colour moved to --brand. */
+  --accent: oklch(0.968 0.007 247.896);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  /* Status tokens (green-600/amber-600/blue-600 as oklch, foregrounds at 4.5:1+). */
+  --success: oklch(0.577 0.177 163.223);
+  --success-foreground: oklch(0.984 0.003 247.858);
+  --warning: oklch(0.666 0.179 58.318);
+  --warning-foreground: oklch(0.26 0.032 74.373);
+  --info: oklch(0.546 0.245 262.881);
+  --info-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.929 0.013 255.508);
+  --input: oklch(0.929 0.013 255.508);
+  --ring: var(--brand);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-foreground);
+  /* The active nav item is brand, not the hover grey the stock theme aliases this to. */
+  --sidebar-accent: var(--brand);
+  --sidebar-accent-foreground: var(--brand-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.208 0.042 266.087);
+  --card-foreground: oklch(0.984 0.003 247.858);
+  --popover: oklch(0.208 0.042 266.087);
+  --popover-foreground: oklch(0.984 0.003 247.858);
+  /* #a78bfa as oklch, dark foreground (6.5:1). */
+  --brand: oklch(0.709 0.159 293.541);
+  --brand-foreground: oklch(0.129 0.042 264.695);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: oklch(0.279 0.041 260.031);
+  --secondary-foreground: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.279 0.041 260.031);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --accent: oklch(0.279 0.041 260.031);
+  --accent-foreground: oklch(0.984 0.003 247.858);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.129 0.042 264.695);
+  --success: oklch(0.723 0.219 149.579);
+  --success-foreground: oklch(0.129 0.042 264.695);
+  --warning: oklch(0.795 0.184 86.047);
+  --warning-foreground: oklch(0.212 0.041 76.757);
+  --info: oklch(0.707 0.165 254.624);
+  --info-foreground: oklch(0.129 0.042 264.695);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: var(--brand);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-foreground);
+  --sidebar-accent: var(--brand);
+  --sidebar-accent-foreground: var(--brand-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 @layer base {
-  :root {
-    --background: #ffffff;
-    --foreground: #09090b;
-    --card: #ffffff;
-    --card-foreground: #09090b;
-    --primary: #18181b;
-    --primary-foreground: #fafafa;
-    --secondary: #f4f4f5;
-    --secondary-foreground: #18181b;
-    --muted: #f4f4f5;
-    --muted-foreground: #71717a;
-    --accent: #6366f1;
-    --accent-foreground: #ffffff;
-    --destructive: #ef4444;
-    --destructive-foreground: #ffffff;
-    --border: #e4e4e7;
-    --input: #e4e4e7;
-    --ring: #6366f1;
-    --sidebar: #ffffff;
-    --sidebar-foreground: #09090b;
-    --sidebar-border: #e4e4e7;
-  }
-
-  .dark {
-    --background: #09090b;
-    --foreground: #fafafa;
-    --card: #141414;
-    --card-foreground: #fafafa;
-    --primary: #fafafa;
-    --primary-foreground: #18181b;
-    --secondary: #27272a;
-    --secondary-foreground: #fafafa;
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa;
-    --accent: #a78bfa;
-    --accent-foreground: #09090b;
-    --destructive: #dc2626;
-    --destructive-foreground: #fafafa;
-    --border: #27272a;
-    --input: #27272a;
-    --ring: #a78bfa;
-    --sidebar: #0f0f11;
-    --sidebar-foreground: #fafafa;
-    --sidebar-border: #27272a;
-  }
-
   * {
-    border-color: var(--border);
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
   }
-
+  html {
+    @apply overflow-x-hidden;
+  }
   body {
-    background-color: var(--background);
-    color: var(--foreground);
+    @apply min-h-svh w-full bg-background text-foreground;
+    /* Cursor pointer for buttons */
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+      cursor: pointer;
+    }
+    /* Prevent focus zoom on mobile devices */
+    @media screen and (max-width: 767px) {
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
   }
 }

@@ -1,24 +1,28 @@
 <template>
+  <!-- AppInput adapter (spec 010 FR-004): label + primitive Input + error under the field
+       + the password show/hide the forms already use. The primitive's aria-invalid and
+       aria-describedby wiring comes with it. -->
   <div>
-    <label v-if="label" :for="id" class="block text-sm font-medium text-foreground mb-1">
+    <Label v-if="label" :for="inputId" class="block text-sm font-medium text-foreground mb-1">
       {{ label }}
-    </label>
-    <div :class="type === 'password' ? 'relative' : ''">
-      <input
-        :id="id"
+    </Label>
+    <div class="relative">
+      <Input
+        :id="inputId"
         :type="inputType"
-        :value="modelValue"
+        :model-value="modelValue"
         :placeholder="placeholder"
         :disabled="disabled"
         :autocomplete="autocomplete"
-        class="block w-full rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring sm:text-sm px-3 py-2 disabled:bg-muted disabled:cursor-not-allowed"
-        :class="[{ 'border-destructive': error }, type === 'password' ? 'pr-9' : '']"
-        @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+        :aria-invalid="!!error"
+        :class="cn(error && 'border-destructive', type === 'password' && 'pr-9')"
+        @update:model-value="$emit('update:modelValue', String($event))"
       />
       <button
         v-if="type === 'password'"
         type="button"
         class="absolute inset-y-0 right-0 flex items-center pr-2 text-muted-foreground hover:text-foreground"
+        :aria-label="visible ? 'Hide password' : 'Show password'"
         @click="visible = !visible"
       >
         <svg v-if="visible" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -45,12 +49,15 @@
         </svg>
       </button>
     </div>
-    <p v-if="error" class="mt-1 text-sm text-destructive">{{ error }}</p>
+    <p v-if="error" class="mt-1 text-sm text-destructive" role="alert">{{ error }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, useId } from 'vue'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 
 const props = withDefaults(
   defineProps<{
@@ -77,6 +84,7 @@ defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
+const inputId = computed(() => props.id ?? `in-${useId()}`)
 const visible = ref(false)
 const inputType = computed(() => {
   if (props.type === 'password') return visible.value ? 'text' : 'password'

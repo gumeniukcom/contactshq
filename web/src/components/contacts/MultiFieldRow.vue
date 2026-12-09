@@ -42,7 +42,7 @@
       </button>
     </div>
 
-    <button type="button" class="text-sm text-accent hover:text-accent/80 font-medium" @click="add">
+    <button type="button" class="text-sm text-brand hover:text-brand/80 font-medium" @click="add">
       + Add {{ addLabel || label?.toLowerCase() }}
     </button>
   </div>
