@@ -129,7 +129,11 @@
       />
     </template>
 
-    <div v-else class="py-12 text-center text-sm text-muted-foreground">Contact not found.</div>
+    <div v-else-if="notFound" class="py-12 text-center text-sm text-muted-foreground">Contact not found.</div>
+    <div v-else-if="loadError" class="py-12 text-center">
+      <p class="text-sm text-red-600 dark:text-red-400 mb-4">{{ loadError }}</p>
+      <AppButton :loading="loading" @click="loadContact">Retry</AppButton>
+    </div>
   </div>
 </template>
 
@@ -140,7 +144,7 @@ import type { Contact, ContactAddress } from '@/types'
 import { getContact, getVCard, getQRCode } from '@/api/contacts'
 import { useContactsStore } from '@/stores/contacts'
 import { useToast } from '@/composables/useToast'
-import { getApiError } from '@/api/client'
+import { getApiError, isNotFoundResponse } from '@/api/client'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppModal from '@/components/ui/AppModal.vue'
@@ -155,6 +159,8 @@ const toast = useToast()
 
 const id = route.params.id as string
 const contact = ref<Contact | null>(null)
+const loadError = ref('')
+const notFound = ref(false)
 const loading = ref(true)
 const deleting = ref(false)
 const showQR = ref(false)
@@ -184,16 +190,27 @@ function formatAddress(a: ContactAddress): string {
   return [a.street, a.city, a.region, a.postal_code, a.country].filter(Boolean).join(', ')
 }
 
-onMounted(async () => {
+onMounted(loadContact)
+
+async function loadContact() {
+  loading.value = true
+  loadError.value = ''
+  notFound.value = false
   try {
     const { data } = await getContact(id)
     contact.value = data
   } catch (err: unknown) {
-    toast.error(getApiError(err, 'Failed to load contact'))
+    // A 404 is "not found"; anything else is an error with a retry — the two must not
+    // wear the same text, or a 500 tells the owner their contact is gone.
+    if (isNotFoundResponse(err)) {
+      notFound.value = true
+    } else {
+      loadError.value = getApiError(err, 'Failed to load contact')
+    }
   } finally {
     loading.value = false
   }
-})
+}
 
 // The QR code is generated server-side; fetch it only when the user asks to see it.
 watch(showQR, async (open) => {

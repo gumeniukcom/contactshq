@@ -5,11 +5,11 @@
   >
     <span class="text-sm font-medium"> {{ selectedCount }} selected </span>
     <button
-      v-if="selectedCount < totalCount"
+      v-if="selectedCount < pageCount"
       class="text-sm text-accent hover:text-accent/80"
       @click="$emit('selectAll')"
     >
-      Select all {{ totalCount }}
+      Select all {{ pageCount }} on this page
     </button>
 
     <div class="h-5 w-px bg-muted-foreground/30" />
@@ -56,7 +56,9 @@
 <script setup lang="ts">
 defineProps<{
   selectedCount: number
-  totalCount: number
+  /** Rows on the current page — what select-all actually selects. The label says this
+   *  scope; offering "Select all 1,214" for a page of 20 is a lie the bulk bar tells. */
+  pageCount: number
 }>()
 
 defineEmits<{

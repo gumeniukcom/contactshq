@@ -22,7 +22,7 @@
 
     <!-- Search + Filters -->
     <div class="space-y-3 mb-4">
-      <SearchBar v-model="search" placeholder="Search contacts..." />
+      <SearchBar v-model="store.search" placeholder="Search contacts..." />
       <FilterBar
         v-if="store.facets"
         :categories="store.facets.categories"
@@ -39,8 +39,15 @@
       />
     </div>
 
+    <!-- A failed request is an error with a retry, never an empty address book. -->
+    <div v-if="store.loadError" class="text-center py-16">
+      <h3 class="text-sm font-medium text-foreground mb-2">Couldn't load contacts</h3>
+      <p class="text-sm text-muted-foreground mb-4">{{ store.loadError }}</p>
+      <AppButton @click="load">Retry</AppButton>
+    </div>
+
     <!-- Table view -->
-    <AppCard v-if="viewMode === 'table'">
+    <AppCard v-else-if="viewMode === 'table'">
       <ContactTable
         :contacts="store.contacts"
         :loading="store.loading"
@@ -55,11 +62,11 @@
         @select-all="toggleSelectAll"
       />
       <AppPagination
-        :page="page"
+        :page="store.page"
         :per-page="store.perPage"
         :total="store.total"
         show-per-page
-        @update:page="page = $event"
+        @update:page="store.page = $event"
         @update:per-page="setPerPage"
       />
     </AppCard>
@@ -129,11 +136,11 @@
 
       <AppPagination
         class="mt-4"
-        :page="page"
+        :page="store.page"
         :per-page="store.perPage"
         :total="store.total"
         show-per-page
-        @update:page="page = $event"
+        @update:page="store.page = $event"
         @update:per-page="setPerPage"
       />
     </div>
@@ -141,7 +148,7 @@
     <!-- Bulk action bar -->
     <BulkActionBar
       :selected-count="selectedIds.size"
-      :total-count="store.total"
+      :page-count="store.contacts.length"
       @select-all="selectAllVisible"
       @export="handleBulkExport"
       @delete="showBulkDelete = true"
@@ -208,8 +215,7 @@ const toast = useToast()
 const router = useRouter()
 const store = useContactsStore()
 
-const search = ref('')
-const page = ref(1)
+// search and page live in the store so a round trip into a contact restores them.
 const deleteTarget = ref<Contact | null>(null)
 const deleting = ref(false)
 const showDeleteAll = ref(false)
@@ -230,7 +236,7 @@ const hasActiveFilters = computed(
 )
 
 function load() {
-  store.fetchContacts({ page: page.value, search: search.value || undefined })
+  store.fetchContacts({ page: store.page, search: store.search || undefined })
 }
 
 function setCategories(value: string[]) {
@@ -264,7 +270,7 @@ function clearFilters() {
 }
 
 function resetPage() {
-  page.value = 1
+  store.page = 1
   load()
 }
 
@@ -273,11 +279,14 @@ onMounted(() => {
   store.fetchFacets()
 })
 
-watch([page], load)
-watch([search], () => {
-  page.value = 1
-  load()
-})
+watch(() => store.page, load)
+watch(
+  () => store.search,
+  () => {
+    store.page = 1
+    load()
+  },
+)
 
 // Sort handling
 function handleSort(key: string) {

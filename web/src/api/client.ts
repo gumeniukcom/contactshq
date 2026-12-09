@@ -92,4 +92,13 @@ export function getApiError(e: unknown, fallback = 'Something went wrong'): stri
   return message || fallback
 }
 
+/**
+ * True when the request was answered with 404 — the resource is absent. Distinct from
+ * every other failure, which is an error to retry, not a statement that the thing is
+ * gone: conflating them told owners their contacts had vanished during a 500.
+ */
+export function isNotFoundResponse(e: unknown): boolean {
+  return (e as { response?: { status?: number } })?.response?.status === 404
+}
+
 export default client

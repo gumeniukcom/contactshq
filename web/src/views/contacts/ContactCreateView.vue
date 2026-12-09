@@ -17,11 +17,14 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useContactsStore } from '@/stores/contacts'
+import { getApiError } from '@/api/client'
+import { useToast } from '@/composables/useToast'
 import AppCard from '@/components/ui/AppCard.vue'
 import ContactForm from '@/components/contacts/ContactForm.vue'
 
 const router = useRouter()
 const store = useContactsStore()
+const toast = useToast()
 const formRef = ref<InstanceType<typeof ContactForm>>()
 const loading = ref(false)
 
@@ -31,6 +34,10 @@ async function handleCreate() {
   try {
     await store.createContact(formRef.value.getFieldsPayload())
     router.push({ name: 'contacts' })
+  } catch (err: unknown) {
+    // A refused create must say so and keep the form: silently routing nowhere, or
+    // bouncing back with the inputs gone, is how the owner loses what they typed.
+    toast.error(getApiError(err, 'Failed to create contact'))
   } finally {
     loading.value = false
   }

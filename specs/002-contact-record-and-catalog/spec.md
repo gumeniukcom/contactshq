@@ -296,6 +296,21 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
   structured properties go inside `fields`. Until 2026-12-06 such a key was dropped and the
   request answered `201` or `200` as if it had been understood
   (`internal/handler/contact_handler.go:91-108`, `:125-143`, `:157-239`).
+- **FR-058**: The contact screens do not lie about failure. A failed load of the
+  contact being edited MUST render the error with a retry action and no editable form
+  — submitting a blank form wipes every managed property the form does not show
+  (`internal/../web/src/views/contacts/ContactDetailView.vue`). A failed create MUST
+  report the error and keep the entered form (`ContactCreateView.vue`). A failed list
+  request MUST set a load error the list renders with a retry, keeping any rows it
+  already had, never an empty state (`web/src/stores/contacts.ts`). The read-only
+  contact view MUST distinguish a 404 ("Contact not found") from any other failure,
+  which is an error with a retry, not a disappearance
+  (`ContactViewView.vue`, `web/src/api/client.ts` — `isNotFoundResponse`).
+- **FR-059**: The bulk bar's select-all MUST state its true scope — every row on the
+  current page — and select exactly that (`BulkActionBar.vue`). The contacts list's
+  search and page state live in the contacts store, so a round trip into a contact and
+  back restores them (`web/src/stores/contacts.ts`); spec 010 Release 2 replaces this
+  with URL state.
 - **FR-057**: A search needle is literal text. The `LIKE` pattern built from it MUST
   escape `\` first, then `%` and `_` (a helper that escapes in the wrong order
   double-escapes its own escapes), behind an explicit `ESCAPE '\'` clause — SQLite has
@@ -556,6 +571,10 @@ the five dense trees.
 - `migrations/021_change_journal.down.sql`
 - `web/src/api/contacts.ts`
 - `web/src/stores/contacts.ts`
+- `web/src/stores/contacts.spec.ts`
+- `web/src/views/contacts/ContactDetailView.spec.ts`
+- `web/src/views/contacts/ContactCreateView.spec.ts`
+- `web/src/components/contacts/BulkActionBar.spec.ts`
 - `web/src/utils/contact-form.ts`
 - `web/src/utils/contact-form.spec.ts`
 - `web/src/views/DashboardView.vue`
@@ -859,3 +878,4 @@ changes, which re-derives it while leaving a deliberately-set display name alone
 | 2026-12-08 | unreleased | The client-safe error strings — "contact not found", "address book not found" — moved from per-handler inline switches to `internal/service/client_message.go` (`ClientMessage`), claimed here, so the MCP tools (spec 009) and the HTTP handlers answer from one mapping. No string changed; the handler now calls the mapping. | — |
 | 2026-12-08 | unreleased | FR-057 drafted, not yet shipped: search needles are literal text — the LIKE pattern escapes `\`, `%` and `_` behind an explicit `ESCAPE` clause, so `100%` stops matching the world. Found by the CardDAV query research (the same helper a query pushdown would owe; spec 004 records why none is coming). The spec's status is partial until the fix and its engine-parity tests land; the divergence stating the needles still reach LIKE unescaped is the present tense. The stale claim that no PostgreSQL witness exists for search was corrected in the same pass. | — |
 | 2026-12-08 | unreleased | FR-057 shipped: `likePattern` (`internal/repository/like.go`, claimed) escapes `\\` first, then `%` and `_`, behind an explicit `ESCAPE '\\'` clause on every LIKE in Search. The divergence stating needles reached LIKE unescaped is closed; the fold-width divergence remains. Enforced on both engines by `TestContactSearch_NeedlesAreLiteralText` and `TestPostgres_SearchNeedlesAreLiteralText`. | — |
+| 2026-12-09 | unreleased | FR-058 and FR-059 — the contact screens stop lying about failure, per spec 010 FR-026: a failed edit load shows an error with a retry and no editable form (its Update was wiping managed properties); a refused create reports and keeps the form; a failed list request is an error state with a retry, never an empty book; the read-only view separates 404 from other failures; the bulk bar's select-all states its page scope; search and page live in the store so a round trip restores them. Four test files claimed; eight tests. | — |
