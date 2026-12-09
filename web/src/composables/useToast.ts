@@ -1,33 +1,12 @@
-import { ref } from 'vue'
+import { toast } from 'vue-sonner'
 
-export interface Toast {
-  id: number
-  message: string
-  type: 'success' | 'error' | 'info'
-}
-
-// Module-level state: every caller shares one queue, and AppToast renders it once.
-const toasts = ref<Toast[]>([])
-let nextId = 0
-
-const DISMISS_AFTER_MS = 4000
-
-function push(message: string, type: Toast['type']) {
-  const id = nextId++
-  toasts.value.push({ id, message, type })
-  setTimeout(() => dismiss(id), DISMISS_AFTER_MS)
-}
-
-function dismiss(id: number) {
-  toasts.value = toasts.value.filter((t) => t.id !== id)
-}
-
+// The composable keeps the API the 41 call sites use (FR-004): success/error/info.
+// vue-sonner renders them; success auto-dismisses in 4 s, error persists until
+// dismissed (FR-014, spec 008 FR-080's split).
 export function useToast() {
   return {
-    toasts,
-    dismiss,
-    success: (message: string) => push(message, 'success'),
-    error: (message: string) => push(message, 'error'),
-    info: (message: string) => push(message, 'info'),
+    success: (message: string) => void toast.success(message),
+    error: (message: string) => void toast.error(message, { duration: Infinity }),
+    info: (message: string) => void toast.info(message),
   }
 }
