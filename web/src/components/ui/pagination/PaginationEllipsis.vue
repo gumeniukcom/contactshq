@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { PaginationEllipsisProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
+import type { PaginationEllipsisProps } from 'reka-ui'
+import type { HTMLAttributes } from 'vue'
 import { DotsHorizontalIcon } from '@radix-icons/vue'
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "cn"
-import { PaginationEllipsis } from "reka-ui"
+import { reactiveOmit } from '@vueuse/core'
+import { cn } from 'cn'
+import { PaginationEllipsis } from 'reka-ui'
 
-const props = defineProps<PaginationEllipsisProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<PaginationEllipsisProps & { class?: HTMLAttributes['class'] }>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, 'class')
 </script>
 
 <template>

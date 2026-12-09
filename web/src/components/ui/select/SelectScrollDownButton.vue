@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { SelectScrollDownButtonProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
+import type { SelectScrollDownButtonProps } from 'reka-ui'
+import type { HTMLAttributes } from 'vue'
 import { ChevronDownIcon } from '@radix-icons/vue'
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "cn"
-import { SelectScrollDownButton, useForwardProps } from "reka-ui"
+import { reactiveOmit } from '@vueuse/core'
+import { cn } from 'cn'
+import { SelectScrollDownButton, useForwardProps } from 'reka-ui'
 
-const props = defineProps<SelectScrollDownButtonProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<SelectScrollDownButtonProps & { class?: HTMLAttributes['class'] }>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, 'class')
 
 const forwardedProps = useForwardProps(delegatedProps)
 </script>

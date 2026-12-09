@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import type { SelectItemProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
+import type { SelectItemProps } from 'reka-ui'
+import type { HTMLAttributes } from 'vue'
 import { CheckIcon } from '@radix-icons/vue'
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "cn"
-import {
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  useForwardProps,
-} from "reka-ui"
+import { reactiveOmit } from '@vueuse/core'
+import { cn } from 'cn'
+import { SelectItem, SelectItemIndicator, SelectItemText, useForwardProps } from 'reka-ui'
 
-const props = defineProps<SelectItemProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<SelectItemProps & { class?: HTMLAttributes['class'] }>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, 'class')
 
 const forwardedProps = useForwardProps(delegatedProps)
 </script>
