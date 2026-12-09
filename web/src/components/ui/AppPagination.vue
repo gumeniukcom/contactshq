@@ -1,52 +1,65 @@
 <template>
+  <!--
+    AppPagination adapter (spec 010 FR-004) on the Pagination primitive + the Select for
+    the page size. The Showing-x-to-y-of-total line is ContactsHQ's own; the windowed
+    page numbers come from Reka's pagination model.
+  -->
   <div v-if="totalPages > 1 || showPerPage" class="flex items-center justify-between px-4 py-3">
     <div class="flex items-center gap-3">
       <span class="text-sm text-muted-foreground">
         Showing {{ (page - 1) * perPage + 1 }} to {{ Math.min(page * perPage, total) }} of {{ total }}
       </span>
-      <select
-        v-if="showPerPage"
-        :value="perPage"
-        class="text-sm border border-input rounded px-2 py-1 bg-background text-foreground"
-        @change="$emit('update:perPage', Number(($event.target as HTMLSelectElement).value))"
-      >
-        <option :value="20">20 / page</option>
-        <option :value="50">50 / page</option>
-        <option :value="100">100 / page</option>
-      </select>
+      <Select v-if="showPerPage" :model-value="String(perPage)" @update:model-value="onPerPage">
+        <SelectTrigger class="h-8 w-[110px] text-sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="20">20 / page</SelectItem>
+          <SelectItem value="50">50 / page</SelectItem>
+          <SelectItem value="100">100 / page</SelectItem>
+        </SelectContent>
+      </Select>
     </div>
-    <div v-if="totalPages > 1" class="flex gap-1">
-      <button
-        :disabled="page <= 1"
-        class="px-3 py-1 text-sm rounded border border-input hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
-        @click="$emit('update:page', page - 1)"
+    <div v-if="totalPages > 1">
+      <Pagination
+        :page="page"
+        :total="total"
+        :items-per-page="perPage"
+        :sibling-count="2"
+        :show-edges="totalPages > 7"
+        class="mx-0 w-auto"
+        @update:page="$emit('update:page', $event)"
       >
-        Previous
-      </button>
-      <button
-        v-for="p in displayPages"
-        :key="p"
-        :class="[
-          'px-3 py-1 text-sm rounded border',
-          p === page ? 'bg-primary text-primary-foreground border-primary' : 'border-input hover:bg-muted/50',
-        ]"
-        @click="$emit('update:page', p)"
-      >
-        {{ p }}
-      </button>
-      <button
-        :disabled="page >= totalPages"
-        class="px-3 py-1 text-sm rounded border border-input hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
-        @click="$emit('update:page', page + 1)"
-      >
-        Next
-      </button>
+        <PaginationContent v-slot="{ items }" class="flex items-center gap-1">
+          <PaginationFirst />
+          <PaginationPrevious />
+          <template v-for="(item, index) in items" :key="index">
+            <PaginationItem v-if="item.type === 'page'" :value="item.value" :is-active="item.value === page">
+              {{ item.value }}
+            </PaginationItem>
+            <PaginationEllipsis v-else :index="index" />
+          </template>
+          <PaginationNext />
+          <PaginationLast />
+        </PaginationContent>
+      </Pagination>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationFirst,
+  PaginationItem,
+  PaginationLast,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const props = withDefaults(
   defineProps<{
@@ -60,18 +73,15 @@ const props = withDefaults(
   },
 )
 
-defineEmits<{
+const emit = defineEmits<{
   'update:page': [value: number]
   'update:perPage': [value: number]
 }>()
 
 const totalPages = computed(() => Math.ceil(props.total / props.perPage))
 
-const displayPages = computed(() => {
-  const pages: number[] = []
-  const start = Math.max(1, props.page - 2)
-  const end = Math.min(totalPages.value, props.page + 2)
-  for (let i = start; i <= end; i++) pages.push(i)
-  return pages
-})
+function onPerPage(v: unknown) {
+  const n = Number(v)
+  if (!Number.isNaN(n) && n > 0) emit('update:perPage', n)
+}
 </script>

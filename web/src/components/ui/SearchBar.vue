@@ -1,14 +1,19 @@
 <template>
+  <!--
+    SearchBar adapter (spec 010 FR-004) on the Input primitive, keeping the 300ms debounce
+    (FR-017's fire-once-after-quiet is this, restated) and the clear button.
+  -->
   <div class="relative">
-    <input
-      :value="modelValue"
+    <Input
+      :model-value="modelValue"
       type="text"
       :placeholder="placeholder"
-      class="block w-full rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring sm:text-sm pl-10 pr-8 py-2"
-      @input="onInput"
+      class="pl-10 pr-9"
+      :aria-label="placeholder"
+      @update:model-value="(v) => onInput(String(v))"
     />
     <svg
-      class="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+      class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -22,7 +27,8 @@
     </svg>
     <button
       v-if="modelValue"
-      class="absolute right-2 top-2.5 text-muted-foreground hover:text-foreground"
+      class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+      aria-label="Clear search"
       @click="$emit('update:modelValue', '')"
     >
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -33,7 +39,8 @@
 </template>
 
 <script setup lang="ts">
-let timer: ReturnType<typeof setTimeout>
+import { onBeforeUnmount } from 'vue'
+import { Input } from '@/components/ui/input'
 
 defineProps<{
   modelValue: string
@@ -44,9 +51,12 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
-function onInput(e: Event) {
-  const value = (e.target as HTMLInputElement).value
+let timer: ReturnType<typeof setTimeout>
+
+function onInput(value: string) {
   clearTimeout(timer)
   timer = setTimeout(() => emit('update:modelValue', value), 300)
 }
+
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
