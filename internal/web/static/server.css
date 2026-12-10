@@ -10,6 +10,10 @@
  * The class names themselves are kept (they read as Tailwind utilities and both templates are
  * written in them); only the engine that generated the rules is gone. The SPA is unaffected: it
  * builds its own stylesheet with Tailwind at compile time and embeds the result.
+ *
+ * The brand colour (#4f46e5) and the system font stack below are not this file's choices: they
+ * are the pins spec 010 FR-003/FR-006 sets for the whole product (spec 010 FR-029), so a change
+ * to the brand changes both stylesheets, not one of them.
  */
 
 /* ── page base ─────────────────────────────────────────────────────────── */

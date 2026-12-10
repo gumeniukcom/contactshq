@@ -884,12 +884,12 @@ sequenceDiagram
 
 ## Status
 
-draft, in implementation. Release 1's stages 1–6 (tokens and brand, the primitives and
+draft, in implementation. Release 1's stages 1–7 (tokens and brand, the primitives and
 adapters, the native-control sweep, the shell with focus and title management, the registry
-sidebar) are landed on `spec/010-web-shell`, unmerged; the public pages, the error pages,
-the lock flows and the axe pass are what remains of Release 1. The delivery plan is a
-sequence of releases, each shippable in a week or less, because this project ships in
-bursts:
+sidebar, the public pages' brand cross-references) are landed on `spec/010-web-shell`,
+unmerged; the error pages, the lock flows and the axe pass are what remains of Release 1.
+The delivery plan is a sequence of releases, each shippable in a week or less, because this
+project ships in bursts:
 
 | Release | Scope | Exit condition | Est. |
 |---|---|---|---|

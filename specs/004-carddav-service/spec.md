@@ -451,7 +451,8 @@ spec reads)*
   troubleshooting. It is registered before the SPA mount and outside every authenticated
   group. (`internal/web/handler.go:50-60`; `internal/web/templates/setup-guide.html`) The page
   is styled by the embedded stylesheet shared with the landing page — spec 008 FR-089 — and loads
-  no remote resource.
+  no remote resource. Its brand colour and typeface follow the same pins as the landing page:
+  **spec 010** FR-003 and FR-006 (010 FR-029).
 - **FR-034**: The authenticated Settings page MUST show the exact CardDAV collection URL with
   a copy action, offer the profile download, and steer users to App Passwords rather than
   their account password. (`web/src/views/settings/SetupView.vue:8-115`, `137-170`)
@@ -841,6 +842,7 @@ and the ETag hash, so the stored bytes, the key and the hash all agree.
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | FR-033 amended by spec 010 FR-029: the setup guide's brand colour and typeface follow spec 010's pins (FR-003, FR-006) — the values were already these, so no code changed; only the authority moved. | — |
 | 2026-08-11 | unreleased | `PutAddressObject` injects the path UID into the stored card before hashing, ending the mismatch between the key and the card's own UID. | — |
 | 2026-08-07 | v0.4.0 | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | v0.4.0 | Restructured to the house template; ownership of `internal/carddav/server.go` recorded here in full; admissions moved from Edge Cases and Assumptions into Known Divergences; corrected the claim that the setup guide was the only server-rendered page loading a CDN asset (`landing.html:7` does too). | — |

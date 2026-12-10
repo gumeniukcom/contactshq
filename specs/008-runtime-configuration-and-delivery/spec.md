@@ -675,7 +675,10 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   broken page (`internal/web/handler.go:12-46`, `internal/web/templates/landing.html`). The
   public CardDAV setup guide at `/setup` shares that mechanism but is **spec 004 FR-033**: 004
   owns `internal/web/templates/setup-guide.html` and the guide's content, and lists
-  `internal/web/handler.go` under its References for the route registration.
+  `internal/web/handler.go` under its References for the route registration. The landing page's
+  brand colour and typeface are no longer this spec's choice: the indigo `#4f46e5` and the
+  system font stack are the pins of **spec 010** FR-003 and FR-006 (010 FR-029), so the public
+  pages and the console speak one design language.
 - **FR-069**: Web routes MUST be registered after the API and the CardDAV mount, so a catch-all
   never shadows them (`cmd/server/main.go:239-298`).
 - **FR-070**: The container image MUST run as an unprivileged user, MUST contain only the
@@ -1326,6 +1329,7 @@ tests that do not exist.
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | FR-068 amended by spec 010 FR-029: the landing page's brand colour and typeface follow spec 010's pins (FR-003, FR-006) instead of this spec's own choice — the values themselves (`#4f46e5`, system stack) were already these, so no code changed; only the authority moved. | — |
 | 2026-08-07 | v0.4.0-3-g23a167c | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | v0.4.0-3-g23a167c | Conformed to the house template: header block replaced (Kind `journey`, Status `shipped`, Constitution v1.0.0), `**Feature Branch**` and `**Input**` removed; Dependencies folded into References, Open Questions folded into Known Divergences; ownership list restated file by file with the frontend shell subpackages, `internal/repository/interfaces.go`, `internal/worker/jobs/deps.go` and the shared test/type files added, and `web/src/api/client.ts` moved to References. Withdrew FR-033 (credential rate-limit tiers → 001 FR-041/FR-042) and FR-035 (trusted-proxy keying → 001 FR-044) as labelled cross-references; narrowed FR-068 to the landing page, leaving `/setup` to 004 FR-033. Corrected the claim that the landing page was the only server-rendered page loading a CDN asset (`setup-guide.html:7` does too) in both Edge Cases and Assumptions. Moved every admission out of Edge Cases and Assumptions into Known Divergences and added the unenforced-requirement inventory. | — |
 | 2026-08-07 | unreleased | FR-062 extended: `openCLIDatabase` now returns the loaded `*config.Config` alongside the connection, and the unmigrated-schema refusal is required to happen before any password prompt (`set-password` opens the database first). Enforcer citations for `cmd/server/cli_test.go` re-anchored after the file grew a database fixture. | D3 |
