@@ -61,6 +61,59 @@ test('merge — the typed decisions survive the merge', async ({ page }) => {
   await a.dispose()
 })
 
+test('the edit form guards unsaved changes and keeps a draft (FR-022, FR-023)', async ({ page }) => {
+  await page.goto('/app/')
+  const a = await api(page)
+
+  const found = await waitFor(
+    async () => (await (await a.get('/api/v1/contacts', { params: { q: 'Geo' } })).json()).contacts,
+    (contacts) => contacts.length >= 1,
+    { label: 'the seeded GEO contact' },
+  )
+  const contact = found[0]
+
+  await page.goto(`/app/contacts/${contact.id}/edit`)
+  const emailInput = page.getByPlaceholder('name@example.com')
+  const originalEmail = await emailInput.inputValue()
+
+  // FR-022: a malformed email row says so on blur, below the field.
+  await emailInput.fill('not-an-email')
+  await emailInput.blur()
+  await expect(page.getByText('This does not look like an email address.')).toBeVisible()
+
+  // The submit is refused: no navigation, no request.
+  await page.getByRole('button', { name: 'Update' }).click()
+  await expect(page).toHaveURL(new RegExp(`/contacts/${contact.id}/edit$`))
+
+  await emailInput.fill(originalEmail)
+
+  // FR-023: unsaved changes ask before route leave.
+  await page.getByLabel('Note').fill('unsaved guard test')
+  await page.getByRole('link', { name: 'List' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page).toHaveURL(new RegExp(`/contacts/${contact.id}/edit$`))
+
+  // Leaving writes the draft and lets the navigation through.
+  await page.getByRole('link', { name: 'List' }).click()
+  await page.getByRole('button', { name: 'Leave' }).click()
+  await expect(page).toHaveURL(/\/contacts$/)
+
+  // The draft is offered on return, not applied.
+  await page.goto(`/app/contacts/${contact.id}/edit`)
+  await expect(page.getByText(/unsaved draft/i)).toBeVisible()
+  await page.getByRole('button', { name: 'Restore draft' }).click()
+  await expect(page.getByLabel('Note')).toHaveValue('unsaved guard test')
+
+  // Saving the restored draft is a real save — the GEO property survives it.
+  await page.getByRole('button', { name: 'Update' }).click()
+  await expect(page).toHaveURL(new RegExp(`/contacts/${contact.id}$`))
+  const after = await (await a.get(`/api/v1/contacts/${contact.id}`)).json()
+  expect(after.geo).toBeTruthy()
+  await a.dispose()
+})
+
 test('conflict resolution — a remote change against a local edit queues, then resolves', async ({ page }) => {
   await page.goto('/app/')
   const a = await api(page)

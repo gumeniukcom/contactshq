@@ -4,9 +4,21 @@
     gate stays (FR-004, spec 008 FR-084): the confirm button stays disabled until the
     exact word is typed. Initial focus is Cancel (FR-023b): a destructive dialog must
     not open armed.
+
+    Fully controlled: `show` is the only thing that opens or closes this dialog, and
+    the only events that leave it are a person's explicit ones — the Cancel button,
+    the action button, and Escape. The root's update:open is deliberately not wired:
+    Reka emits it a frame AFTER a dialog closes (the Presence exit), which lands on
+    whatever dialog opened next and answered it — the route-leave guard's question
+    was being cancelled by the ghost of the previous one. Outside clicks are refused
+    for the same reason: the click that opens a guard dialog arrives outside it.
   -->
-  <AlertDialog :open="show" @update:open="(o) => !o && $emit('cancel')">
-    <AlertDialogContent>
+  <AlertDialog :open="show">
+    <AlertDialogContent
+      @escape-key-down.prevent="!loading && $emit('cancel')"
+      @interact-outside.prevent
+      @pointerdown-outside.prevent
+    >
       <AlertDialogHeader>
         <AlertDialogTitle>{{ title }}</AlertDialogTitle>
         <AlertDialogDescription>{{ message }}</AlertDialogDescription>
@@ -27,7 +39,7 @@
       </div>
 
       <AlertDialogFooter>
-        <AlertDialogCancel :disabled="loading" @click="cancel">Cancel</AlertDialogCancel>
+        <AlertDialogCancel :disabled="loading" @click="$emit('cancel')">Cancel</AlertDialogCancel>
         <AlertDialogAction
           :class="
             confirmVariant === 'danger' ? 'bg-destructive text-white hover:bg-destructive/90' : undefined
@@ -80,7 +92,7 @@ const props = withDefaults(
   },
 )
 
-const emit = defineEmits<{
+defineEmits<{
   confirm: []
   cancel: []
 }>()
@@ -94,9 +106,4 @@ watch(
     if (val) typed.value = ''
   },
 )
-
-function cancel() {
-  typed.value = ''
-  emit('cancel')
-}
 </script>

@@ -15,6 +15,7 @@
         :disabled="disabled"
         :autocomplete="autocomplete"
         :aria-invalid="!!error"
+        :aria-describedby="error ? errorId : undefined"
         :class="cn(error && 'border-destructive', type === 'password' && 'pr-9')"
         @update:model-value="$emit('update:modelValue', String($event))"
       />
@@ -49,7 +50,7 @@
         </svg>
       </button>
     </div>
-    <p v-if="error" class="mt-1 text-sm text-destructive" role="alert">{{ error }}</p>
+    <p v-if="error" :id="errorId" class="mt-1 text-sm text-destructive" role="alert">{{ error }}</p>
   </div>
 </template>
 
@@ -85,6 +86,7 @@ defineEmits<{
 }>()
 
 const inputId = computed(() => props.id ?? `in-${useId()}`)
+const errorId = computed(() => `${inputId.value}-error`)
 const visible = ref(false)
 const inputType = computed(() => {
   if (props.type === 'password') return visible.value ? 'text' : 'password'

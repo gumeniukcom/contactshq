@@ -51,7 +51,10 @@ describe('ContactCreateView — a refused create must say so', () => {
     await flushPromises()
 
     expect(createContact).toHaveBeenCalledTimes(1)
-    expect(toastError).toHaveBeenCalledWith('invalid request body')
+    // FR-022: one alert at the top of the form — the toast channel is not used.
+    expect(toastError).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('invalid request body')
+    expect(form.props('serverError')).toBe('invalid request body')
     expect(push).not.toHaveBeenCalled()
   })
 

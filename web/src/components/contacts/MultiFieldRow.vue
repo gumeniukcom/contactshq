@@ -6,13 +6,13 @@
       No {{ addLabel || label?.toLowerCase() }}
     </div>
 
-    <div v-for="(item, i) in modelValue" :key="i" class="flex items-center gap-2">
+    <div v-for="(item, i) in modelValue" :key="i" class="flex items-start gap-2">
       <!-- Type selector -->
       <select
         v-if="typeOptions && typeOptions.length"
         :value="item.type"
         :aria-label="`${label} type`"
-        class="w-28 flex-shrink-0 rounded-md border border-input bg-background text-foreground focus:border-ring focus:ring-ring sm:text-sm px-2 py-2"
+        class="w-28 flex-shrink-0 rounded-md border border-input bg-background text-foreground focus:border-ring focus:ring-ring sm:text-sm px-2 py-2 mt-1"
         @change="updateType(i, ($event.target as HTMLSelectElement).value)"
       >
         <option value="">—</option>
@@ -21,19 +21,29 @@
         </option>
       </select>
 
-      <!-- Value input -->
-      <Input
-        :type="inputType || 'text'"
-        :model-value="item.value"
-        :placeholder="placeholder"
-        class="flex-1"
-        @update:model-value="(v: string | number) => updateValue(i, String(v))"
-      />
+      <!-- Value input. Errors are checked on blur (FR-022) and shown below the
+           field with aria-invalid and aria-describedby. -->
+      <div class="flex-1">
+        <Input
+          :id="`${rowId(i)}`"
+          :type="inputType || 'text'"
+          :model-value="item.value"
+          :placeholder="placeholder"
+          :aria-invalid="rowError(i) ? 'true' : undefined"
+          :aria-describedby="rowError(i) ? `${rowId(i)}-error` : undefined"
+          :class="cn('flex-1', rowError(i) && 'border-destructive')"
+          @update:model-value="(v: string | number) => updateValue(i, String(v))"
+          @blur="$emit('rowBlur', i)"
+        />
+        <p v-if="rowError(i)" :id="`${rowId(i)}-error`" class="mt-1 text-sm text-destructive" role="alert">
+          {{ rowError(i) }}
+        </p>
+      </div>
 
       <!-- Remove button -->
       <button
         type="button"
-        class="flex-shrink-0 text-muted-foreground hover:text-destructive transition-colors p-1"
+        class="flex-shrink-0 text-muted-foreground hover:text-foreground transition-colors p-1 mt-1"
         :aria-label="`Remove ${label?.toLowerCase()}`"
         @click="remove(i)"
       >
@@ -50,8 +60,10 @@
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue'
 import type { ContactFormField } from '@/types'
 import { Input } from '@/components/ui/input'
+import { cn } from 'cn'
 
 const props = defineProps<{
   modelValue: ContactFormField[]
@@ -60,11 +72,26 @@ const props = defineProps<{
   inputType?: string
   typeOptions?: string[]
   addLabel?: string
+  /** Per-row validation messages, keyed by row index (FR-022). */
+  errors?: Record<number, string>
+  /** Stable id prefix for the row inputs, so a failed submit can focus them. */
+  idPrefix?: string
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: ContactFormField[]]
+  /** A row's value input lost focus — the moment blur rules are checked. */
+  rowBlur: [index: number]
 }>()
+
+function rowError(i: number): string | undefined {
+  return props.errors?.[i]
+}
+
+const uid = useId()
+function rowId(i: number): string {
+  return `${props.idPrefix ?? uid}-row-${i}`
+}
 
 function updateValue(i: number, value: string) {
   const arr = [...props.modelValue]

@@ -884,12 +884,12 @@ sequenceDiagram
 
 ## Status
 
-draft, in implementation — Release 1 is complete and Release 2's scope (the contacts
-list on the table kit — table and cards, URL state, selection, row actions — and the
-contact view) is landed on `spec/010-web-shell`, unmerged. Remaining releases: the
-contact form's states and guards (Release 3), the optional re-clothed screens
-(Release 4). The delivery plan is a sequence of releases, each shippable in a week or
-less, because this project ships in bursts:
+draft, in implementation — Releases 1, 2 and 3 are complete on `spec/010-web-shell`,
+unmerged: the shell and design system, the contacts list on the table kit with the
+contact view, and the contact form's states and guards. Remaining: Release 4, the
+optional re-clothed screens (dashboard, sign-in, per-screen PRs). The delivery plan
+is a sequence of releases, each shippable in a week or less, because this project
+ships in bursts:
 
 | Release | Scope | Exit condition | Est. |
 |---|---|---|---|
@@ -942,6 +942,16 @@ Owned by this spec:
   (`ContactListView.vue`, the table, the cards) stays spec 002's — a restyle
   changes no owner.
 - `web/src/components/contacts/list-state.spec.ts`
+- `web/src/components/contacts/form-rules.ts` — FR-022's named client-side rules
+  for the contact form (email shape, URL shape, one value per row), with its
+  spec. `contact-draft.ts` with its spec and `use-form-guard.ts` are FR-023's:
+  the sessionStorage draft keyed by contact id, and the route-leave/tab-close
+  guard that parks the navigation in a promise. The form itself
+  (`ContactForm.vue`) stays spec 002's.
+- `web/src/components/contacts/form-rules.spec.ts`
+- `web/src/components/contacts/contact-draft.ts`
+- `web/src/components/contacts/contact-draft.spec.ts`
+- `web/src/components/contacts/use-form-guard.ts`
 
 Spec 008 withdrew FR-075 to FR-086 as labelled cross-references — each restated here
 (FR-008 to FR-014) or, for the two that were always spec 001's in disguise
@@ -1024,6 +1034,17 @@ spec's.
   `web/src/components/contacts/BulkActionBar.spec.ts` — select-all's stated
   scope (FR-018's label half); the Export cap is exercised by the same
   component's disabled state.
+- Landed enforcers, Release 3 (vitest, run by the Frontend CI job):
+  `web/src/components/contacts/form-rules.spec.ts` — FR-022's named rules:
+  email shape, URL shape, one value per row (the lone blank placeholder row is
+  the fresh form, not an error).
+  `web/src/components/contacts/contact-draft.spec.ts` — FR-023's draft: the
+  round-trip, per-contact keys, and a corrupt payload reading as no draft
+  rather than a crash.
+  `web/e2e/locks.spec.ts`'s form-guard flow — a malformed email says so on
+  blur and the submit is refused; unsaved changes ask before route leave
+  (Stay keeps the form, Leave writes the draft); the draft is offered on
+  return, restored, and saving it is a real save.
 - Planned enforcers: the typed-word confirm's disabled state, Escape and focus
   return; theme persistence; SC-007's scroll-restore pair.
 - The two ratchet lints of FR-005, the frozen-script hash of FR-025 and the no-swallowed-
@@ -1073,3 +1094,4 @@ spec's.
 | 2026-12-10 | unreleased | The lock flows and the axe scan landed as the E2E job and `make e2e`: five flows (sign-in, GEO round-trip, merge, conflict resolution, replace-restore) against the built binary with one worker, no retries, one shared login, and a mock CardDAV provider; the axe scan covers all 25 authenticated routes in both themes. Driving it clean fixed what the scan found: the avatar palette and the success token were below 4.5:1, the merge and conflict screens' tinted panels muted their secondary text into failure, and a sweep for unregistered components found five views that had been silently rendering broken custom elements for want of an import — the conflicts status filter, the backup retention field, both pipeline forms' name fields, the Google step's account select and the contact form's email/phone value fields (amended in specs 002, 005 and 006). | — |
 | 2026-12-10 | unreleased | The ownership transfer completed: spec 008 withdrew FR-075 to FR-086 as labelled cross-references and the shell paths moved into this spec's Code Paths. Release 1's scope is complete — awaiting merge and tag. | — |
 | 2026-12-10 | unreleased | Release 2: the contacts list on the table kit and the contact view. FR-015/FR-016 land as `components/contacts/list-state.ts` (claimed here — the kit; the screen stays 002's) with `view=table\|cards` in the URL amending 002 FR-044; FR-017 lands as the store's request sequence; FR-018 lands as the bulk bar's Export cap; FR-019 lands as the row actions menu and the name-as-link, amending 002 FR-045; FR-020's headers are keyboard-sortable buttons with `aria-sort`; FR-021's skeletons wait 300ms; the contact view re-clothes to the hero + Details/About layout of the diagram with Delete in the overflow menu. | — |
+| 2026-12-10 | unreleased | Release 3: the contact form's states and guards. FR-022 lands as `form-rules.ts` (blur-checked, below the field, `aria-invalid`/`aria-describedby`) and the one-alert server error with focus moved to it — the toast channel is no longer doubled; the form's sections take the diagram's order with a sticky Cancel/Save footer and no danger-coloured control. FR-023 lands as `use-form-guard.ts` (route-leave asks park the navigation in a promise; tab close asks through beforeunload) and `contact-draft.ts` (the sessionStorage draft, keyed by contact id, offered on return). The ConfirmDialog became fully controlled while making the guard work: Reka's `update:open` fires a frame after a dialog closes (the Presence exit), and that ghost answer was cancelling the next dialog's question; only a person's explicit events — Cancel, the action button, Escape — leave it now, and outside clicks are refused because the click that opens a guard dialog lands outside it. | — |

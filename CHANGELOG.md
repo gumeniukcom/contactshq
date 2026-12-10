@@ -51,8 +51,35 @@ changes may appear in a minor release.
 - **An E2E job and `make e2e`: the lock flows and the axe scan**, run against the built
   binary with one worker, no retries, one shared login and a scratch database — sign-in,
   the contact form's GEO round-trip, the duplicates merge with its typed-word confirm,
-  conflict resolution through a mock CardDAV provider, and the locked replace-restore
-  dialog that refuses Escape mid-restore.
+  conflict resolution through a mock CardDAV provider, the locked replace-restore
+  dialog that refuses Escape mid-restore, and the list's back-restore (URL state, rows
+  and scroll).
+
+### Changed (Release 2 — the contacts list and the contact view)
+
+- **The list's state lives in the URL** (`?q&page&limit&sort=name:desc&category=a&category=b&org&has_email&view=cards`):
+  one kit parses and normalises it, mutations replace the URL and only opening a row
+  pushes, a superseded response is discarded, and going back from a contact restores
+  the rows, the page, the sort and the scroll offset. The view/table/cards choice moved
+  from a stored preference into the URL. Each row's actions — view, edit, vCard, QR,
+  delete — live in a menu that is its own tab stop; the name is a real link and the row
+  is not clickable. Headers are keyboard-sortable buttons carrying `aria-sort`.
+- **The contact view** wears the target layout: a hero with the 96px avatar and the
+  primary values, Details and About columns, and delete in the overflow menu instead of
+  a filled red button.
+
+### Changed (Release 3 — the contact form)
+
+- **The form's states and guards**: client-side rules checked on blur (email shape,
+  URL shape, one value per row) shown below the field; a rejected save shows the
+  server's message in one alert with focus moved to it, instead of a toast; unsaved
+  changes ask before route leave and before tab close; and leaving writes a
+  sessionStorage draft keyed by contact id, offered when the owner returns. The form's
+  sections take the target order with a sticky Cancel/Save footer.
+- **The shared confirm dialog is now fully controlled** — only a person's explicit
+  Cancel, action click or Escape closes it. Reka emits `update:open` a frame after a
+  dialog closes (the Presence exit), and that ghost event was cancelling the next
+  dialog the route-leave guard opened before anyone read it.
 
 ## [0.6.0] — 2026-12-08
 
