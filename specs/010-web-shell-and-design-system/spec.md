@@ -905,26 +905,41 @@ screens stay on tokens, and this spec's status becomes `partial`, naming what sh
 
 ## Code Paths
 
-Ownership moves with implementation, and never as an overlapping claim. Landed on this
-spec's branch so far:
+The transfer from spec 008 completed with Release 1: claims moved, never overlapped —
+008 keeps the Go side, the build files (`web/vite.config.ts`,
+`web/vitest.config.ts`, `web/vite.gitkeep.spec.ts`), the embed directory, the
+`.gitkeep` and `web/src/lib/utils.ts` (the `cn` the registry imports; see
+References there).
 
-- `web/src/stores/sidebarCounts.ts` — FR-009's pending-count store; new with this spec,
-  claimed on landing (the gate requires every tracked path to have one owner, and the
-  feature specs own only their own stores).
+Owned by this spec:
+
+- `web/src/App.vue`
+- `web/src/main.ts`
+- `web/src/env.d.ts`
+- `web/src/style.css`
+- `web/src/types/index.ts`
+- `web/src/test/setup.ts`
+- `web/src/router/`
+- `web/src/composables/`
+- `web/src/components/layout/`
+- `web/src/components/ui/`
+- `web/src/utils/cron.ts`
+- `web/src/utils/cron.spec.ts`
+- `web/src/utils/date.ts`
+- `web/src/utils/format.ts`
+- `web/src/utils/format.spec.ts`
+- `web/src/views/NotFoundView.vue`
+- `web/src/stores/sidebarCounts.ts` — FR-009's pending-count store; new with this spec
+  (the gate requires every tracked path to have one owner, and the feature specs own
+  only their own stores).
 - `web/src/views/ForbiddenView.vue` — FR-013's 403 page; new with this spec.
 - `web/src/views/ErrorView.vue` — FR-013's general page; new with this spec.
-  `web/src/router/chunk.ts` and its spec sit inside `router/`, 008's directory claim;
-  `NotFoundView.vue` is 008's, in the transfer list — the catch-all route itself moved
-  into the layout's children here.
+  `web/src/router/chunk.ts` and its spec sit inside `router/`, this spec's directory
+  claim.
 
-The transfer below completes when Release 1 is tagged — the paths are already implemented
-from this spec's releases on the branch but stay owned by 008 until the move, in the merge
-that flips them. From 008 this spec takes: `App.vue`, `main.ts`, `env.d.ts`, `style.css`,
-`types/index.ts`, `test/setup.ts`, `router/`, `composables/`, `components/layout/`, the
-directory `components/ui/`, the cron, date and format utilities, and `NotFoundView.vue`.
-Spec 008 withdraws FR-075 to FR-086 as labelled cross-references — each one is either
-restated here (FR-008 to FR-014) or dropped by name in that PR — and keeps the Go side,
-the build files, the embed directory and the `.gitkeep`. Files the gate does not audit
+Spec 008 withdrew FR-075 to FR-086 as labelled cross-references — each restated here
+(FR-008 to FR-014) or, for the two that were always spec 001's in disguise
+(FR-076 and FR-077), dropped in 001's favour. Files the gate does not audit
 (`web/index.html`, `package.json`, `eslint.config.js`, the `tsconfig` files, the new
 `components.json`, `playwright.config.ts`, `web/e2e/`) are edited under this spec and
 listed under References. Domain views stay with their specs: a restyle changes no owner,
@@ -1041,3 +1056,4 @@ spec's.
 | 2026-12-10 | unreleased | Implementation began: Release 1 stages 1–6 landed on `spec/010-web-shell` (tokens and brand, primitives and adapters, the native-control sweep, the shell with focus and title management, the registry sidebar with the collapsed rail pinned at 56px). FR-009's count store became this spec's first Code Paths claim; the Enforced By list now names the three landed shell specs. A live browser check caught the stage-5 immediate watch dying in a temporal dead zone — the title stayed "ContactsHQ" and focus never reached main on a fresh page load; fixed with the titles table moved above the watch and a regression spec (AppLayout.spec.ts). | — |
 | 2026-12-10 | unreleased | FR-029 landed: the public pages' brand values and typeface were already the pins, so spec 008 FR-068 and spec 004 FR-033 were amended to name this spec as the authority — no code changed. FR-013 landed: the admin guard shows a 403 screen inside the layout instead of silently redirecting (amends spec 008 FR-075); the 404 catch-all moved into the layout's children; a failed lazy-chunk load after a redeploy reloads once, then shows the general page. `ForbiddenView.vue` and `ErrorView.vue` claimed. | — |
 | 2026-12-10 | unreleased | The lock flows and the axe scan landed as the E2E job and `make e2e`: five flows (sign-in, GEO round-trip, merge, conflict resolution, replace-restore) against the built binary with one worker, no retries, one shared login, and a mock CardDAV provider; the axe scan covers all 25 authenticated routes in both themes. Driving it clean fixed what the scan found: the avatar palette and the success token were below 4.5:1, the merge and conflict screens' tinted panels muted their secondary text into failure, and a sweep for unregistered components found five views that had been silently rendering broken custom elements for want of an import — the conflicts status filter, the backup retention field, both pipeline forms' name fields, the Google step's account select and the contact form's email/phone value fields (amended in specs 002, 005 and 006). | — |
+| 2026-12-10 | unreleased | The ownership transfer completed: spec 008 withdrew FR-075 to FR-086 as labelled cross-references and the shell paths moved into this spec's Code Paths. Release 1's scope is complete — awaiting merge and tag. | — |

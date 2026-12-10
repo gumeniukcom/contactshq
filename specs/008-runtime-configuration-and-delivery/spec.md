@@ -707,49 +707,52 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 
 **Web application shell**
 
-- **FR-075**: The SPA MUST be served under the base path `/app/`, MUST redirect an unauthenticated
-  visitor to the login screen, MUST stop a non-administrator at admin routes with a 403 screen in
-  the shell (amended by **spec 010** FR-013: the guard used to redirect silently to the dashboard,
-  which read as a broken link), MUST load the current user once per session, and MUST render a
-  not-found screen for an unknown URL (`web/src/router/index.ts:4-5`, `:150-173`,
-  `web/src/views/NotFoundView.vue`).
-- **FR-076**: The API client MUST attach the stored access token to every request, and on a `401`
-  MUST attempt exactly one token refresh, queue concurrent failures behind it, retry the original
-  request on success, and clear the session and return to the login screen on failure or when there
-  is no refresh token (`web/src/api/client.ts:9-82`). *(The session mechanism itself is spec 001
-  FR-051/FR-052 and `web/src/api/client.ts` is 001's path; it is restated here because the shell's
-  behaviour depends on it — see Known Divergences.)*
-- **FR-077**: The client MUST extract a human-readable message from the `{"error": "..."}` envelope
-  and fall back to the transport error — the SPA's dependence on that shape is what makes FR-026 a
-  contract rather than a convention (`web/src/api/client.ts:84-93`).
-- **FR-078**: Every authenticated screen MUST render inside one layout — sidebar, header, scrollable
-  main region — with a spinner while a lazily loaded screen resolves; the sidebar MUST collapse
-  behind an overlay on small screens and MUST show live counts of pending duplicates and conflicts,
-  refreshed on navigation (`web/src/components/layout/AppLayout.vue`, `Sidebar.vue`, `Header.vue`,
-  `NavLink.vue`).
-- **FR-079**: The interface MUST be built on semantic colour tokens with a full dark theme, MUST
-  offer light, dark and system modes, MUST persist the choice, and MUST follow the operating system
-  live while in system mode (`web/src/style.css`, `web/src/composables/useTheme.ts`).
-- **FR-080**: Transient outcomes MUST be reported through one shared toast queue, rendered once and
-  auto-dismissed after four seconds, with a manual dismiss and a polite live region
-  (`web/src/composables/useToast.ts`, `web/src/components/ui/AppToast.vue`).
-- **FR-081**: A modal MUST be marked as a dialog, MUST keep keyboard focus inside itself, MUST close
-  on Escape, and MUST return focus where it was (`web/src/components/ui/AppModal.vue`,
-  `web/src/composables/useFocusTrap.ts`).
-- **FR-082**: Navigation MUST show a progress indicator, delayed enough not to flash on a fast
-  transition (`web/src/components/ui/RouteProgress.vue`).
-- **FR-083**: Schedules MUST be edited through one shared control offering presets plus a custom
-  cron expression, with a plain-language rendering of the current value, used by pipelines, backups
-  and duplicate detection alike (`web/src/components/ui/ScheduleInput.vue`,
-  `web/src/utils/cron.ts`).
-- **FR-084**: One shared confirmation dialog MUST support requiring the user to type a specific word
-  before the destructive action becomes available (`web/src/components/ui/ConfirmDialog.vue`).
-- **FR-085**: Dates MUST be rendered in one place and one format (`YYYY.MM.DD`, optionally with
-  `HH:MM`) so screens do not drift apart (`web/src/utils/date.ts`). Sizes, durations and relative
-  times MUST likewise have one implementation each (`web/src/utils/format.ts`).
-- **FR-086**: A test MUST fail the build when a screen exists under the views directory with no
-  route pointing at it — a whole feature was once built, shipped and unreachable
-  (`web/src/router/routes.spec.ts`).
+*The shell section was transferred to spec 010 with Release 1 of that spec: the FRs below
+are retained as labelled cross-references, and the numbers are never reused, so an external
+citation cannot silently point at a different rule. Spec 010 owns the paths
+(`components/layout/`, `components/ui/`, `router/`, `composables/`, the shell SFCs and the
+cron, date and format utilities); this spec keeps the Go side, the build files, the embed
+directory and the `.gitkeep`.*
+
+- **FR-075**: *Withdrawn — split.* The SPA MUST be served under the base path `/app/` — that
+  serving half is this spec's (it is the Go mount); the shell behaviours it used to carry
+  (redirecting an unauthenticated visitor to the login screen, stopping a non-administrator
+  at admin routes with a 403, loading the current user once per session, rendering the
+  not-found screen) are **spec 010** FR-008, FR-012 and FR-013
+  (`internal/web/handler.go`, `web/src/router/index.ts`).
+- **FR-076**: *Withdrawn — cross-reference only.* The API client's token attachment and
+  401-refresh-detour behaviour is **spec 001** FR-051/FR-052, whose path
+  `web/src/api/client.ts` is; this spec had restated it only because the shell depends on
+  it. The restatement is retired — the divergence that called for this withdrawal is
+  resolved by it.
+- **FR-077**: *Withdrawn — cross-reference only.* The client's extraction of a
+  human-readable message from the `{"error": "..."}` envelope is **spec 001**'s (the client
+  is its path). The envelope itself stays this spec's FR-026: the Go side is the contract.
+- **FR-078**: *Withdrawn — cross-reference only.* One layout — sidebar, header, scrollable
+  main, spinner for lazy screens, collapsing sidebar, live pending counts — is **spec 010**
+  FR-008 through FR-010.
+- **FR-079**: *Withdrawn — cross-reference only.* Semantic colour tokens, the dark theme,
+  light/dark/system modes and live system-following are **spec 010** FR-003, FR-011 and
+  FR-027.
+- **FR-080**: *Withdrawn — cross-reference only.* The shared toast queue — rendered once,
+  four-second success dismissals, manual dismiss, polite live region — is **spec 010**
+  FR-014.
+- **FR-081**: *Withdrawn — cross-reference only.* The modal's dialog semantics, focus trap,
+  Escape and focus return — plus the locked refusal this spec never asked for — are
+  **spec 010** FR-004.
+- **FR-082**: *Withdrawn — cross-reference only.* The route progress indicator is
+  **spec 010** FR-014.
+- **FR-083**: *Withdrawn — cross-reference only.* The shared schedule control with presets,
+  a custom cron expression and a plain-language rendering is **spec 010**'s (the primitive
+  and `utils/cron.ts` are its paths now).
+- **FR-084**: *Withdrawn — cross-reference only.* The typed-word confirmation dialog is
+  **spec 010** FR-004 and FR-023b.
+- **FR-085**: *Withdrawn — cross-reference only.* One implementation each for dates,
+  sizes, durations and relative times is **spec 010**'s (`utils/date.ts`, `utils/format.ts`
+  are its paths now).
+- **FR-086**: *Withdrawn — cross-reference only.* The test that fails the build when a view
+  has no route, and the route-to-sidebar coverage rule that extends it, are **spec 010**
+  (`web/src/router/routes.spec.ts`, `nav.spec.ts`).
 
 ### Key Entities
 
@@ -858,8 +861,9 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 - **The vCard encoder and its documented escaping gap.** Spec 003.
 - **The public CardDAV setup guide's content and its `/setup` route as a user-facing promise.**
   Spec 004 FR-033.
-- **The Vue stores, the per-feature API modules and every screen under `web/src/views/`** except
-  `NotFoundView.vue`. Owned by the feature specs; this spec owns only the shell they render inside.
+- **The Vue stores, the per-feature API modules and every screen under `web/src/views/`**.
+  Owned by the feature specs; the shell they render inside is **spec 010**'s since that spec's
+  Release 1 (the withdrawn FR-075 to FR-086 are the cross-references).
 
 ## Assumptions
 
@@ -952,32 +956,19 @@ Owned by this spec:
 - `docker-compose.yml`
 - `.goreleaser.yaml`
 - `.github/workflows/ci.yml`
-- `web/src/App.vue`
-- `web/src/main.ts`
-- `web/src/env.d.ts`
-- `web/src/style.css`
-- `web/src/types/index.ts`
-- `web/src/test/setup.ts`
 - `web/src/lib/utils.ts`
 - `web/vite.config.ts`
 - `web/vite.gitkeep.spec.ts`
 - `web/vitest.config.ts`
-- `web/src/router/`
-- `web/src/composables/`
-- `web/src/components/layout/`
-- `web/src/components/ui/`
-- `web/src/utils/cron.ts`
-- `web/src/utils/cron.spec.ts`
-- `web/src/utils/date.ts`
-- `web/src/utils/format.ts`
-- `web/src/utils/format.spec.ts`
-- `web/src/views/NotFoundView.vue`
 
-`web/src/router/`, `web/src/composables/`, `web/src/components/layout/` and
-`web/src/components/ui/` are subpackages of `web/src`, not the dense tree itself — every file
-inside each is shell machinery with no feature of its own. Migrations `003`–`019` and `021`–`025`
-belong to the feature specs that introduced them; `011` and `019` are cited under Known
-Divergences only.
+The web shell paths this spec used to own — `web/src/App.vue`, `web/src/main.ts`,
+`web/src/env.d.ts`, `web/src/style.css`, `web/src/types/index.ts`,
+`web/src/test/setup.ts`, `web/src/router/`, `web/src/composables/`,
+`web/src/components/layout/`, `web/src/components/ui/`, `web/src/utils/cron.ts` with
+its spec, `web/src/utils/date.ts`, `web/src/utils/format.ts` with its spec, and
+`web/src/views/NotFoundView.vue` — moved to spec 010 with that spec's Release 1
+(see its Code Paths). Migrations `003`–`019` and `021`–`025` belong to the feature
+specs that introduced them; `011` and `019` are cited under Known Divergences only.
 
 ## References
 
@@ -1283,11 +1274,11 @@ tests that do not exist.
   release body) are verified by reading `docker-compose.yml`, `.goreleaser.yaml` and
   `.github/workflows/release.yml`, never by running them on a pull request. SC-018 and SC-020 rest
   on the same reading.
-- **FR-078 through FR-082 and FR-084 have no tests.** There is no test file anywhere under
-  `web/src/components/layout/`, `web/src/components/ui/` or `web/src/composables/`. The layout,
-  the sidebar badges, the theme system, the toast queue, the focus trap, the route progress bar and
-  the typed-word confirmation are all review-only. Only the `humanizeCron` half of FR-083 and the
-  `format.ts` half of FR-085 are covered.
+- **FR-078 through FR-082 and FR-084 had no tests — resolved by the transfer.** Spec 010's
+  Release 1 landed the shell's own suite (the sidebar, the layout's title and focus, the locked
+  modal, the guard, the reload-once rule) plus the E2E lock flows and the axe scan; the paths
+  moved to that spec with them. The divergence is kept, renamed, because it explains why the
+  shell's requirements are now enforced by 010's witnesses rather than this spec's.
 - **Trusted-proxy handling has to be applied twice and nothing enforces that the two stay in step.**
   Fiber's configuration does not reach the `/dav` mount, which is adapted from a `net/http` handler
   and does its own client attribution (`cmd/server/main.go:285-288`,
@@ -1310,11 +1301,10 @@ tests that do not exist.
 
 **Ownership still to settle**
 
-- **FR-076 restates a rule spec 001 owns.** `web/src/api/client.ts` is 001's path and 001 FR-051 /
-  FR-052 state the refresh flow. FR-076 is kept here because User Story 9 is meaningless without
-  it, but two normative statements of one rule is what constitution Principle VII forbids. The
-  clean resolution is to withdraw FR-076 the way FR-033 and FR-035 were withdrawn; it has not been
-  done because 001's own repair is already published against the current numbering.
+- **FR-076 restated a rule spec 001 owns — resolved by the transfer.** `web/src/api/client.ts`
+  is 001's path and 001 FR-051/FR-052 state the refresh flow; two normative statements of one rule
+  is what constitution Principle VII forbids. FR-076 is now withdrawn as a cross-reference to
+  001, the resolution this divergence asked for.
 - **`.github/workflows/release.yml` and `scripts/release-notes.sh` are named by FR-072 but are not
   in this spec's ownership list.** They are the other half of the delivery chain and no other
   domain plausibly owns them. They must be claimed here or listed in `specs/UNCLAIMED.md` — which
@@ -1331,6 +1321,7 @@ tests that do not exist.
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | The web shell transferred to spec 010 with that spec's Release 1: FR-075 through FR-086 are withdrawn as labelled cross-references (FR-075 split — the `/app/` base-path serving stays here as the Go mount; FR-076 and FR-077 dropped in spec 001's favour; the rest point at 010's FR-008 to FR-014), and the shell paths (`App.vue`, `main.ts`, `env.d.ts`, `style.css`, `types/index.ts`, `test/setup.ts`, `router/`, `composables/`, `components/layout/`, `components/ui/`, the cron, date and format utilities, `NotFoundView.vue`) moved to 010's Code Paths. The "FR-078 through FR-082 and FR-084 have no tests" divergence is resolved by 010's shell suite and E2E job; the FR-076-restates-001 divergence is resolved by the withdrawal itself. | — |
 | 2026-12-10 | unreleased | FR-013 amended by spec 010 FR-013: the admin guard no longer redirects a non-administrator to the dashboard — it shows a 403 screen inside the shell, naming the missing role. | — |
 | 2026-12-10 | unreleased | FR-068 amended by spec 010 FR-029: the landing page's brand colour and typeface follow spec 010's pins (FR-003, FR-006) instead of this spec's own choice — the values themselves (`#4f46e5`, system stack) were already these, so no code changed; only the authority moved. | — |
 | 2026-08-07 | v0.4.0-3-g23a167c | Initial spec, reconstructed from the implementation at `23a167c`. | — |

@@ -6,6 +6,54 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 uses [Semantic Versioning](https://semver.org/). While the major version is `0`, breaking
 changes may appear in a minor release.
 
+## [0.7.0] — 2026-12-10
+
+### Changed
+
+- **The web console wears a new shell and design system** — Release 1 of
+  [spec 010](specs/010-web-shell-and-design-system/spec.md), the shadcn-admin look on
+  shadcn-vue/Reka UI primitives, built Vue-first (framework decision D1) with the
+  existing indigo brand pinned to accessible values and a system typeface: no third-party
+  font is loaded. Every one of the 25 authenticated screens now renders from the shared
+  primitives — buttons, dialogs, selects, tables and toasts — over oklch tokens with a
+  working dark theme applied before first paint, and `prefers-reduced-motion` disables
+  every remaining transition. The sidebar is the registry sidebar: sixteen grouped
+  destinations with icons, `aria-current` on the current route, a 56px collapsed icon
+  rail that persists across reloads, a sheet below 768px that is unmounted while closed
+  (nothing inside it is tabbable), and pending-duplicate/conflict badges that refresh on
+  path change — never on a query-only change — and hide on failure instead of showing a
+  stale number. The header carries the theme switch, the account menu and the sidebar
+  toggle; main is the scroll container with a 1280px content cap.
+- **The shell owns its error pages.** A non-administrator entering an admin route gets a
+  403 screen in the layout instead of a silent redirect to the dashboard that read as a
+  broken link; the 404 renders inside the shell; and after a redeploy mid-session a lazy
+  chunk that fails to load reloads the page once and only then shows a general error page.
+  Spec 008's FR-075–FR-086 are withdrawn as cross-references to the new spec, which now
+  owns the shell paths.
+
+### Fixed
+
+- **The document title and focus were dead on every fresh page load.** The watch that
+  names the screen and moves focus to main ran into a JavaScript temporal-dead-zone
+  error before it could run, silently — caught in a live browser check, fixed with the
+  titles table moved above the watch, and pinned by a regression test.
+- **Five controls had been inert since the primitive sweep**, rendering as unstyled
+  custom elements for want of an import: the conflicts list's status filter, the backup
+  retention field, both pipeline forms' name fields, the Google step's account select,
+  and the contact form's email/phone value fields. Found by the new axe scan.
+- **Accessibility drift found by the axe scan** (all 25 routes, both themes, now clean):
+  the avatar palette and the success token sat below 4.5:1, the merge and conflict
+  screens' tinted panels muted their secondary text into failure, and selects,
+  checkboxes and icon buttons across the screens had no accessible names.
+
+### Added
+
+- **An E2E job and `make e2e`: the lock flows and the axe scan**, run against the built
+  binary with one worker, no retries, one shared login and a scratch database — sign-in,
+  the contact form's GEO round-trip, the duplicates merge with its typed-word confirm,
+  conflict resolution through a mock CardDAV provider, and the locked replace-restore
+  dialog that refuses Escape mid-restore.
+
 ## [0.6.0] — 2026-12-08
 
 ### Added
