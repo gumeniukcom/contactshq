@@ -23,7 +23,7 @@ test('sign-in — a wrong password is answered, a right one lands on the dashboa
   await page.getByLabel('Password', { exact: true }).fill(E2E_PASSWORD)
   await page.getByRole('button', { name: 'Sign In' }).click()
 
-  await expect(page.getByRole('heading', { name: /welcome back, e2e admin/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
 
   await page.context().storageState({ path: 'e2e/.auth/user.json' })

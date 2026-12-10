@@ -31,6 +31,17 @@ changes may appear in a minor release.
   Spec 008's FR-075–FR-086 are withdrawn as cross-references to the new spec, which now
   owns the shell paths.
 
+### Changed (Release 4 — the dashboard and sign-in)
+
+- **The dashboard** wears the diagram's four cards (contacts, duplicates, last backup,
+  sync pipelines) with per-card skeletons — a card whose data is unavailable is dropped
+  rather than mocked — plus "Recently updated" (five contacts by `updated_at`, as
+  links) and "Needs attention" (duplicates, conflicts, failed sync runs, alarming
+  backups — each a link). Every figure comes from an existing endpoint; no new one was
+  introduced.
+- **The sign-in card** is 360px, and the server's refusal is one alert with `role=alert`
+  below the button, not a field error.
+
 ### Fixed
 
 - **The document title and focus were dead on every fresh page load.** The watch that

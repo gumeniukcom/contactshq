@@ -43,9 +43,11 @@ test('SC-007 — back from a contact restores the list from the URL, refetched, 
   const rowsAfter = await page.getByRole('link', { name: /Bulk Person/ }).count()
   expect(rowsAfter).toBe(rowsBefore)
 
-  // And the scroll offset came back with them, after the fetch resolved.
-  const scroll = await page.evaluate(() => document.getElementById('main-content')?.scrollTop ?? 0)
-  expect(scroll).toBeGreaterThan(200)
+  // And the scroll offset came back with them, after the fetch resolved — it
+  // lands in a requestAnimationFrame after the rows render, so poll for it.
+  await expect
+    .poll(() => page.evaluate(() => document.getElementById('main-content')?.scrollTop ?? 0))
+    .toBeGreaterThan(200)
   await a.dispose()
 })
 

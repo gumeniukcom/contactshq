@@ -1,12 +1,19 @@
 <template>
+  <!--
+    The sign-in diagram (spec 010): a 360px card centred on the background, no
+    other chrome, 16px margins on mobile, and the server's message as one alert
+    with role=alert below the button — not a field error, because the server
+    refuses the pair, not the email. The card stays generic enough for the
+    backlog's bootstrap sign-up form.
+  -->
   <div class="min-h-screen flex items-center justify-center bg-background px-4">
-    <div class="w-full max-w-md">
+    <div class="w-full max-w-[360px]">
       <div class="text-center mb-8">
         <h1 class="text-3xl font-bold text-foreground">ContactsHQ</h1>
-        <p class="mt-2 text-sm text-muted-foreground">Sign in to your account</p>
+        <p class="mt-2 text-sm text-muted-foreground">Sign in to your instance</p>
       </div>
 
-      <div class="bg-card rounded-lg border border-border p-8">
+      <div class="bg-card rounded-lg border border-border p-6">
         <form class="space-y-4" @submit.prevent="handleLogin">
           <AppInput
             v-model="email"
@@ -15,7 +22,6 @@
             placeholder="you@example.com"
             id="email"
             autocomplete="email"
-            :error="error"
           />
           <AppInput
             v-model="password"
@@ -27,6 +33,13 @@
           />
           <AppButton type="submit" class="w-full" :loading="loading"> Sign In </AppButton>
         </form>
+        <p
+          v-if="error"
+          role="alert"
+          class="mt-4 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-foreground"
+        >
+          {{ error }}
+        </p>
       </div>
     </div>
   </div>

@@ -1,5 +1,5 @@
 import client from './client'
-import type { SyncProvider, SyncConflict } from '@/types'
+import type { SyncProvider, SyncConflict, SyncRun } from '@/types'
 
 export interface ConflictsResponse {
   conflicts: SyncConflict[]
@@ -25,6 +25,10 @@ export function triggerCardDAVSync() {
 
 export function disconnectProvider(id: string) {
   return client.delete(`/sync/providers/${id}`)
+}
+
+export function listSyncHistory(limit = 20) {
+  return client.get<{ syncs: SyncRun[] }>('/sync/history', { params: { limit } })
 }
 
 export function listConflicts(params?: { status?: string; limit?: number; offset?: number }) {
