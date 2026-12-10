@@ -22,7 +22,7 @@ const props = withDefaults(
     firstName?: string
     lastName?: string
     photoUri?: string
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'sm' | 'md' | 'lg' | 'xl'
   }>(),
   {
     firstName: '',
@@ -80,6 +80,7 @@ const sizeClass = computed(
       sm: 'h-8 w-8',
       md: 'h-10 w-10',
       lg: 'h-12 w-12',
+      xl: 'h-24 w-24',
     })[props.size],
 )
 
@@ -89,6 +90,7 @@ const textClass = computed(
       sm: 'text-xs',
       md: 'text-sm',
       lg: 'text-base',
+      xl: 'text-2xl',
     })[props.size],
 )
 </script>

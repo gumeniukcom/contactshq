@@ -1,8 +1,12 @@
 <template>
+  <!--
+    ContactCard (spec 010 FR-019, the cards view): the name is a real link into
+    the contact and the actions menu is the row's own control — the card itself
+    is not a tab stop, matching the table's behaviour.
+  -->
   <div
-    class="bg-card border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
+    class="bg-card border rounded-lg p-4 hover:shadow-md transition-shadow"
     :class="selected ? 'ring-2 ring-ring border-brand' : 'border-border'"
-    @click="$emit('select', contact)"
   >
     <div class="flex items-start gap-3">
       <!-- Checkbox -->
@@ -11,7 +15,7 @@
         type="checkbox"
         :checked="selected"
         class="mt-1 rounded border-input text-brand"
-        @click.stop
+        :aria-label="`Select ${displayName}`"
         @change="$emit('toggleSelect', contact.id)"
       />
 
@@ -23,10 +27,12 @@
       />
       <div class="min-w-0 flex-1">
         <h3 class="text-sm font-semibold text-foreground truncate">
-          <span v-if="contact.name_prefix" class="text-muted-foreground font-normal"
-            >{{ contact.name_prefix }}
-          </span>
-          {{ displayName }}
+          <RouterLink :to="{ name: 'contact-detail', params: { id: contact.id } }" class="hover:underline">
+            <span v-if="contact.name_prefix" class="text-muted-foreground font-normal"
+              >{{ contact.name_prefix }}
+            </span>
+            {{ displayName }}
+          </RouterLink>
           <span v-if="contact.nickname" class="ml-1 text-muted-foreground text-xs font-normal"
             >"{{ contact.nickname }}"</span
           >
@@ -43,7 +49,7 @@
           <span
             v-for="cat in contact.categories.slice(0, 3)"
             :key="cat.id"
-            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-muted text-muted-foreground"
+            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-muted text-foreground"
           >
             {{ cat.value }}
           </span>
@@ -52,14 +58,24 @@
           </span>
         </div>
       </div>
+
+      <!-- The same actions menu the table's rows carry (FR-019). -->
+      <ContactRowActions
+        :contact="contact"
+        @vcard="$emit('vcard', $event)"
+        @qr="$emit('qr', $event)"
+        @delete="$emit('delete', $event)"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import type { Contact } from '@/types'
 import ContactAvatar from './ContactAvatar.vue'
+import ContactRowActions from './ContactRowActions.vue'
 
 const props = defineProps<{
   contact: Contact
@@ -68,7 +84,9 @@ const props = defineProps<{
 }>()
 
 defineEmits<{
-  select: [contact: Contact]
+  vcard: [contact: Contact]
+  qr: [contact: Contact]
+  delete: [contact: Contact]
   toggleSelect: [id: string]
 }>()
 

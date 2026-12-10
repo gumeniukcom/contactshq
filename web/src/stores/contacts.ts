@@ -4,6 +4,7 @@ import * as api from '@/api/contacts'
 import { getApiError } from '@/api/client'
 import type { ContactFacets } from '@/api/contacts'
 import type { Contact, CreateContactInput } from '@/types'
+import { listParamsFromState, type ListState } from '@/components/contacts/list-state'
 
 export const useContactsStore = defineStore('contacts', () => {
   const contacts = ref<Contact[]>([])
@@ -13,69 +14,40 @@ export const useContactsStore = defineStore('contacts', () => {
   // exactly "the address book is empty" lying to the owner. Cleared when a fetch
   // starts, set when one fails, read by the list before any empty state.
   const loadError = ref('')
-
-  // Sort & filter state
-  const sortBy = ref('name')
-  const sortDir = ref<'asc' | 'desc'>('asc')
-  // Search and page live here, not in the view, so going into a contact and coming
-  // back restores them: the list view remounts and re-reads the store. Release 2 of
-  // spec 010 replaces this with the URL.
-  const search = ref('')
-  const page = ref(1)
-  const filterCategory = ref<string[]>([])
-  const filterOrg = ref('')
-  const filterHasEmail = ref(false)
-  const filterHasPhone = ref(false)
-  const perPage = ref(20)
   const facets = ref<ContactFacets | null>(null)
 
-  async function fetchContacts(params?: { page?: number; search?: string }) {
+  // FR-017: the response that lands must belong to the request that is current.
+  // Typing in search replaces the URL state twice in a second; without this
+  // counter, the slower first response would overwrite the newer one's rows.
+  let requestSeq = 0
+
+  /**
+   * Fetches the page the URL describes (FR-015/FR-016/FR-017): the state is
+   * parsed and normalised by the kit, one watcher derives it from the query, and
+   * a response for a superseded state is discarded.
+   */
+  async function fetchContacts(state: ListState) {
+    const seq = ++requestSeq
     loading.value = true
     loadError.value = ''
     try {
-      const pp = perPage.value
-      const page = params?.page ?? 1
-      const apiParams: api.ListContactsParams = {
-        limit: pp,
-        offset: (page - 1) * pp,
-        q: params?.search || undefined,
-        sort_by: sortBy.value,
-        sort_dir: sortDir.value,
-      }
-      if (filterCategory.value.length > 0) {
-        apiParams.category = filterCategory.value.join(',')
-      }
-      if (filterOrg.value) {
-        apiParams.org = filterOrg.value
-      }
-      if (filterHasEmail.value) {
-        apiParams.has_email = 'true'
-      }
-      if (filterHasPhone.value) {
-        apiParams.has_phone = 'true'
-      }
-      const { data } = await api.listContacts(apiParams)
+      const { data } = await api.listContacts(listParamsFromState(state))
+      if (seq !== requestSeq) return
       contacts.value = data.contacts
       total.value = data.total
     } catch (err: unknown) {
+      if (seq !== requestSeq) return
       // Keep the rows we have (stale beats empty), but say what failed: the list
       // renders this instead of its empty state.
       loadError.value = getApiError(err, 'Failed to load contacts')
     } finally {
-      loading.value = false
+      if (seq === requestSeq) loading.value = false
     }
   }
 
   async function fetchFacets() {
     const { data } = await api.getContactFacets()
     facets.value = data
-  }
-
-  function resetFilters() {
-    filterCategory.value = []
-    filterOrg.value = ''
-    filterHasEmail.value = false
-    filterHasPhone.value = false
   }
 
   async function createContact(input: Partial<CreateContactInput>) {
@@ -103,19 +75,9 @@ export const useContactsStore = defineStore('contacts', () => {
     total,
     loading,
     loadError,
-    sortBy,
-    sortDir,
-    search,
-    page,
-    filterCategory,
-    filterOrg,
-    filterHasEmail,
-    filterHasPhone,
-    perPage,
     facets,
     fetchContacts,
     fetchFacets,
-    resetFilters,
     createContact,
     updateContact,
     deleteContact,

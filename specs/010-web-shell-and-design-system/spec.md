@@ -884,12 +884,12 @@ sequenceDiagram
 
 ## Status
 
-draft, in implementation — Release 1's scope is complete on `spec/010-web-shell`, unmerged:
-tokens and brand, the primitives and adapters, the native-control sweep, the shell with
-focus and title management, the registry sidebar, the public pages' brand
-cross-references, the shell's error pages, and the lock flows plus the axe pass as the
-E2E job. The delivery plan is a sequence of releases, each shippable in a week or less,
-because this project ships in bursts:
+draft, in implementation — Release 1 is complete and Release 2's scope (the contacts
+list on the table kit — table and cards, URL state, selection, row actions — and the
+contact view) is landed on `spec/010-web-shell`, unmerged. Remaining releases: the
+contact form's states and guards (Release 3), the optional re-clothed screens
+(Release 4). The delivery plan is a sequence of releases, each shippable in a week or
+less, because this project ships in bursts:
 
 | Release | Scope | Exit condition | Est. |
 |---|---|---|---|
@@ -936,6 +936,12 @@ Owned by this spec:
 - `web/src/views/ErrorView.vue` — FR-013's general page; new with this spec.
   `web/src/router/chunk.ts` and its spec sit inside `router/`, this spec's directory
   claim.
+- `web/src/components/contacts/list-state.ts` — FR-015/FR-016's URL-state kit for
+  the contacts list, with its spec: the one pair that serializes and parses the
+  list's query, the clamps and the whitelist. The screen it drives
+  (`ContactListView.vue`, the table, the cards) stays spec 002's — a restyle
+  changes no owner.
+- `web/src/components/contacts/list-state.spec.ts`
 
 Spec 008 withdrew FR-075 to FR-086 as labelled cross-references — each restated here
 (FR-008 to FR-014) or, for the two that were always spec 001's in disguise
@@ -1008,9 +1014,18 @@ spec's.
   and reports "Done: N imported".
   `web/e2e/axe.spec.ts` — SC-004: no serious or critical axe violation on the 25
   authenticated routes in both themes.
-- Planned enforcers: the typed-word confirm's disabled state, Escape and focus return;
-  theme persistence; the table kit's contract (limit clamp, URL round-trip, select-all
-  scope, stale-response discard).
+- Landed enforcers, Release 2 (vitest, run by the Frontend CI job):
+  `web/src/components/contacts/list-state.spec.ts` — the table kit's contract:
+  the URL round-trip for every state, the limit clamp to the page sizes, the
+  server's sort whitelist (Phone and Tags rejected), invalid values normalised,
+  the repeated-category params and the comma-joined request (FR-015, FR-016).
+  `web/src/stores/contacts.spec.ts` — the stale-response discard (FR-017): a
+  superseded response — success or failure — never overwrites the current rows.
+  `web/src/components/contacts/BulkActionBar.spec.ts` — select-all's stated
+  scope (FR-018's label half); the Export cap is exercised by the same
+  component's disabled state.
+- Planned enforcers: the typed-word confirm's disabled state, Escape and focus
+  return; theme persistence; SC-007's scroll-restore pair.
 - The two ratchet lints of FR-005, the frozen-script hash of FR-025 and the no-swallowed-
   rejection parse of FR-026, all in CI.
 - Request-body assertions for the contact form, merge, conflict and restore flows at the
@@ -1057,3 +1072,4 @@ spec's.
 | 2026-12-10 | unreleased | FR-029 landed: the public pages' brand values and typeface were already the pins, so spec 008 FR-068 and spec 004 FR-033 were amended to name this spec as the authority — no code changed. FR-013 landed: the admin guard shows a 403 screen inside the layout instead of silently redirecting (amends spec 008 FR-075); the 404 catch-all moved into the layout's children; a failed lazy-chunk load after a redeploy reloads once, then shows the general page. `ForbiddenView.vue` and `ErrorView.vue` claimed. | — |
 | 2026-12-10 | unreleased | The lock flows and the axe scan landed as the E2E job and `make e2e`: five flows (sign-in, GEO round-trip, merge, conflict resolution, replace-restore) against the built binary with one worker, no retries, one shared login, and a mock CardDAV provider; the axe scan covers all 25 authenticated routes in both themes. Driving it clean fixed what the scan found: the avatar palette and the success token were below 4.5:1, the merge and conflict screens' tinted panels muted their secondary text into failure, and a sweep for unregistered components found five views that had been silently rendering broken custom elements for want of an import — the conflicts status filter, the backup retention field, both pipeline forms' name fields, the Google step's account select and the contact form's email/phone value fields (amended in specs 002, 005 and 006). | — |
 | 2026-12-10 | unreleased | The ownership transfer completed: spec 008 withdrew FR-075 to FR-086 as labelled cross-references and the shell paths moved into this spec's Code Paths. Release 1's scope is complete — awaiting merge and tag. | — |
+| 2026-12-10 | unreleased | Release 2: the contacts list on the table kit and the contact view. FR-015/FR-016 land as `components/contacts/list-state.ts` (claimed here — the kit; the screen stays 002's) with `view=table\|cards` in the URL amending 002 FR-044; FR-017 lands as the store's request sequence; FR-018 lands as the bulk bar's Export cap; FR-019 lands as the row actions menu and the name-as-link, amending 002 FR-045; FR-020's headers are keyboard-sortable buttons with `aria-sort`; FR-021's skeletons wait 300ms; the contact view re-clothes to the hero + Details/About layout of the diagram with Delete in the overflow menu. | — |

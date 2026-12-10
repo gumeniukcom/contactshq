@@ -15,7 +15,13 @@
     <div class="h-5 w-px bg-muted-foreground/30" />
 
     <button
-      class="inline-flex items-center gap-1.5 text-sm hover:text-brand transition-colors"
+      class="inline-flex items-center gap-1.5 text-sm hover:text-brand transition-colors disabled:pointer-events-none disabled:opacity-50"
+      :disabled="exportDisabled"
+      :title="
+        exportDisabled
+          ? 'Exporting more than 80 contacts at once overflows the request line. Export fewer, or use the full export.'
+          : undefined
+      "
       @click="$emit('export')"
     >
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -54,12 +60,21 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue'
+
+const props = defineProps<{
   selectedCount: number
   /** Rows on the current page — what select-all actually selects. The label says this
    *  scope; offering "Select all 1,214" for a page of 20 is a lie the bulk bar tells. */
   pageCount: number
 }>()
+
+// FR-018: the export endpoint takes ids in the query string, and a selection of
+// a hundred overflows the server's 4 KiB request line (431) — the ids plus the
+// Authorization header no longer fit. Until the endpoint takes ids in a body,
+// the Export action is disabled above the count that fits, with the reason.
+const MAX_EXPORT_SELECTION = 80
+const exportDisabled = computed(() => props.selectedCount > MAX_EXPORT_SELECTION)
 
 defineEmits<{
   selectAll: []

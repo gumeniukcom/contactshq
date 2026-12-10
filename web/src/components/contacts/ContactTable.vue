@@ -28,7 +28,11 @@
             :current-dir="sortDir"
             @sort="$emit('sort', $event)"
           />
-          <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          <!-- Phone carries no sort control (the server cannot sort by it) and is
+               hidden below 1024px, where cards become the only view. -->
+          <th
+            class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider hidden lg:table-cell"
+          >
             Phone
           </th>
           <SortableHeader
@@ -38,18 +42,21 @@
             :current-dir="sortDir"
             @sort="$emit('sort', $event)"
           />
-          <th class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          <!-- Tags carry no sort control and are hidden below 1280px. -->
+          <th
+            class="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider hidden xl:table-cell"
+          >
             Tags
           </th>
-          <th
-            class="px-4 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider"
-          ></th>
+          <th class="px-4 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            <span class="sr-only">Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody class="bg-card divide-y divide-border">
-        <!-- Loading skeleton -->
+        <!-- Loading skeleton: 44px rows, the same shape as the data. -->
         <template v-if="loading">
-          <tr v-for="i in 5" :key="'skeleton-' + i" class="animate-pulse">
+          <tr v-for="i in 20" :key="'skeleton-' + i" class="animate-pulse">
             <td v-if="showCheckboxes" class="px-4 py-3"><div class="h-4 w-4 bg-muted rounded" /></td>
             <td class="px-4 py-3">
               <div class="flex items-center gap-3">
@@ -58,28 +65,16 @@
               </div>
             </td>
             <td class="px-4 py-3"><div class="h-4 w-36 bg-muted rounded" /></td>
+            <td class="px-4 py-3 hidden lg:table-cell"><div class="h-4 w-24 bg-muted rounded" /></td>
             <td class="px-4 py-3"><div class="h-4 w-24 bg-muted rounded" /></td>
-            <td class="px-4 py-3"><div class="h-4 w-24 bg-muted rounded" /></td>
-            <td class="px-4 py-3"><div class="h-4 w-16 bg-muted rounded" /></td>
-            <td class="px-4 py-3"></td>
+            <td class="px-4 py-3 hidden xl:table-cell"><div class="h-4 w-16 bg-muted rounded" /></td>
+            <td class="px-4 py-3"><div class="h-4 w-8 bg-muted rounded ml-auto" /></td>
           </tr>
         </template>
 
-        <!-- Empty state -->
-        <tr v-else-if="contacts.length === 0">
-          <td :colspan="showCheckboxes ? 7 : 6" class="px-4 py-12 text-center text-sm text-muted-foreground">
-            No contacts found
-          </td>
-        </tr>
-
-        <!-- Data rows -->
-        <tr
-          v-else
-          v-for="contact in contacts"
-          :key="contact.id"
-          class="hover:bg-muted/50 cursor-pointer"
-          @click="$emit('select', contact)"
-        >
+        <!-- Data rows: the name is a real link; the row itself is not a tab stop
+             (FR-019), so no cursor-pointer and no row click. -->
+        <tr v-else v-for="contact in contacts" :key="contact.id" class="hover:bg-muted/50">
           <!-- Checkbox -->
           <td v-if="showCheckboxes" class="w-12 px-4 py-3">
             <input
@@ -87,14 +82,16 @@
               :checked="ids.has(contact.id)"
               class="rounded border-input text-brand"
               :aria-label="`Select ${contactName(contact)}`"
-              @click.stop
               @change="$emit('toggleSelect', contact.id)"
             />
           </td>
 
-          <!-- Name with avatar -->
+          <!-- Name with avatar: the link into the contact -->
           <td class="px-4 py-3 whitespace-nowrap">
-            <div class="flex items-center gap-3">
+            <RouterLink
+              :to="{ name: 'contact-detail', params: { id: contact.id } }"
+              class="flex items-center gap-3 group"
+            >
               <ContactAvatar
                 :first-name="contact.first_name"
                 :last-name="contact.last_name"
@@ -102,7 +99,7 @@
                 size="sm"
               />
               <div class="min-w-0">
-                <p class="text-sm font-medium text-foreground truncate">
+                <p class="text-sm font-medium text-foreground truncate group-hover:underline">
                   <span v-if="contact.name_prefix" class="text-muted-foreground font-normal"
                     >{{ contact.name_prefix }}
                   </span>
@@ -112,7 +109,7 @@
                   "{{ contact.nickname }}"
                 </p>
               </div>
-            </div>
+            </RouterLink>
           </td>
 
           <!-- Email with +N badge -->
@@ -127,7 +124,7 @@
           </td>
 
           <!-- Phone with +N badge -->
-          <td class="px-4 py-3 whitespace-nowrap text-sm text-muted-foreground">
+          <td class="px-4 py-3 whitespace-nowrap text-sm text-muted-foreground hidden lg:table-cell">
             <span>{{ primaryPhone(contact) }}</span>
             <span
               v-if="extraPhoneCount(contact) > 0"
@@ -145,11 +142,11 @@
           </td>
 
           <!-- Categories -->
-          <td class="px-4 py-3 text-sm text-muted-foreground">
+          <td class="px-4 py-3 text-sm text-muted-foreground hidden xl:table-cell">
             <span
               v-for="cat in (contact.categories ?? []).slice(0, 3)"
               :key="cat.id"
-              class="inline-flex items-center mr-1 px-2 py-0.5 rounded-full text-xs bg-muted text-muted-foreground"
+              class="inline-flex items-center mr-1 px-2 py-0.5 rounded-full text-xs bg-muted text-foreground"
             >
               {{ cat.value }}
             </span>
@@ -158,14 +155,14 @@
             </span>
           </td>
 
-          <!-- Actions -->
+          <!-- Actions menu: its own tab stop, separate from the name (FR-019). -->
           <td class="px-4 py-3 whitespace-nowrap text-right text-sm">
-            <button
-              class="text-destructive hover:text-destructive/80 ml-3"
-              @click.stop="$emit('delete', contact)"
-            >
-              Delete
-            </button>
+            <ContactRowActions
+              :contact="contact"
+              @vcard="$emit('vcard', $event)"
+              @qr="$emit('qr', $event)"
+              @delete="$emit('delete', $event)"
+            />
           </td>
         </tr>
       </tbody>
@@ -175,8 +172,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import type { Contact } from '@/types'
 import ContactAvatar from './ContactAvatar.vue'
+import ContactRowActions from './ContactRowActions.vue'
 import SortableHeader from '@/components/ui/SortableHeader.vue'
 
 const props = withDefaults(
@@ -196,8 +195,9 @@ const props = withDefaults(
 )
 
 defineEmits<{
-  select: [contact: Contact]
+  vcard: [contact: Contact]
   delete: [contact: Contact]
+  qr: [contact: Contact]
   sort: [key: string]
   toggleSelect: [id: string]
   selectAll: []

@@ -4,6 +4,7 @@
       class="p-2 rounded-l-lg transition-colors"
       :class="modelValue === 'table' ? 'bg-muted text-brand' : 'text-muted-foreground hover:text-foreground'"
       title="Table view"
+      aria-label="Table view"
       @click="$emit('update:modelValue', 'table')"
     >
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -12,9 +13,10 @@
     </button>
     <button
       class="p-2 rounded-r-lg border-l border-input transition-colors"
-      :class="modelValue === 'card' ? 'bg-muted text-brand' : 'text-muted-foreground hover:text-foreground'"
+      :class="modelValue === 'cards' ? 'bg-muted text-brand' : 'text-muted-foreground hover:text-foreground'"
       title="Card view"
-      @click="$emit('update:modelValue', 'card')"
+      aria-label="Card view"
+      @click="$emit('update:modelValue', 'cards')"
     >
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path
@@ -29,10 +31,10 @@
 
 <script setup lang="ts">
 defineProps<{
-  modelValue: 'table' | 'card'
+  modelValue: 'table' | 'cards'
 }>()
 
 defineEmits<{
-  'update:modelValue': [value: 'table' | 'card']
+  'update:modelValue': [value: 'table' | 'cards']
 }>()
 </script>

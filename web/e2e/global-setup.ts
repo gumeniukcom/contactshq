@@ -88,5 +88,25 @@ export default async function globalSetup(_config: FullConfig): Promise<void> {
     }
   }
 
+  // Thirty more contacts, unique emails, so the list is long enough to scroll
+  // and to have a second page — the SC-007 flow (back from a contact restores
+  // the URL's rows, page and scroll) needs both.
+  for (let i = 1; i <= 30; i++) {
+    const created = await ctx.post('/api/v1/contacts', {
+      data: {
+        fields: {
+          first_name: 'Bulk',
+          last_name: `Person ${i}`,
+          emails: [{ value: `bulk.${i}@example.test` }],
+          org: i % 2 === 0 ? 'Even Org' : 'Odd Org',
+        },
+      },
+      headers: auth,
+    })
+    if (created.status() !== 201) {
+      throw new Error(`seed failed for bulk.${i}: ${created.status()} ${await created.text()}`)
+    }
+  }
+
   await ctx.dispose()
 }

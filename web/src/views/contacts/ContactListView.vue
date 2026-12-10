@@ -6,13 +6,13 @@
         <h1 class="text-2xl font-bold text-foreground">Contacts</h1>
         <span
           v-if="store.total > 0"
-          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground"
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-foreground"
         >
-          {{ store.total }}
+          {{ store.total.toLocaleString() }}
         </span>
       </div>
       <div class="flex items-center gap-3">
-        <ViewToggle v-model="viewMode" />
+        <ViewToggle :model-value="state.view" @update:model-value="update({ view: $event })" />
         <AppButton variant="danger" @click="showDeleteAll = true">Delete All</AppButton>
         <RouterLink to="/contacts/new">
           <AppButton>Add Contact</AppButton>
@@ -22,59 +22,90 @@
 
     <!-- Search + Filters -->
     <div class="space-y-3 mb-4">
-      <SearchBar v-model="store.search" placeholder="Search contacts..." />
+      <SearchBar v-model="search" placeholder="Search contacts..." />
       <FilterBar
         v-if="store.facets"
         :categories="store.facets.categories"
         :orgs="store.facets.orgs"
-        :selected-categories="store.filterCategory"
-        :selected-org="store.filterOrg"
-        :has-email="store.filterHasEmail"
-        :has-phone="store.filterHasPhone"
-        @update:categories="setCategories"
-        @update:org="setOrg"
-        @update:has-email="setHasEmail"
-        @update:has-phone="setHasPhone"
+        :selected-categories="state.categories"
+        :selected-org="state.org"
+        :has-email="state.hasEmail"
+        :has-phone="state.hasPhone"
+        @update:categories="(value) => update({ categories: value, page: 1 })"
+        @update:org="(value) => update({ org: value, page: 1 })"
+        @update:has-email="(value) => update({ hasEmail: value, page: 1 })"
+        @update:has-phone="(value) => update({ hasPhone: value, page: 1 })"
         @clear="clearFilters"
       />
     </div>
 
-    <!-- A failed request is an error with a retry, never an empty address book. -->
+    <!-- FR-021: loading, empty, filtered-empty and error are four states, and a
+         failed request is never an empty address book. -->
     <div v-if="store.loadError" class="text-center py-16">
       <h3 class="text-sm font-medium text-foreground mb-2">Couldn't load contacts</h3>
       <p class="text-sm text-muted-foreground mb-4">{{ store.loadError }}</p>
-      <AppButton @click="load">Retry</AppButton>
+      <AppButton @click="refetch">Retry</AppButton>
+    </div>
+
+    <!-- Empty and filtered-empty are shared by both views. -->
+    <div v-else-if="!store.loading && store.contacts.length === 0" class="text-center py-16">
+      <svg
+        class="mx-auto h-12 w-12 text-muted-foreground"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="1"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+        />
+      </svg>
+      <h3 class="mt-2 text-sm font-medium text-foreground">No contacts</h3>
+      <p class="mt-1 text-sm text-muted-foreground">
+        <template v-if="hasActiveFilters">
+          No contacts match your filters.
+          <button class="text-brand hover:text-brand/80" @click="clearFilters">Clear filters</button>
+        </template>
+        <template v-else>Get started by adding your first contact.</template>
+      </p>
+      <div v-if="!hasActiveFilters" class="mt-4">
+        <RouterLink to="/contacts/new">
+          <AppButton>Add Contact</AppButton>
+        </RouterLink>
+      </div>
     </div>
 
     <!-- Table view -->
-    <AppCard v-else-if="viewMode === 'table'">
+    <AppCard v-else-if="state.view === 'table'">
       <ContactTable
         :contacts="store.contacts"
-        :loading="store.loading"
-        :sort-by="store.sortBy"
-        :sort-dir="store.sortDir"
+        :loading="showSkeleton"
+        :sort-by="state.sort"
+        :sort-dir="state.dir"
         :selected-ids="selectedIds"
         :show-checkboxes="true"
-        @select="(c) => router.push({ name: 'contact-detail', params: { id: c.id } })"
+        @vcard="downloadVCard"
         @delete="confirmDelete"
+        @qr="confirmQR"
         @sort="handleSort"
         @toggle-select="toggleSelect"
         @select-all="toggleSelectAll"
       />
       <AppPagination
-        :page="store.page"
-        :per-page="store.perPage"
+        :page="state.page"
+        :per-page="state.limit"
         :total="store.total"
         show-per-page
-        @update:page="store.page = $event"
-        @update:per-page="setPerPage"
+        @update:page="update({ page: $event })"
+        @update:per-page="(value) => update({ limit: value as PageSize, page: 1 })"
       />
     </AppCard>
 
     <!-- Card view -->
-    <div v-else>
-      <!-- Loading skeleton -->
-      <div v-if="store.loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <template v-else>
+      <div v-if="showSkeleton" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <div
           v-for="i in 6"
           :key="'skel-' + i"
@@ -91,59 +122,31 @@
         </div>
       </div>
 
-      <!-- Empty state -->
-      <div v-else-if="store.contacts.length === 0" class="text-center py-16">
-        <svg
-          class="mx-auto h-12 w-12 text-muted-foreground"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="1"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
-          />
-        </svg>
-        <h3 class="mt-2 text-sm font-medium text-foreground">No contacts</h3>
-        <p class="mt-1 text-sm text-muted-foreground">
-          <template v-if="hasActiveFilters">
-            No contacts match your filters.
-            <button class="text-brand hover:text-brand/80" @click="clearFilters">Clear filters</button>
-          </template>
-          <template v-else>Get started by adding your first contact.</template>
-        </p>
-        <div v-if="!hasActiveFilters" class="mt-4">
-          <RouterLink to="/contacts/new">
-            <AppButton>Add Contact</AppButton>
-          </RouterLink>
-        </div>
-      </div>
-
       <!-- Cards grid -->
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <ContactCard
           v-for="contact in store.contacts"
           :key="contact.id"
           :contact="contact"
           :selected="selectedIds.has(contact.id)"
           :show-checkbox="true"
-          @select="(c) => router.push({ name: 'contact-detail', params: { id: c.id } })"
+          @vcard="downloadVCard"
+          @delete="confirmDelete"
+          @qr="confirmQR"
           @toggle-select="toggleSelect"
         />
       </div>
 
       <AppPagination
         class="mt-4"
-        :page="store.page"
-        :per-page="store.perPage"
+        :page="state.page"
+        :per-page="state.limit"
         :total="store.total"
         show-per-page
-        @update:page="store.page = $event"
-        @update:per-page="setPerPage"
+        @update:page="update({ page: $event })"
+        @update:per-page="(value) => update({ limit: value as PageSize, page: 1 })"
       />
-    </div>
+    </template>
 
     <!-- Bulk action bar -->
     <BulkActionBar
@@ -188,16 +191,33 @@
       @confirm="handleBulkDelete"
       @cancel="showBulkDelete = false"
     />
+
+    <!-- QR code for a row's actions menu -->
+    <AppModal :show="!!qrTarget" label="Contact QR code" @close="qrTarget = null">
+      <h3 class="text-lg font-medium text-foreground mb-4">{{ qrTargetName }}</h3>
+      <img v-if="qrUrl" :src="qrUrl" :alt="`QR code for ${qrTargetName}`" class="mx-auto" />
+      <p v-else class="text-center text-sm text-muted-foreground py-8">Loading QR code…</p>
+    </AppModal>
   </div>
 </template>
 
+<script lang="ts">
+// SC-007's scroll memory is module state, not instance state: <script setup>
+// re-runs on every mount, which is exactly when this pair must not reset.
+// The list is not kept alive between routes, so the remount after going back
+// reads what the leave guard wrote here.
+let savedScroll = 0
+let restoreOnMount = false
+</script>
+
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useContactsStore } from '@/stores/contacts'
 import type { Contact } from '@/types'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
+import AppModal from '@/components/ui/AppModal.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import SearchBar from '@/components/ui/SearchBar.vue'
 import ViewToggle from '@/components/ui/ViewToggle.vue'
@@ -206,16 +226,22 @@ import ContactCard from '@/components/contacts/ContactCard.vue'
 import FilterBar from '@/components/contacts/FilterBar.vue'
 import BulkActionBar from '@/components/contacts/BulkActionBar.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
-import { bulkDeleteContacts, exportVCardByIds } from '@/api/contacts'
+import {
+  listQueryFromState,
+  parseListQuery,
+  type ListState,
+  type PageSize,
+  type SortColumn,
+} from '@/components/contacts/list-state'
+import { bulkDeleteContacts, exportVCardByIds, getQRCode, getVCard } from '@/api/contacts'
 import { useToast } from '@/composables/useToast'
 import { getApiError } from '@/api/client'
 
 const toast = useToast()
-
+const route = useRoute()
 const router = useRouter()
 const store = useContactsStore()
 
-// search and page live in the store so a round trip into a contact restores them.
 const deleteTarget = ref<Contact | null>(null)
 const deleting = ref(false)
 const showDeleteAll = ref(false)
@@ -223,105 +249,152 @@ const deletingAll = ref(false)
 const showBulkDelete = ref(false)
 const bulkDeleting = ref(false)
 const selectedIds = reactive(new Set<string>())
+const qrTarget = ref<Contact | null>(null)
+const qrUrl = ref('')
 
-// View mode: persisted in localStorage, auto-card on mobile
-const viewMode = ref<'table' | 'card'>(
-  (localStorage.getItem('contacts-view-mode') as 'table' | 'card') ??
-    (window.innerWidth < 640 ? 'card' : 'table'),
-)
-watch(viewMode, (v) => localStorage.setItem('contacts-view-mode', v))
+// The search box keeps its own quiet copy: SearchBar debounces its emits, and
+// only the settled value moves into the URL (FR-017).
+const search = ref('')
+let suppressSearchEcho = false
 
-const hasActiveFilters = computed(
-  () => store.filterCategory.length > 0 || !!store.filterOrg || store.filterHasEmail || store.filterHasPhone,
-)
+// FR-016: the URL is the state. One computed parses it, one watcher derives the
+// request from it, and every mutation is a router.replace — only opening a row
+// pushes.
+const state = computed<ListState>(() => parseListQuery(route.query))
 
-function load() {
-  store.fetchContacts({ page: store.page, search: store.search || undefined })
-}
-
-function setCategories(value: string[]) {
-  store.filterCategory = value
-  resetPage()
-}
-
-function setOrg(value: string) {
-  store.filterOrg = value
-  resetPage()
-}
-
-function setHasEmail(value: boolean) {
-  store.filterHasEmail = value
-  resetPage()
-}
-
-function setHasPhone(value: boolean) {
-  store.filterHasPhone = value
-  resetPage()
-}
-
-function setPerPage(value: number) {
-  store.perPage = value
-  resetPage()
+function update(patch: Partial<ListState>) {
+  const next = { ...state.value, ...patch }
+  router.replace({ query: listQueryFromState(next) })
 }
 
 function clearFilters() {
-  store.resetFilters()
-  resetPage()
+  update({
+    categories: [],
+    org: '',
+    hasEmail: false,
+    hasPhone: false,
+    page: 1,
+  })
 }
 
-function resetPage() {
-  store.page = 1
-  load()
+function handleSort(key: string) {
+  if (state.value.sort === key) {
+    update({ dir: state.value.dir === 'asc' ? 'desc' : 'asc' })
+  } else {
+    update({ sort: key as SortColumn, dir: 'asc' })
+  }
 }
+
+// FR-017: one watcher derives the request from the URL. Invalid values are
+// normalised and the URL rewritten (FR-016) — the rewrite re-enters this
+// watcher with the normalised state, which is the run that fetches.
+watch(
+  state,
+  async (s) => {
+    // Row selection is cleared on navigation and is not restored (FR-016).
+    selectedIds.clear()
+
+    const canonical = listQueryFromState(s)
+    const current = canonicalQuery(route.query)
+    if (canonicalQuery(canonical) !== current) {
+      await router.replace({ query: canonical })
+      return
+    }
+
+    await store.fetchContacts(s)
+    restoreScroll()
+  },
+  { immediate: true },
+)
 
 onMounted(() => {
-  load()
+  search.value = state.value.q
   store.fetchFacets()
 })
 
-watch(() => store.page, load)
+// The search box writes the URL (SearchBar has already debounced); the URL
+// watcher then issues the request. The echo suppression keeps programmatic
+// search updates from typing over the box.
+watch(search, (value) => {
+  if (suppressSearchEcho) {
+    suppressSearchEcho = false
+    return
+  }
+  if (value !== state.value.q) update({ q: value, page: 1 })
+})
+
 watch(
-  () => store.search,
-  () => {
-    store.page = 1
-    load()
+  () => state.value.q,
+  (value) => {
+    if (value !== search.value) {
+      suppressSearchEcho = true
+      search.value = value
+    }
   },
 )
 
-// Sort handling
-function handleSort(key: string) {
-  if (store.sortBy === key) {
-    store.sortDir = store.sortDir === 'asc' ? 'desc' : 'asc'
-  } else {
-    store.sortBy = key
-    store.sortDir = 'asc'
-  }
-  resetPage()
+// FR-021: skeletons appear after 300ms — a fast load should not flash them.
+const showSkeleton = ref(false)
+let skeletonTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => store.loading,
+  (loading) => {
+    clearTimeout(skeletonTimer)
+    if (loading) {
+      skeletonTimer = setTimeout(() => {
+        if (store.loading) showSkeleton.value = true
+      }, 300)
+    } else {
+      showSkeleton.value = false
+    }
+  },
+)
+
+const hasActiveFilters = computed(
+  () =>
+    state.value.categories.length > 0 || !!state.value.org || state.value.hasEmail || state.value.hasPhone,
+)
+
+function refetch() {
+  void store.fetchContacts(state.value)
 }
 
-// Selection
+// ── SC-007: back from a contact restores rows, page, sort and filters from the
+// URL (already in hand), refetched, and then the main container's scroll offset,
+// clamped if the list shrank. No view is kept alive between routes.
+onBeforeRouteLeave((to) => {
+  const main = document.getElementById('main-content')
+  if (main) savedScroll = main.scrollTop
+  restoreOnMount = to.name === 'contact-detail' || to.name === 'contact-edit'
+})
+
+function restoreScroll() {
+  if (!restoreOnMount) return
+  restoreOnMount = false
+  const main = document.getElementById('main-content')
+  if (!main) return
+  requestAnimationFrame(() => {
+    main.scrollTop = Math.min(savedScroll, main.scrollHeight - main.clientHeight)
+  })
+}
+
+// ── Selection ──
 function toggleSelect(id: string) {
-  if (selectedIds.has(id)) {
-    selectedIds.delete(id)
-  } else {
-    selectedIds.add(id)
-  }
+  if (selectedIds.has(id)) selectedIds.delete(id)
+  else selectedIds.add(id)
 }
 
 function toggleSelectAll() {
   const allSelected = store.contacts.every((c) => selectedIds.has(c.id))
-  if (allSelected) {
-    store.contacts.forEach((c) => selectedIds.delete(c.id))
-  } else {
-    store.contacts.forEach((c) => selectedIds.add(c.id))
-  }
+  if (allSelected) store.contacts.forEach((c) => selectedIds.delete(c.id))
+  else store.contacts.forEach((c) => selectedIds.add(c.id))
 }
 
 function selectAllVisible() {
   store.contacts.forEach((c) => selectedIds.add(c.id))
 }
 
-// Delete handlers
+// ── Delete handlers ──
 function confirmDelete(contact: Contact) {
   deleteTarget.value = contact
 }
@@ -333,7 +406,10 @@ async function handleDelete() {
     await store.deleteContact(deleteTarget.value.id)
     selectedIds.delete(deleteTarget.value.id)
     deleteTarget.value = null
-    load()
+    await store.fetchContacts(state.value)
+    store.fetchFacets()
+  } catch (err: unknown) {
+    toast.error(getApiError(err, 'Failed to delete contact'))
   } finally {
     deleting.value = false
   }
@@ -346,6 +422,8 @@ async function handleDeleteAll() {
     selectedIds.clear()
     showDeleteAll.value = false
     store.fetchFacets()
+  } catch (err: unknown) {
+    toast.error(getApiError(err, 'Failed to delete all contacts'))
   } finally {
     deletingAll.value = false
   }
@@ -367,7 +445,7 @@ async function handleBulkDelete() {
 
     selectedIds.clear()
     showBulkDelete.value = false
-    load()
+    await store.fetchContacts(state.value)
     store.fetchFacets()
   } catch (err: unknown) {
     toast.error(getApiError(err, 'Failed to delete contacts'))
@@ -391,5 +469,55 @@ async function handleBulkExport() {
   } catch (err: unknown) {
     toast.error(getApiError(err, 'Failed to export contacts'))
   }
+}
+
+// ── QR from a row's actions menu ──
+function confirmQR(contact: Contact) {
+  qrTarget.value = contact
+}
+
+async function downloadVCard(contact: Contact) {
+  try {
+    const { data } = await getVCard(contact.id)
+    const url = URL.createObjectURL(new Blob([data], { type: 'text/vcard' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${contact.first_name || 'contact'}.vcf`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (err: unknown) {
+    toast.error(getApiError(err, 'Failed to download vCard'))
+  }
+}
+
+const qrTargetName = computed(() => {
+  const c = qrTarget.value
+  if (!c) return ''
+  return `${c.first_name ?? ''} ${c.last_name ?? ''}`.trim() || c.email || 'Contact'
+})
+
+watch(qrTarget, async (target) => {
+  if (qrUrl.value) {
+    URL.revokeObjectURL(qrUrl.value)
+    qrUrl.value = ''
+  }
+  if (!target) return
+  try {
+    const { data } = await getQRCode(target.id)
+    qrUrl.value = URL.createObjectURL(new Blob([data], { type: 'image/png' }))
+  } catch (err: unknown) {
+    toast.error(getApiError(err, 'Failed to load QR code'))
+  }
+})
+
+/** A query object rendered into a comparable string, keys sorted. */
+function canonicalQuery(query: Record<string, unknown>): string {
+  const keys = Object.keys(query).sort()
+  return keys
+    .map((key) => {
+      const value = query[key]
+      return `${key}=${Array.isArray(value) ? [...value].sort().join('|') : String(value)}`
+    })
+    .join('&')
 }
 </script>

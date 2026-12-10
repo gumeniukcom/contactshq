@@ -400,14 +400,20 @@ behaviour that contradicts an intent stated elsewhere lives in **Known Divergenc
 
 #### Web UI
 
-- **FR-044**: The contacts screen MUST offer a table view and a card view, remembering the
-  choice, and defaulting to cards on a narrow viewport
-  (`web/src/views/contacts/ContactListView.vue:221-226`).
+- **FR-044**: The contacts screen MUST offer a table view and a card view. Amended by
+  **spec 010** FR-016 with that spec's Release 2: the choice lives in the URL as
+  `view=table|cards` — replaceable by a link, not a per-browser preference — with the
+  table as the default and cards below 1024px. The stored preference this FR required is
+  retired.
 - **FR-045**: The table MUST show an avatar (photo if present, otherwise coloured initials), the
   primary email and phone with a `+N` badge for the rest, organisation with title, and up to
   three tags with a `+N` overflow
   (`web/src/components/contacts/ContactTable.vue`;
   `web/src/components/contacts/ContactAvatar.vue`).
+  Amended by **spec 010** FR-019 with that spec's Release 2: the name is a real link into
+  the contact, each row carries an actions menu (view, edit, vCard, QR, delete) as its own
+  tab stop, and the row itself is no longer clickable — a row that is both a button and a
+  set of checkboxes is the nesting and double-target problem spec 010's FR-027 records.
 - **FR-046**: A photo stored as raw base64 MUST be rendered by detecting the JPEG or PNG magic
   prefix and adding the data-URI header; an unrecognised value MUST fall back to initials rather
   than issuing a broken request (`web/src/components/contacts/ContactAvatar.vue:35-46`).
@@ -587,6 +593,7 @@ the five dense trees.
 - `web/src/components/contacts/ContactAvatar.spec.ts`
 - `web/src/components/contacts/ContactCard.vue`
 - `web/src/components/contacts/ContactForm.vue`
+- `web/src/components/contacts/ContactRowActions.vue`
 - `web/src/components/contacts/ContactTable.vue`
 - `web/src/components/contacts/CopyableRow.vue`
 - `web/src/components/contacts/FilterBar.vue`
@@ -867,6 +874,7 @@ changes, which re-derives it while leaving a deliberately-set display name alone
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | Release 2 of spec 010 lands on this screen: FR-044 amended — the table/card choice lives in the URL (`view=table|cards`) instead of a stored preference; FR-045 amended — the name is a real link, each row carries an actions menu as its own tab stop, and the row itself is not clickable. The list's state (search, page, sort, filters) moves from the store to the URL, superseding the stopgap of the FR-026(g) fix. | — |
 | 2026-12-10 | unreleased | The contact form's email and phone value fields had been rendering as inert custom elements since the primitive sweep: `MultiFieldRow` used the `Input` component without importing it, so the boxes a user typed into were not inputs at all. The import is restored (found by spec 010's axe scan sweep for unregistered components). | — |
 | 2026-08-12 | unreleased | `toFieldsPayload` and `formFromContact` carry `pref` and `label` through, ending the silent destruction of the preferred email or phone on any edit from the web UI. | — |
 | 2026-08-11 | unreleased | Flat updates merge rather than rebuild, so unmodelled vCard properties survive; `FN` re-derives on a rename. Covered by `TestUpdate_FlatEditKeepsUnmodelledProperties`. | — |

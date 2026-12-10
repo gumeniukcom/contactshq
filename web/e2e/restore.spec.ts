@@ -7,6 +7,48 @@ import { api, waitFor } from './helpers'
 // of the five calls in the shared expensive-endpoint bucket, leaving the scan
 // itself enough room to breathe.
 
+test('SC-007 — back from a contact restores the list from the URL, refetched, and the scroll', async ({
+  page,
+}) => {
+  await page.goto('/app/')
+  const a = await api(page)
+
+  // A filtered first page — twenty rows is tall enough to scroll.
+  await page.goto('/app/contacts?q=Bulk')
+  await page
+    .getByRole('link', { name: /Bulk Person/ })
+    .first()
+    .waitFor()
+  const rowsBefore = await page.getByRole('link', { name: /Bulk Person/ }).count()
+  expect(rowsBefore).toBeGreaterThan(0)
+  await page.evaluate(() => {
+    const main = document.getElementById('main-content')
+    if (main) main.scrollTop = 250
+  })
+
+  await page
+    .getByRole('link', { name: /Bulk Person/ })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/contacts\/[a-z0-9-]+$/i)
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/contacts\?q=Bulk$/)
+
+  // The rows are back, refetched from the URL's state — not an empty list.
+  await page
+    .getByRole('link', { name: /Bulk Person/ })
+    .first()
+    .waitFor()
+  const rowsAfter = await page.getByRole('link', { name: /Bulk Person/ }).count()
+  expect(rowsAfter).toBe(rowsBefore)
+
+  // And the scroll offset came back with them, after the fetch resolved.
+  const scroll = await page.evaluate(() => document.getElementById('main-content')?.scrollTop ?? 0)
+  expect(scroll).toBeGreaterThan(200)
+  await a.dispose()
+})
+
 test('replace-restore — a locked dialog cannot be dismissed mid-restore', async ({ page }) => {
   await page.goto('/app/')
   const a = await api(page)
