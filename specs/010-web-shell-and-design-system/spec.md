@@ -5,10 +5,10 @@ Status: draft
 Constitution: v1.0.1
 
 <!--
-  Spec-first feature: no code exists yet. The gate requires every Code Paths claim to
-  match a file even for a draft, so the ownership transfer from spec 008 described under
-  Code Paths happens in the first implementation PR, not here. Planned tests are described
-  without Test-prefixed names for the same reason.
+  Spec-first feature: no code existed when this spec was written. Release 1's stages are
+  now implemented on this spec's branch; the ownership transfer from spec 008 described
+  under Code Paths moves with the implementation and completes when Release 1 is tagged.
+  Enforcers are cited by name as they land.
 -->
 
 The maintainer asked for a complete redesign of the web admin UI after
@@ -884,8 +884,12 @@ sequenceDiagram
 
 ## Status
 
-draft. Nothing is implemented. The delivery plan is a sequence of releases, each shippable
-in a week or less, because this project ships in bursts:
+draft, in implementation. Release 1's stages 1–6 (tokens and brand, the primitives and
+adapters, the native-control sweep, the shell with focus and title management, the registry
+sidebar) are landed on `spec/010-web-shell`, unmerged; the public pages, the error pages,
+the lock flows and the axe pass are what remains of Release 1. The delivery plan is a
+sequence of releases, each shippable in a week or less, because this project ships in
+bursts:
 
 | Release | Scope | Exit condition | Est. |
 |---|---|---|---|
@@ -901,25 +905,32 @@ screens stay on tokens, and this spec's status becomes `partial`, naming what sh
 
 ## Code Paths
 
-None claimed yet. The first implementation PR transfers ownership by moving claims, not by
-adding overlapping ones. This spec takes from 008: `App.vue`, `main.ts`, `env.d.ts`,
-`style.css`, `types/index.ts`, `test/setup.ts`, `router/`, `composables/`,
-`components/layout/`, the directory `components/ui/`, the cron, date and format utilities,
-and `NotFoundView.vue`. Spec 008 withdraws FR-075 to FR-086 as labelled cross-references —
-each one is either restated here (FR-008 to FR-014) or dropped by name in that PR — and
-keeps the Go side, the build files, the embed directory and the `.gitkeep`. Files the gate
-does not audit (`web/index.html`, `package.json`, `eslint.config.js`, the `tsconfig`
-files, the new `components.json`, `playwright.config.ts`, `web/e2e/`) are edited under
-this spec and listed under References. Domain views stay with their specs: a restyle
-changes no owner, and any behaviour change on a screen is an amendment to its domain spec
-in the same PR.
+Ownership moves with implementation, and never as an overlapping claim. Landed on this
+spec's branch so far:
+
+- `web/src/stores/sidebarCounts.ts` — FR-009's pending-count store; new with this spec,
+  claimed on landing (the gate requires every tracked path to have one owner, and the
+  feature specs own only their own stores).
+
+The transfer below completes when Release 1 is tagged — the paths are already implemented
+from this spec's releases on the branch but stay owned by 008 until the move, in the merge
+that flips them. From 008 this spec takes: `App.vue`, `main.ts`, `env.d.ts`, `style.css`,
+`types/index.ts`, `test/setup.ts`, `router/`, `composables/`, `components/layout/`, the
+directory `components/ui/`, the cron, date and format utilities, and `NotFoundView.vue`.
+Spec 008 withdraws FR-075 to FR-086 as labelled cross-references — each one is either
+restated here (FR-008 to FR-014) or dropped by name in that PR — and keeps the Go side,
+the build files, the embed directory and the `.gitkeep`. Files the gate does not audit
+(`web/index.html`, `package.json`, `eslint.config.js`, the `tsconfig` files, the new
+`components.json`, `playwright.config.ts`, `web/e2e/`) are edited under this spec and
+listed under References. Domain views stay with their specs: a restyle changes no owner,
+and any behaviour change on a screen is an amendment to its domain spec in the same PR.
 
 Layout: the shadcn-vue registry lives in `web/src/components/ui/<name>/` (the CLI's
 default alias) under the vendored-code model spec 000 uses for `.specify` — claimed by
 directory, never edited upstream in place; the sixteen existing flat files stay beside it
-as adapters until retired; kept app components move to `web/src/components/app/` when they
-stop being adapters; `cn` lives in `web/src/lib/`. Until that PR, no path in the tree is
-owned by this spec.
+as adapters until retired (the old `Sidebar.vue` and `NavLink.vue` are the first two
+retired, by the registry sidebar); kept app components move to `web/src/components/app/`
+when they stop being adapters; `cn` lives in `web/src/lib/`.
 
 ## References
 
@@ -938,13 +949,27 @@ owned by this spec.
 
 ## Enforced By
 
-Nothing yet; every enforcer below is planned and is cited by name in the release that
-lands it. The speckit gate resolves Go test names only, so no vitest or Playwright enforcer
-cited here can ever be verified by it — the frontend and docker CI jobs are their witness.
-The existing 155 unit tests stay green at every release and are the floor, not the proof:
-118 are framework-free, 37 mount components, and spec 008's own divergences say the shell
-has no tests.
+The speckit gate resolves Go test names only, so no vitest or Playwright enforcer cited
+here can ever be verified by it — the frontend and docker CI jobs are their witness. The
+shell tests landed with Release 1's stages on the branch; the rest are cited by name in
+the release that lands them. The unit tests green at every release are the floor, not the
+proof — and spec 008's own divergences said the shell had no tests of its own until this
+spec's.
 
+- Landed shell tests (vitest, run by the Frontend CI job):
+  `web/src/components/layout/AppSidebar.spec.ts` — the sidebar by role with the active item
+  announced (one `aria-current="page"`, longest prefix wins), the closed mobile sheet
+  unmounted and therefore unreachable, the sheet opening as a dialog and closing on
+  navigation, the desktop collapse persisted through the `sidebar_state` cookie, and the
+  counts' refresh discipline — path change only, never a query-only change, hidden at
+  zero and on failure (FR-008, FR-009).
+  `web/src/components/layout/nav.spec.ts` — the route-to-sidebar coverage rule of FR-008
+  (all 25 authenticated routes reachable from the sixteen destinations, no destination
+  pointing nowhere).
+  `web/src/components/layout/AppLayout.spec.ts` — FR-012's title and focus pair, on the
+  first render too: an immediate watch that ran into a temporal-dead-zone error used to
+  leave the title "ContactsHQ" and focus on `body` for every fresh page load, and only a
+  live browser check caught it.
 - Playwright smoke flows — the five locks recorded in Release 0 after the fixes, the
   targets written with their release — run against the built binary in a Playwright CI
   job of their own with a browser installed, and locally through a `make` target. One
@@ -952,10 +977,9 @@ has no tests.
   a mock CardDAV provider with insecure endpoints allowed for the conflict flow, since
   only the sync engine records conflicts.
 - An axe scan in a real browser through the same run, on all 25 routes, both themes.
-- Shell tests: the sidebar by role with the active item announced and the closed sheet
-  unreachable; the route-to-sidebar coverage rule of FR-008; the typed-word confirm's
-  disabled state, Escape and focus return; theme persistence; the table kit's contract
-  (limit clamp, URL round-trip, select-all scope, stale-response discard).
+- Planned shell tests: the typed-word confirm's disabled state, Escape and focus return;
+  theme persistence; the table kit's contract (limit clamp, URL round-trip, select-all
+  scope, stale-response discard).
 - The two ratchet lints of FR-005, the frozen-script hash of FR-025 and the no-swallowed-
   rejection parse of FR-026, all in CI.
 - Request-body assertions for the contact form, merge, conflict and restore flows at the
@@ -998,3 +1022,4 @@ has no tests.
 |------|-----|--------|----------|
 | 2026-12-09 | unreleased | Initial draft, written spec-first after a two-role research pass (architecture, critic) and before any code. | — |
 | 2026-12-09 | unreleased | Two-role review folded in: Decision D1 moved first with symmetric costs; the data-loss fixes severed from this spec and made a precondition; layout blocks for every designed screen with pinned values; the eight diagrams relabelled LOCK or TARGET and corrected against the code (the sign-in landing, the single-string error envelope, the quick-merge confirmation, the conflict load failure); the brand pinned to accessible values with the sidebar tokens set; the navigation restored to all sixteen destinations; the accessibility target corrected to WCAG 2.2 SC 2.5.8; the palette lints made ratchets; the frozen hash limited to wholly frozen files; the release plan cut to week-sized releases with a kill criterion. | — |
+| 2026-12-10 | unreleased | Implementation began: Release 1 stages 1–6 landed on `spec/010-web-shell` (tokens and brand, primitives and adapters, the native-control sweep, the shell with focus and title management, the registry sidebar with the collapsed rail pinned at 56px). FR-009's count store became this spec's first Code Paths claim; the Enforced By list now names the three landed shell specs. A live browser check caught the stage-5 immediate watch dying in a temporal dead zone — the title stayed "ContactsHQ" and focus never reached main on a fresh page load; fixed with the titles table moved above the watch and a regression spec (AppLayout.spec.ts). | — |
