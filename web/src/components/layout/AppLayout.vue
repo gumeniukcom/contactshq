@@ -67,6 +67,8 @@ const titles: Array<[RegExp, string]> = [
   [/^\/settings\/setup/, 'Connect Devices'],
   [/^\/settings\/google/, 'Google'],
   [/^\/admin/, 'Admin'],
+  [/^\/403$/, 'Access Denied'],
+  [/^\/error$/, 'Error'],
 ]
 
 function titleFor(path: string): string {

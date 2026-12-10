@@ -708,9 +708,11 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 **Web application shell**
 
 - **FR-075**: The SPA MUST be served under the base path `/app/`, MUST redirect an unauthenticated
-  visitor to the login screen, MUST redirect a non-administrator away from admin routes, MUST load
-  the current user once per session, and MUST render a not-found screen for an unknown URL
-  (`web/src/router/index.ts:4-5`, `:150-173`, `web/src/views/NotFoundView.vue`).
+  visitor to the login screen, MUST stop a non-administrator at admin routes with a 403 screen in
+  the shell (amended by **spec 010** FR-013: the guard used to redirect silently to the dashboard,
+  which read as a broken link), MUST load the current user once per session, and MUST render a
+  not-found screen for an unknown URL (`web/src/router/index.ts:4-5`, `:150-173`,
+  `web/src/views/NotFoundView.vue`).
 - **FR-076**: The API client MUST attach the stored access token to every request, and on a `401`
   MUST attempt exactly one token refresh, queue concurrent failures behind it, retry the original
   request on success, and clear the session and return to the login screen on failure or when there
@@ -1329,6 +1331,7 @@ tests that do not exist.
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | FR-013 amended by spec 010 FR-013: the admin guard no longer redirects a non-administrator to the dashboard — it shows a 403 screen inside the shell, naming the missing role. | — |
 | 2026-12-10 | unreleased | FR-068 amended by spec 010 FR-029: the landing page's brand colour and typeface follow spec 010's pins (FR-003, FR-006) instead of this spec's own choice — the values themselves (`#4f46e5`, system stack) were already these, so no code changed; only the authority moved. | — |
 | 2026-08-07 | v0.4.0-3-g23a167c | Initial spec, reconstructed from the implementation at `23a167c`. | — |
 | 2026-08-07 | v0.4.0-3-g23a167c | Conformed to the house template: header block replaced (Kind `journey`, Status `shipped`, Constitution v1.0.0), `**Feature Branch**` and `**Input**` removed; Dependencies folded into References, Open Questions folded into Known Divergences; ownership list restated file by file with the frontend shell subpackages, `internal/repository/interfaces.go`, `internal/worker/jobs/deps.go` and the shared test/type files added, and `web/src/api/client.ts` moved to References. Withdrew FR-033 (credential rate-limit tiers → 001 FR-041/FR-042) and FR-035 (trusted-proxy keying → 001 FR-044) as labelled cross-references; narrowed FR-068 to the landing page, leaving `/setup` to 004 FR-033. Corrected the claim that the landing page was the only server-rendered page loading a CDN asset (`setup-guide.html:7` does too) in both Edge Cases and Assumptions. Moved every admission out of Edge Cases and Assumptions into Known Divergences and added the unenforced-requirement inventory. | — |

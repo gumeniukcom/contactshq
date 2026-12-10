@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import ErrorView from '@/views/ErrorView.vue'
+import { chunkRetryDecision, clearChunkRetry, isChunkLoadError } from './chunk'
 
 const router = createRouter({
   history: createWebHistory('/app/'),
@@ -146,13 +148,28 @@ const router = createRouter({
           meta: { requiresAdmin: true },
           component: () => import('@/views/admin/AdminCreateUserView.vue'),
         },
+        {
+          // FR-013: what a non-administrator sees entering an admin route — a 403 in
+          // the shell, not a silent redirect that reads as a broken link.
+          path: '403',
+          name: 'forbidden',
+          component: () => import('@/views/ForbiddenView.vue'),
+        },
+        {
+          // FR-013: the general page, reached when a lazy chunk fails twice after a
+          // redeploy. Not lazy itself, so it is always in the loaded manifest.
+          path: 'error',
+          name: 'error',
+          component: ErrorView,
+        },
+        {
+          // Without a catch-all, an unknown URL rendered an empty layout with no way back.
+          // Inside the layout's children (FR-013: the shell owns its error pages).
+          path: ':pathMatch(.*)*',
+          name: 'not-found',
+          component: () => import('@/views/NotFoundView.vue'),
+        },
       ],
-    },
-    {
-      // Without a catch-all, an unknown URL rendered an empty layout with no way back.
-      path: '/:pathMatch(.*)*',
-      name: 'not-found',
-      component: () => import('@/views/NotFoundView.vue'),
     },
   ],
 })
@@ -166,7 +183,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAdmin && !auth.isAdmin) {
-    return { name: 'dashboard' }
+    return { name: 'forbidden' }
   }
 
   if (auth.isAuthenticated && !auth.user) {
@@ -179,6 +196,23 @@ router.beforeEach(async (to) => {
       toast.error(auth.meError || 'Failed to load your profile')
     }
   }
+})
+
+// FR-013: a redeploy mid-session renames every hashed chunk, and the next
+// navigation's lazy import fails. Reload once — the fresh index.html points at
+// the new manifest — and only then show the general page.
+router.onError((error) => {
+  if (!isChunkLoadError(error)) return
+  if (chunkRetryDecision() === 'reload') {
+    window.location.reload()
+    return
+  }
+  void router.replace({ name: 'error' })
+})
+
+router.afterEach(() => {
+  // A navigation that completed cleared the deploy the flag was armed for.
+  clearChunkRetry()
 })
 
 export default router

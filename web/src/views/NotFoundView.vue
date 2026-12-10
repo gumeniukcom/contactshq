@@ -16,4 +16,8 @@
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+
+// The catch-all matches any path, so the layout's title table cannot name this
+// screen — it names itself (spec 010 FR-012); navigating away resets it.
+document.title = 'Page Not Found — ContactsHQ'
 </script>

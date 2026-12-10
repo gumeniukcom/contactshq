@@ -884,12 +884,12 @@ sequenceDiagram
 
 ## Status
 
-draft, in implementation. Release 1's stages 1–7 (tokens and brand, the primitives and
+draft, in implementation. Release 1's stages 1–8 (tokens and brand, the primitives and
 adapters, the native-control sweep, the shell with focus and title management, the registry
-sidebar, the public pages' brand cross-references) are landed on `spec/010-web-shell`,
-unmerged; the error pages, the lock flows and the axe pass are what remains of Release 1.
-The delivery plan is a sequence of releases, each shippable in a week or less, because this
-project ships in bursts:
+sidebar, the public pages' brand cross-references, the shell's error pages) are landed on
+`spec/010-web-shell`, unmerged; the lock flows and the axe pass are what remains of
+Release 1. The delivery plan is a sequence of releases, each shippable in a week or less,
+because this project ships in bursts:
 
 | Release | Scope | Exit condition | Est. |
 |---|---|---|---|
@@ -911,6 +911,11 @@ spec's branch so far:
 - `web/src/stores/sidebarCounts.ts` — FR-009's pending-count store; new with this spec,
   claimed on landing (the gate requires every tracked path to have one owner, and the
   feature specs own only their own stores).
+- `web/src/views/ForbiddenView.vue` — FR-013's 403 page; new with this spec.
+- `web/src/views/ErrorView.vue` — FR-013's general page; new with this spec.
+  `web/src/router/chunk.ts` and its spec sit inside `router/`, 008's directory claim;
+  `NotFoundView.vue` is 008's, in the transfer list — the catch-all route itself moved
+  into the layout's children here.
 
 The transfer below completes when Release 1 is tagged — the paths are already implemented
 from this spec's releases on the branch but stay owned by 008 until the move, in the merge
@@ -970,6 +975,12 @@ spec's.
   first render too: an immediate watch that ran into a temporal-dead-zone error used to
   leave the title "ContactsHQ" and focus on `body` for every fresh page load, and only a
   live browser check caught it.
+  `web/src/router/guard.spec.ts` — FR-013's 403: a non-administrator entering an admin
+  route lands on the forbidden screen inside the layout (amends 008 FR-075); an
+  administrator passes; the 404 catch-all renders inside the layout too.
+  `web/src/router/chunk.spec.ts` — FR-013's reload-once rule: the chunk-load failure is
+  recognised across the browsers' wordings, the first failure reloads, the second shows
+  the general page, and a completed navigation re-arms the retry.
 - Playwright smoke flows — the five locks recorded in Release 0 after the fixes, the
   targets written with their release — run against the built binary in a Playwright CI
   job of their own with a browser installed, and locally through a `make` target. One
@@ -1023,3 +1034,4 @@ spec's.
 | 2026-12-09 | unreleased | Initial draft, written spec-first after a two-role research pass (architecture, critic) and before any code. | — |
 | 2026-12-09 | unreleased | Two-role review folded in: Decision D1 moved first with symmetric costs; the data-loss fixes severed from this spec and made a precondition; layout blocks for every designed screen with pinned values; the eight diagrams relabelled LOCK or TARGET and corrected against the code (the sign-in landing, the single-string error envelope, the quick-merge confirmation, the conflict load failure); the brand pinned to accessible values with the sidebar tokens set; the navigation restored to all sixteen destinations; the accessibility target corrected to WCAG 2.2 SC 2.5.8; the palette lints made ratchets; the frozen hash limited to wholly frozen files; the release plan cut to week-sized releases with a kill criterion. | — |
 | 2026-12-10 | unreleased | Implementation began: Release 1 stages 1–6 landed on `spec/010-web-shell` (tokens and brand, primitives and adapters, the native-control sweep, the shell with focus and title management, the registry sidebar with the collapsed rail pinned at 56px). FR-009's count store became this spec's first Code Paths claim; the Enforced By list now names the three landed shell specs. A live browser check caught the stage-5 immediate watch dying in a temporal dead zone — the title stayed "ContactsHQ" and focus never reached main on a fresh page load; fixed with the titles table moved above the watch and a regression spec (AppLayout.spec.ts). | — |
+| 2026-12-10 | unreleased | FR-029 landed: the public pages' brand values and typeface were already the pins, so spec 008 FR-068 and spec 004 FR-033 were amended to name this spec as the authority — no code changed. FR-013 landed: the admin guard shows a 403 screen inside the layout instead of silently redirecting (amends spec 008 FR-075); the 404 catch-all moved into the layout's children; a failed lazy-chunk load after a redeploy reloads once, then shows the general page. `ForbiddenView.vue` and `ErrorView.vue` claimed. | — |

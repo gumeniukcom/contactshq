@@ -21,7 +21,14 @@ function authenticatedRoutes(): string[] {
   return paths
     .filter((p) => !p.startsWith('/') && !p.startsWith(':')) // children of '/', not /login or the catch-all
     .map((p) => (p === '' ? '/' : `/${p}`))
+    .filter((p) => !ERROR_PAGES.has(p))
 }
+
+// FR-013's error pages are guard outcomes, not destinations: a user never
+// chooses to go to /403 or /error — the router sends them there. FR-008's
+// coverage rule is about screens a user can navigate to (the SyncView orphan:
+// built, shipped, invisible). The catch-all is excluded by the ':' filter above.
+const ERROR_PAGES = new Set(['/403', '/error'])
 
 describe('nav destinations', () => {
   it('are the sixteen FR-008 groups and destinations, with unique paths', () => {
