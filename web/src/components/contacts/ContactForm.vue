@@ -120,6 +120,7 @@
             <label class="block text-sm font-medium text-foreground mb-1">Type</label>
             <select
               v-model="addr.type"
+              aria-label="Address type"
               class="block w-full rounded-md border border-input bg-background text-foreground focus:border-ring focus:ring-ring sm:text-sm px-3 py-2"
             >
               <option value="">—</option>

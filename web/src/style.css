@@ -87,7 +87,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   /* Status tokens (green-600/amber-600/blue-600 as oklch, foregrounds at 4.5:1+). */
-  --success: oklch(0.577 0.177 163.223);
+  --success: oklch(0.442 0.126 152.934);
   --success-foreground: oklch(0.984 0.003 247.858);
   --warning: oklch(0.666 0.179 58.318);
   --warning-foreground: oklch(0.26 0.032 74.373);

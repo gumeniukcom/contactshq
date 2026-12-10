@@ -12,7 +12,7 @@
       </h1>
       <div class="flex gap-2">
         <Select v-model="statusFilter">
-          <SelectTrigger class="w-[130px]">
+          <SelectTrigger class="w-[130px]" aria-label="Filter by status">
             <SelectValue placeholder="All" />
           </SelectTrigger>
           <SelectContent>
@@ -116,6 +116,7 @@ import { getApiError } from '@/api/client'
 import { useSidebarCountsStore } from '@/stores/sidebarCounts'
 import type { SyncConflict, FieldDiff } from '@/types'
 import AppButton from '@/components/ui/AppButton.vue'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatDateTime } from '@/utils/date'
 
 const loading = ref(false)

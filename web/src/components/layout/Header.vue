@@ -33,13 +33,12 @@
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <!-- Account dropdown -->
+      <!-- Account dropdown. No aria-label: the visible email and initials name
+        the button, and an aria-label that differs from the visible text is the
+        label-content-name-mismatch axe flags. -->
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <button
-            class="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-muted transition-colors"
-            aria-label="Account menu"
-          >
+          <button class="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-muted transition-colors">
             <span
               class="size-8 rounded-full bg-brand/10 text-brand flex items-center justify-center text-sm font-semibold"
             >

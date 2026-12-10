@@ -68,8 +68,9 @@
 
       <form @submit.prevent="handleConnect" class="space-y-3">
         <div>
-          <label class="block text-sm font-medium text-foreground mb-1">Server URL</label>
+          <label for="sync-url" class="block text-sm font-medium text-foreground mb-1">Server URL</label>
           <Input
+            id="sync-url"
             v-model="form.url"
             type="url"
             placeholder="https://dav.example.com/addressbooks/user/"
@@ -79,13 +80,14 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-medium text-foreground mb-1">Username</label>
-            <Input v-model="form.username" type="text" autocomplete="off" />
+            <label for="sync-username" class="block text-sm font-medium text-foreground mb-1">Username</label>
+            <Input id="sync-username" v-model="form.username" type="text" autocomplete="off" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-foreground mb-1">Password</label>
+            <label for="sync-password" class="block text-sm font-medium text-foreground mb-1">Password</label>
             <div class="relative">
               <Input
+                id="sync-password"
                 v-model="form.password"
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="off"
@@ -94,6 +96,7 @@
               <button
                 type="button"
                 class="absolute inset-y-0 right-0 flex items-center pr-2 text-muted-foreground hover:text-foreground"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
                 @click="showPassword = !showPassword"
               >
                 <svg

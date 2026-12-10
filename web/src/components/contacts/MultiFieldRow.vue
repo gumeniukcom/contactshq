@@ -11,6 +11,7 @@
       <select
         v-if="typeOptions && typeOptions.length"
         :value="item.type"
+        :aria-label="`${label} type`"
         class="w-28 flex-shrink-0 rounded-md border border-input bg-background text-foreground focus:border-ring focus:ring-ring sm:text-sm px-2 py-2"
         @change="updateType(i, ($event.target as HTMLSelectElement).value)"
       >
@@ -50,6 +51,7 @@
 
 <script setup lang="ts">
 import type { ContactFormField } from '@/types'
+import { Input } from '@/components/ui/input'
 
 const props = defineProps<{
   modelValue: ContactFormField[]

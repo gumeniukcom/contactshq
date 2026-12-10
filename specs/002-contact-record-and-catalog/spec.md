@@ -867,6 +867,7 @@ changes, which re-derives it while leaving a deliberately-set display name alone
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | The contact form's email and phone value fields had been rendering as inert custom elements since the primitive sweep: `MultiFieldRow` used the `Input` component without importing it, so the boxes a user typed into were not inputs at all. The import is restored (found by spec 010's axe scan sweep for unregistered components). | — |
 | 2026-08-12 | unreleased | `toFieldsPayload` and `formFromContact` carry `pref` and `label` through, ending the silent destruction of the preferred email or phone on any edit from the web UI. | — |
 | 2026-08-11 | unreleased | Flat updates merge rather than rebuild, so unmodelled vCard properties survive; `FN` re-derives on a rename. Covered by `TestUpdate_FlatEditKeepsUnmodelledProperties`. | — |
 | 2026-08-11 | unreleased | Empty list and search results are built as `[]` rather than nil, so a no-match search no longer serialises as `null` and blanks the list view; the same normalisation applied to `ListByIDs`, `ListAll` and `ListForDedup`, at the repository rather than at each caller. Search now folds case on both sides. Both covered by `TestPostgres_EmptyListAndSearchAreNotNil` and `TestPostgres_SearchIsCaseInsensitive`. | — |

@@ -43,17 +43,20 @@ const resolvedSrc = computed(() => {
   return ''
 })
 
+// White initials on every colour: each value is the 600/700 shade that keeps
+// white text at 4.5:1 or better (the 500 shades axed below — amber, orange,
+// green, sky — measured 2:1 to 3.5:1). Spec 010 FR-027.
 const palette = [
-  '#6366f1',
-  '#8b5cf6',
-  '#ec4899',
-  '#f43f5e',
-  '#ef4444',
-  '#f97316',
-  '#eab308',
-  '#22c55e',
-  '#14b8a6',
-  '#0ea5e9',
+  '#4f46e5',
+  '#7c3aed',
+  '#db2777',
+  '#be123c',
+  '#dc2626',
+  '#c2410c',
+  '#b45309',
+  '#15803d',
+  '#0f766e',
+  '#0369a1',
 ]
 
 const initials = computed(() => {

@@ -22,7 +22,7 @@
                 :model-value="u.role"
                 @update:model-value="(role) => handleRoleChange(u.id, String(role))"
               >
-                <SelectTrigger class="h-8 w-[90px] text-sm">
+                <SelectTrigger class="h-8 w-[90px] text-sm" aria-label="Filter by role">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

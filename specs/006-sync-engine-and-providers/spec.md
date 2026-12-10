@@ -1298,6 +1298,7 @@ therefore permanent, not transitional — nothing rewrites those rows.
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | Three controls had been rendering as inert custom elements since the primitive sweep, for want of imports: the conflicts list's status filter (`Select`), the Google step's account select, and both pipeline forms' name fields (`AppInput`). The imports are restored (found by spec 010's axe scan sweep for unregistered components). | — |
 | 2026-08-10 | unreleased | Removed `POST /sync/google/connect` and `POST /sync/google/trigger`, two registered routes that unconditionally returned 501 and that nothing called — the frontend connects Google through `/auth/google/*`. A route that advertises a capability it does not have is worse than an absent one, so the divergence recording them is deleted rather than reworded. | — |
 | 2026-08-07 | unreleased | **D2a** — `recordConflict` marshalled a nil diff slice as `null`, blanking the conflict detail page and, through one row, the conflicts list. Engine now emits `[]`; `parseFieldDiffs` guards both views for rows already stored as `null`. Found by the design review of D2, not by the original defect list: D2's "apply remote" button lives on the page this bug prevented from rendering. | — |
 | 2026-08-07 | v0.4.0 | Initial spec, reconstructed from the implementation at `23a167c`. | — |

@@ -875,6 +875,7 @@ These are review-only. Naming them is the point of this section; each is a gap, 
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-10 | unreleased | The backup retention field had been rendering as an inert custom element since the primitive sweep: `BackupView` used the `Input` component without importing it, so the "Keep last N backups" box was not an input. The import is restored (found by spec 010's axe scan sweep for unregistered components). | — |
 | 2026-08-12 | unreleased | Retention discriminates between files this service wrote and files it merely recognises, ending the deletion of operator-placed archives. `make clean` no longer removes `contactshq.db`; that moved to `make clean-db`, named for what it destroys. | — |
 | 2026-08-10 | unreleased | **D-term** — recorded the terminator loss on import/restore and the unseparated concatenation on export/backup, which silently reduced a multi-card address book to one contact on any round trip. Fixed at all four sites via `vcard.Terminated`; regression covered by `TestTerminated_ConcatenatedCardsStillSplit`. Found by the divergence triage, admitted by no spec. | — |
 | 2026-08-07 | v0.4.0 | Initial retrospective spec, reconstructed at `23a167c`. | — |

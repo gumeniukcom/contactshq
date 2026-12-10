@@ -25,6 +25,12 @@ test:
 specs:
 	go test ./internal/speckit/ -count=1
 
+# The lock flows and the axe scan (spec 010's Enforced By) against the built
+# binary: a scratch database, one worker, no retries, one shared login. The
+# browsers must already be installed: cd web && npx playwright install chromium.
+e2e: build
+	cd web && npx playwright test
+
 # Selects the spec that /speckit-plan, -tasks, -analyze, -checklist and -implement act on, by
 # writing the same .specify/feature.json those commands read. Per-machine and gitignored: two
 # people sharing a checkout do not overwrite each other's selection.

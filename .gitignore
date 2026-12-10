@@ -86,3 +86,6 @@ dist/
 # untracked-unignored it dirtied the tree at exactly the moment VCS stamping reads it —
 # the third source of vX.Y.Z+dirty releases, and the one only the release pipeline hit.
 dist/
+web/e2e/.auth/
+web/test-results/
+web/playwright-report/

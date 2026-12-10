@@ -98,6 +98,55 @@ jobs:
         working-directory: web
         run: npm run test
 
+  # The lock flows and the axe scan (spec 010's Enforced By) against the built
+  # binary: a scratch database, one worker, no retries, one shared login, and a
+  # mock CardDAV provider for the conflict flow. Chromium is cached by its
+  # Playwright version key.
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    needs: [test, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build the binary
+        run: make build
+
+      - name: Playwright — lock flows and axe scan
+        working-directory: web
+        run: npx playwright test
+
+      - name: Upload results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            web/test-results/
+            web/playwright-report/
+          retention-days: 7
+
   build:
     name: Build
     runs-on: ubuntu-latest

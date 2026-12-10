@@ -28,7 +28,7 @@
         class="flex-1 flex items-start gap-3 p-4 cursor-pointer transition-colors"
         :class="
           isSelected(candidate.id)
-            ? 'bg-blue-50 dark:bg-blue-500/10 ring-1 ring-inset ring-blue-400'
+            ? 'bg-blue-50/40 dark:bg-blue-500/10 ring-1 ring-inset ring-blue-400'
             : 'hover:bg-muted/50'
         "
       >

@@ -16,6 +16,7 @@
             type="checkbox"
             v-model="form.enabled"
             class="rounded border-input text-brand focus:ring-ring"
+            aria-label="Pipeline enabled"
           />
         </div>
 
@@ -31,7 +32,7 @@
               <div class="flex-1 min-w-[10rem]">
                 <label class="block text-xs text-muted-foreground mb-1">Provider</label>
                 <Select v-model="step.source_type">
-                  <SelectTrigger class="w-full">
+                  <SelectTrigger class="w-full" aria-label="Provider">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -43,7 +44,7 @@
               <div class="flex-1 min-w-[14rem]">
                 <label class="block text-xs text-muted-foreground mb-1">Direction</label>
                 <Select v-model="step.direction">
-                  <SelectTrigger class="w-full">
+                  <SelectTrigger class="w-full" aria-label="Direction">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -60,7 +61,7 @@
               <div class="flex-1 min-w-[12rem]">
                 <label class="block text-xs text-muted-foreground mb-1">Conflict</label>
                 <Select v-model="step.conflict_mode">
-                  <SelectTrigger class="w-full">
+                  <SelectTrigger class="w-full" aria-label="Conflict mode">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -75,6 +76,7 @@
               <button
                 type="button"
                 class="text-destructive hover:text-destructive/80 pb-2"
+                aria-label="Remove step"
                 @click="form.steps.splice(i, 1)"
               >
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -128,6 +130,7 @@ import type { PipelineStep, Credential } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppInput from '@/components/ui/AppInput.vue'
 import ScheduleInput from '@/components/ui/ScheduleInput.vue'
 import { SYNC_PRESETS } from '@/utils/cron'
 import { providerLabel } from '@/utils/pipeline'

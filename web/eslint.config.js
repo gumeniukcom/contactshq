@@ -5,6 +5,12 @@ import prettier from 'eslint-config-prettier'
 
 export default [
   { ignores: ['dist/**', 'node_modules/**', '*.config.js', '*.config.ts'] },
+  // The Playwright side of e2e/ is TypeScript with browser globals; the mock
+  // CardDAV server is plain Node.
+  {
+    files: ['e2e/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly', Buffer: 'readonly' } },
+  },
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
   ...vueTsEslintConfig(),

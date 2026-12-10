@@ -11,7 +11,7 @@
         :model-value="modelValue.credential_id || 'none'"
         @update:model-value="(v: unknown) => onCredentialChange(String(v))"
       >
-        <SelectTrigger class="w-full">
+        <SelectTrigger class="w-full" aria-label="Credential">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

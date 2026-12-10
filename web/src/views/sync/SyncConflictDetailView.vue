@@ -1,7 +1,11 @@
 <template>
   <div class="max-w-3xl">
     <div class="flex items-center gap-3 mb-6">
-      <button @click="router.back()" class="text-muted-foreground hover:text-foreground">
+      <button
+        @click="router.back()"
+        class="text-muted-foreground hover:text-foreground"
+        aria-label="Back to conflicts"
+      >
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
         </svg>

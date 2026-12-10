@@ -47,6 +47,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { Credential } from '@/types'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 export interface GoogleConfig {
   credential_id: string

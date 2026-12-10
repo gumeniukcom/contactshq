@@ -46,7 +46,7 @@
       </h1>
       <div class="flex gap-2">
         <Select v-model="statusFilter">
-          <SelectTrigger class="w-[130px]">
+          <SelectTrigger class="w-[130px]" aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

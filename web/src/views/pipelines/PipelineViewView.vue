@@ -31,7 +31,7 @@
           <span class="text-muted-foreground">{{ flowArrow(step) }}</span>
           <span class="font-medium">{{ flowRight(step) }}</span>
           <span class="text-muted-foreground">·</span>
-          <span class="text-xs bg-muted rounded px-1.5 py-0.5">{{ step.conflict_mode }}</span>
+          <span class="text-xs bg-muted text-foreground rounded px-1.5 py-0.5">{{ step.conflict_mode }}</span>
         </div>
       </div>
     </AppCard>

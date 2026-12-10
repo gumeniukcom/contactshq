@@ -21,7 +21,7 @@
         >
           {{ healthTitle }}
         </span>
-        <span class="text-sm text-muted-foreground">{{ health.summary }}</span>
+        <span class="text-sm text-foreground/80">{{ health.summary }}</span>
       </div>
       <p v-if="lastSuccess" class="mt-1 text-xs text-muted-foreground">
         Last successful backup {{ formatAgo(lastSuccess.started_at) }} ·
@@ -48,8 +48,9 @@
 
           <!-- Retention -->
           <div class="flex items-center gap-3">
-            <label class="text-sm font-medium text-foreground w-40">Keep last</label>
+            <label for="backup-retention" class="text-sm font-medium text-foreground w-40">Keep last</label>
             <Input
+              id="backup-retention"
               :model-value="settings.retention"
               type="number"
               min="1"
@@ -220,6 +221,7 @@ import { formatAgo, formatSize } from '@/utils/format'
 import { backupHealth } from '@/utils/backup-health'
 import type { BackupInfo, BackupSettings, BackupStatus, RestoreResult } from '@/types'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'

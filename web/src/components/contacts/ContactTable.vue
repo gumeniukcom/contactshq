@@ -10,6 +10,7 @@
               :checked="allSelected"
               :indeterminate="someSelected && !allSelected"
               class="rounded border-input text-brand"
+              aria-label="Select all contacts on this page"
               @change="$emit('selectAll')"
             />
           </th>
@@ -85,6 +86,7 @@
               type="checkbox"
               :checked="ids.has(contact.id)"
               class="rounded border-input text-brand"
+              :aria-label="`Select ${contactName(contact)}`"
               @click.stop
               @change="$emit('toggleSelect', contact.id)"
             />
@@ -244,5 +246,11 @@ function extraEmailCount(c: Contact): number {
 function extraPhoneCount(c: Contact): number {
   if (c.phones && c.phones.length > 1) return c.phones.length - 1
   return 0
+}
+
+// The row checkbox's name: a person, not an opaque id.
+function contactName(c: Contact): string {
+  const name = `${c.first_name ?? ''} ${c.last_name ?? ''}`.trim()
+  return name || c.email || c.id
 }
 </script>

@@ -10,7 +10,7 @@
         Showing {{ (page - 1) * perPage + 1 }} to {{ Math.min(page * perPage, total) }} of {{ total }}
       </span>
       <Select v-if="showPerPage" :model-value="String(perPage)" @update:model-value="onPerPage">
-        <SelectTrigger class="h-8 w-[110px] text-sm">
+        <SelectTrigger class="h-8 w-[110px] text-sm" aria-label="Rows per page">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

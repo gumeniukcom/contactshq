@@ -884,11 +884,11 @@ sequenceDiagram
 
 ## Status
 
-draft, in implementation. Release 1's stages 1–8 (tokens and brand, the primitives and
-adapters, the native-control sweep, the shell with focus and title management, the registry
-sidebar, the public pages' brand cross-references, the shell's error pages) are landed on
-`spec/010-web-shell`, unmerged; the lock flows and the axe pass are what remains of
-Release 1. The delivery plan is a sequence of releases, each shippable in a week or less,
+draft, in implementation — Release 1's scope is complete on `spec/010-web-shell`, unmerged:
+tokens and brand, the primitives and adapters, the native-control sweep, the shell with
+focus and title management, the registry sidebar, the public pages' brand
+cross-references, the shell's error pages, and the lock flows plus the axe pass as the
+E2E job. The delivery plan is a sequence of releases, each shippable in a week or less,
 because this project ships in bursts:
 
 | Release | Scope | Exit condition | Est. |
@@ -955,9 +955,10 @@ when they stop being adapters; `cn` lives in `web/src/lib/`.
 ## Enforced By
 
 The speckit gate resolves Go test names only, so no vitest or Playwright enforcer cited
-here can ever be verified by it — the frontend and docker CI jobs are their witness. The
-shell tests landed with Release 1's stages on the branch; the rest are cited by name in
-the release that lands them. The unit tests green at every release are the floor, not the
+here can ever be verified by it — the frontend and docker CI jobs are their witness, and
+the E2E job runs the lock flows and the axe scan against the built binary (one worker, no
+retries, one shared login, a scratch database, a mock CardDAV provider for the conflict
+flow, `make e2e` locally). The unit tests green at every release are the floor, not the
 proof — and spec 008's own divergences said the shell had no tests of its own until this
 spec's.
 
@@ -981,14 +982,18 @@ spec's.
   `web/src/router/chunk.spec.ts` — FR-013's reload-once rule: the chunk-load failure is
   recognised across the browsers' wordings, the first failure reloads, the second shows
   the general page, and a completed navigation re-arms the retry.
-- Playwright smoke flows — the five locks recorded in Release 0 after the fixes, the
-  targets written with their release — run against the built binary in a Playwright CI
-  job of their own with a browser installed, and locally through a `make` target. One
-  worker, no retries, one shared login (the expensive bucket is five calls a minute), and
-  a mock CardDAV provider with insecure endpoints allowed for the conflict flow, since
-  only the sync engine records conflicts.
-- An axe scan in a real browser through the same run, on all 25 routes, both themes.
-- Planned shell tests: the typed-word confirm's disabled state, Escape and focus return;
+- Landed lock flows and the axe scan (Playwright, run by the E2E CI job):
+  `web/e2e/auth.spec.ts` — sign-in: a rejected password surfaces the server's own message
+  and a accepted one lands on the dashboard; the one login the whole suite shares.
+  `web/e2e/locks.spec.ts` — the GEO round-trip (an edit through the form must not wipe the
+  GEO property: `fields` is a full replacement), the merge (detect, choose the survivor,
+  confirm, one contact remains), and conflict resolution (a pipeline in manual mode
+  records the conflict, the per-field screen resolves it, the local edit survives).
+  `web/e2e/restore.spec.ts` — replace-restore: the locked dialog refuses Escape mid-restore
+  and reports "Done: N imported".
+  `web/e2e/axe.spec.ts` — SC-004: no serious or critical axe violation on the 25
+  authenticated routes in both themes.
+- Planned enforcers: the typed-word confirm's disabled state, Escape and focus return;
   theme persistence; the table kit's contract (limit clamp, URL round-trip, select-all
   scope, stale-response discard).
 - The two ratchet lints of FR-005, the frozen-script hash of FR-025 and the no-swallowed-
@@ -1035,3 +1040,4 @@ spec's.
 | 2026-12-09 | unreleased | Two-role review folded in: Decision D1 moved first with symmetric costs; the data-loss fixes severed from this spec and made a precondition; layout blocks for every designed screen with pinned values; the eight diagrams relabelled LOCK or TARGET and corrected against the code (the sign-in landing, the single-string error envelope, the quick-merge confirmation, the conflict load failure); the brand pinned to accessible values with the sidebar tokens set; the navigation restored to all sixteen destinations; the accessibility target corrected to WCAG 2.2 SC 2.5.8; the palette lints made ratchets; the frozen hash limited to wholly frozen files; the release plan cut to week-sized releases with a kill criterion. | — |
 | 2026-12-10 | unreleased | Implementation began: Release 1 stages 1–6 landed on `spec/010-web-shell` (tokens and brand, primitives and adapters, the native-control sweep, the shell with focus and title management, the registry sidebar with the collapsed rail pinned at 56px). FR-009's count store became this spec's first Code Paths claim; the Enforced By list now names the three landed shell specs. A live browser check caught the stage-5 immediate watch dying in a temporal dead zone — the title stayed "ContactsHQ" and focus never reached main on a fresh page load; fixed with the titles table moved above the watch and a regression spec (AppLayout.spec.ts). | — |
 | 2026-12-10 | unreleased | FR-029 landed: the public pages' brand values and typeface were already the pins, so spec 008 FR-068 and spec 004 FR-033 were amended to name this spec as the authority — no code changed. FR-013 landed: the admin guard shows a 403 screen inside the layout instead of silently redirecting (amends spec 008 FR-075); the 404 catch-all moved into the layout's children; a failed lazy-chunk load after a redeploy reloads once, then shows the general page. `ForbiddenView.vue` and `ErrorView.vue` claimed. | — |
+| 2026-12-10 | unreleased | The lock flows and the axe scan landed as the E2E job and `make e2e`: five flows (sign-in, GEO round-trip, merge, conflict resolution, replace-restore) against the built binary with one worker, no retries, one shared login, and a mock CardDAV provider; the axe scan covers all 25 authenticated routes in both themes. Driving it clean fixed what the scan found: the avatar palette and the success token were below 4.5:1, the merge and conflict screens' tinted panels muted their secondary text into failure, and a sweep for unregistered components found five views that had been silently rendering broken custom elements for want of an import — the conflicts status filter, the backup retention field, both pipeline forms' name fields, the Google step's account select and the contact form's email/phone value fields (amended in specs 002, 005 and 006). | — |

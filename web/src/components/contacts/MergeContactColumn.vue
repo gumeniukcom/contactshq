@@ -1,7 +1,9 @@
 <template>
   <label
     class="flex items-start gap-3 p-4 cursor-pointer transition-colors"
-    :class="selected ? 'bg-blue-50 dark:bg-blue-500/10 ring-1 ring-inset ring-blue-400' : 'hover:bg-muted/50'"
+    :class="
+      selected ? 'bg-blue-50/40 dark:bg-blue-500/10 ring-1 ring-inset ring-blue-400' : 'hover:bg-muted/50'
+    "
   >
     <input
       type="radio"
