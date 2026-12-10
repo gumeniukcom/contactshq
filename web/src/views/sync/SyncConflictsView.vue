@@ -113,6 +113,7 @@ import { ref, watch, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { listConflicts, dismissConflict } from '@/api/sync'
 import { getApiError } from '@/api/client'
+import { useSidebarCountsStore } from '@/stores/sidebarCounts'
 import type { SyncConflict, FieldDiff } from '@/types'
 import AppButton from '@/components/ui/AppButton.vue'
 import { formatDateTime } from '@/utils/date'
@@ -126,6 +127,7 @@ const page = ref(0)
 const statusFilter = ref('pending')
 
 const loadError = ref('')
+const sidebarCounts = useSidebarCountsStore()
 
 async function fetchConflicts() {
   loading.value = true
@@ -165,6 +167,9 @@ function nextPage() {
 
 async function dismiss(id: string) {
   await dismissConflict(id)
+  // The dismissal stays on this path, so the sidebar badge would keep counting
+  // the dismissed conflict (FR-009).
+  void sidebarCounts.refresh()
   fetchConflicts()
 }
 

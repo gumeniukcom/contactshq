@@ -219,8 +219,10 @@ import { DEDUP_PRESETS } from '@/utils/cron'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { getApiError } from '@/api/client'
+import { useSidebarCountsStore } from '@/stores/sidebarCounts'
 
 const toast = useToast()
+const sidebarCounts = useSidebarCountsStore()
 
 // Inline ContactSummary component to avoid extra file
 
@@ -277,6 +279,9 @@ function nextPage() {
 async function dismiss(id: string) {
   try {
     await dismissDuplicate(id)
+    // The dismissal stays on this path, so the sidebar badge would keep counting
+    // the dismissed pair (FR-009).
+    void sidebarCounts.refresh()
     fetchDuplicates()
   } catch (e: unknown) {
     // The row stayed, the button stopped, nothing was said — and on a slow link it
@@ -291,6 +296,8 @@ async function runDetect() {
   try {
     const { data } = await detectDuplicates()
     detectMsg.value = `Found ${data.found} new duplicate pair(s) out of ${data.checked} contacts checked.`
+    // Detection is what mints pending pairs — the badge must show them at once.
+    void sidebarCounts.refresh()
     fetchDuplicates()
   } catch (e: unknown) {
     toast.error(getApiError(e, 'Failed to scan for duplicates'))

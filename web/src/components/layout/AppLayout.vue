@@ -1,58 +1,52 @@
 <template>
   <!--
-    AppLayout (spec 010 FR-012, FR-007, FR-009): the shell — sidebar, header, and main as
-    the scroll container. A skip link is the first tabbable element and lands on main;
-    focus moves to main and the document title names the screen on every PATH change
-    (query-only changes move nothing — typing in search must not steal focus).
+    AppLayout (spec 010 FR-007, FR-010, FR-012): the shell — the registry sidebar,
+    one header, and main as the scroll container, content capped at 1280px with
+    24px padding at 768px and above (16px below). A skip link is the first
+    tabbable element and lands on main; focus moves to main and the document
+    title names the screen on every PATH change. A query-only change — typing in
+    search, paging, sorting — moves no focus and resets no scroll.
   -->
-  <div class="flex h-screen bg-background transition-colors duration-200">
+  <SidebarProvider class="h-svh bg-background">
     <a
       href="#main-content"
       class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-primary focus:text-primary-foreground focus:px-3 focus:py-2 focus:text-sm"
     >
       Skip to main content
     </a>
-    <Sidebar :open="sidebarOpen" @close="sidebarOpen = false" />
-    <div class="flex-1 flex flex-col overflow-hidden min-w-0">
-      <Header @toggle-sidebar="sidebarOpen = !sidebarOpen" />
-      <main id="main-content" class="flex-1 overflow-y-auto p-4 sm:p-6" tabindex="-1">
-        <RouterView v-slot="{ Component }">
-          <Suspense>
-            <component :is="Component" />
-            <template #fallback>
-              <PageSpinner />
-            </template>
-          </Suspense>
-        </RouterView>
-      </main>
+    <AppSidebar />
+    <div class="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+      <Header />
+      <SidebarInset id="main-content" tabindex="-1" class="flex-1 overflow-y-auto p-4 md:p-6">
+        <div class="mx-auto w-full max-w-7xl">
+          <RouterView v-slot="{ Component }">
+            <Suspense>
+              <component :is="Component" />
+              <template #fallback>
+                <PageSpinner />
+              </template>
+            </Suspense>
+          </RouterView>
+        </div>
+      </SidebarInset>
     </div>
-  </div>
+  </SidebarProvider>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import Sidebar from './Sidebar.vue'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import AppSidebar from './AppSidebar.vue'
 import Header from './Header.vue'
 import PageSpinner from '@/components/ui/PageSpinner.vue'
 
-const sidebarOpen = ref(false)
 const route = useRoute()
 
-// Focus moves to main and the title names the screen when the PATH changes; a
-// query-only change (typing in search, paging, sorting) moves no focus and resets no
-// scroll. FR-012, the critic's focus-stealing finding.
-watch(
-  () => route.path,
-  (path) => {
-    document.title = titleFor(path)
-    sidebarOpen.value = false
-    const main = document.getElementById('main-content')
-    main?.focus({ preventScroll: true })
-  },
-  { immediate: true },
-)
-
+// The titles table must exist before the watch below: an immediate callback
+// runs synchronously during setup, and a const below the watch is still in its
+// temporal dead zone then — the reference error left the title "ContactsHQ" and
+// focus on <body> on every fresh page load (caught in a live browser check).
 const titles: Array<[RegExp, string]> = [
   [/^\/$/, 'Dashboard'],
   [/^\/contacts\/duplicates/, 'Duplicates'],
@@ -79,4 +73,17 @@ function titleFor(path: string): string {
   const match = titles.find(([re]) => re.test(path))
   return match ? `${match[1]} — ContactsHQ` : 'ContactsHQ'
 }
+
+// Focus moves to main and the title names the screen when the PATH changes; a
+// query-only change (typing in search, paging, sorting) moves no focus and resets
+// no scroll. FR-012, the critic's focus-stealing finding.
+watch(
+  () => route.path,
+  (path) => {
+    document.title = titleFor(path)
+    const main = document.getElementById('main-content')
+    main?.focus({ preventScroll: true })
+  },
+  { immediate: true },
+)
 </script>

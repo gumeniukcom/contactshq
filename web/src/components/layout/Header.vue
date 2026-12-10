@@ -1,21 +1,15 @@
 <template>
   <!--
     Header (spec 010 FR-010, FR-011): rendered once by the application layout. The
-    sidebar toggle on mobile, the theme switch (light/dark/system, persisted under
-    chq-theme), the account dropdown (email + role, sign-out with no confirmation — D7),
-    and the document title's source. The hamburger is only below lg, where the sidebar
-    is a sheet.
+    sidebar toggle (SidebarTrigger — collapses the sidebar at 768px and above,
+    opens the sheet below), the theme switch (light/dark/system, persisted under
+    chq-theme), and the account dropdown (email + role, sign-out with no
+    confirmation — D7). The header is 48px below 768px and 56px at and above it.
   -->
   <header
-    class="h-16 bg-card border-b border-border flex items-center justify-between lg:justify-end px-4 sm:px-6"
+    class="h-12 md:h-14 shrink-0 bg-card border-b border-border flex items-center justify-between px-4 md:px-6"
   >
-    <button
-      class="lg:hidden p-2 -ml-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
-      aria-label="Open navigation menu"
-      @click="emit('toggle-sidebar')"
-    >
-      <HamburgerMenuIcon class="size-6" />
-    </button>
+    <SidebarTrigger />
 
     <div class="flex items-center gap-2">
       <!-- Theme switch: cycles light → dark → system -->
@@ -75,7 +69,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { CaretDownIcon, DesktopIcon, ExitIcon, HamburgerMenuIcon, MoonIcon, SunIcon } from '@radix-icons/vue'
+import { CaretDownIcon, DesktopIcon, ExitIcon, MoonIcon, SunIcon } from '@radix-icons/vue'
+import { SidebarTrigger } from '@/components/ui/sidebar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -86,8 +81,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
-
-const emit = defineEmits<{ 'toggle-sidebar': [] }>()
 
 const router = useRouter()
 const auth = useAuthStore()

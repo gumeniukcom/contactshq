@@ -181,4 +181,16 @@
       }
     }
   }
+  /* spec 010 FR-014: prefers-reduced-motion disables every remaining transition —
+     route progress, sidebar collapse, dropdowns — for people who asked for none. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
