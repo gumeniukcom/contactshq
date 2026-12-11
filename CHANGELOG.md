@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 uses [Semantic Versioning](https://semver.org/). While the major version is `0`, breaking
 changes may appear in a minor release.
 
+## [Unreleased]
+
+### Added
+
+- **Spec 011 drafted: OpenID Connect sign-in.** ContactsHQ becomes an OpenID Connect
+  relying party, so sign-in can be delegated to Pocket-ID or any certified provider
+  (Authentik, Keycloak, Dex, Auth0, Okta): Authorization Code + PKCE, identity matching
+  strictly on (issuer, subject), optional first-sign-in account creation behind
+  `oidc.allow_provisioning` (never on an empty instance, never an administrator),
+  explicit linking from settings, and a set-first-password path for provisioned accounts.
+  Spec-first: `specs/011-oidc-sign-in/` is drafted and five-role reviewed (architect,
+  critic, UX/UI, DevOps, SecOps); no code yet — implementation lands with sibling-spec
+  amendments to 001, 008 and 010.
+
 ## [0.7.1] — 2026-12-11
 
 ### Added

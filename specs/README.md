@@ -4,9 +4,9 @@ This directory states what ContactsHQ is *supposed* to do. The code states what 
 they disagree, one of them is a bug — and which one is a decision somebody has to make
 deliberately, which is the whole reason this tree exists.
 
-Eleven specifications: nine cover everything shipped through v0.6.0, and `009` (the MCP
-endpoint) and `010` (the web shell and design system) are the tree's spec-first features,
-drafted before any code. Eight of the nine shipped ones were written
+Twelve specifications: nine cover everything shipped through v0.6.0, and `009` (the MCP
+endpoint), `010` (the web shell and design system) and `011` (OIDC sign-in) are the tree's
+spec-first features, drafted before any code. Eight of the nine shipped ones were written
 **retrospectively**, by reading the implementation, so they carry a standing hazard: a spec
 written after the fact can quietly turn an accident into a stated requirement. Two habits are
 what keep that honest, and both are enforced — see *The gate* below.
@@ -19,6 +19,7 @@ what keep that honest, and both are enforced — see *The gate* below.
 | `001`–`008` | One domain each: identity, contacts, vCard, CardDAV, bulk transfer, sync, duplicates, runtime |
 | `009-mcp-service/` | The MCP endpoint: spec-first, five-role reviewed, shipped in v0.6.0 |
 | `010-web-shell-and-design-system/` | The SPA's shell, design system and table contract, after shadcn-admin: `draft`, spec-first |
+| `011-oidc-sign-in/` | OpenID Connect sign-in (relying party, Pocket-ID-class providers): `draft`, spec-first, five-role reviewed |
 | `UNCLAIMED.md` | The argued list of paths no spec owns *on purpose* |
 | `BACKLOG.md` | The triage of every Known Divergence: what to fix, what to decide, what is already a decision |
 | `../.specify/memory/constitution.md` | The rules that outrank convenience. Read it first |
@@ -52,7 +53,7 @@ Exactly three values, because a fourth would be invented per-author and mean not
 
 ## Adding a spec
 
-1. Take the highest existing number **plus one**. `011` is next.
+1. Take the highest existing number **plus one**. `012` is next.
 2. The number is **permanent** once merged. It is the spec's identifier: things link to it, and
    renumbering breaks those links for no gain.
 3. If two branches both claim `009`, **the branch being rebased is renumbered**, never the one
