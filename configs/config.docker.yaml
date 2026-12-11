@@ -6,6 +6,13 @@ mcp:
   # Off by default; see config.example.yaml for the full story. Env: CHQ_MCP_ENABLED
   enabled: false
 
+oidc:
+  # Off by default; see config.example.yaml for the full story.
+  # Env: CHQ_OIDC_ISSUER / CHQ_OIDC_CLIENT_ID / CHQ_OIDC_CLIENT_SECRET
+  issuer: ""
+  client_id: ""
+  client_secret: ""
+
 log:
   level: "info"
   format: "json"

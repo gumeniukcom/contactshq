@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"strings"
 	"time"
 
@@ -48,6 +49,15 @@ var envBoundKeys = []string{
 	"google.client_id",
 	"google.client_secret",
 	"google.redirect_url",
+	"oidc.issuer",
+	"oidc.client_id",
+	"oidc.client_secret",
+	"oidc.redirect_url",
+	"oidc.display_name",
+	"oidc.scopes",
+	"oidc.allow_provisioning",
+	"oidc.allow_insecure_endpoint",
+	"oidc.skip_tls_verify",
 	"server.trusted_proxies",
 	"server.max_body_bytes",
 	"server.max_import_bytes",
@@ -70,6 +80,7 @@ type Config struct {
 	Database DatabaseConfig `mapstructure:"database"`
 	Auth     AuthConfig     `mapstructure:"auth"`
 	Google   GoogleConfig   `mapstructure:"google"`
+	OIDC     OIDCConfig     `mapstructure:"oidc"`
 	CardDAV  CardDAVConfig  `mapstructure:"carddav"`
 	MCP      MCPConfig      `mapstructure:"mcp"`
 	Backup   BackupConfig   `mapstructure:"backup"`
@@ -133,6 +144,36 @@ type GoogleConfig struct {
 	RedirectURL  string `mapstructure:"redirect_url"`
 }
 
+// OIDCConfig points the server at one OpenID Connect provider for sign-in (spec 011).
+// All three of Issuer, ClientID and ClientSecret must be set together or the feature is
+// off — a half-configured provider is refused at load, not served as routes that can
+// never complete a flow.
+type OIDCConfig struct {
+	Issuer       string `mapstructure:"issuer"`
+	ClientID     string `mapstructure:"client_id"`
+	ClientSecret string `mapstructure:"client_secret"`
+	RedirectURL  string `mapstructure:"redirect_url"`
+	DisplayName  string `mapstructure:"display_name"`
+	Scopes       string `mapstructure:"scopes"`
+
+	// AllowProvisioning lets a first-time provider sign-in create a passwordless account.
+	// It is deliberately independent of auth.allow_registration: the public register
+	// endpoint and a provider-gated sign-in are different trust boundaries, and the
+	// provider-side group allow-lists are who-may-sign-in policy that this app does not
+	// duplicate. It never applies to an empty instance (the first account stays local) and
+	// never assigns the admin role.
+	AllowProvisioning bool `mapstructure:"allow_provisioning"`
+
+	// AllowInsecureEndpoint permits a plain http issuer — the same deliberate leniency as
+	// sync.allow_insecure_endpoints, for the LAN-IdP deployment.
+	AllowInsecureEndpoint bool `mapstructure:"allow_insecure_endpoint"`
+
+	// SkipTLSVerify accepts the provider's certificate without verification (self-signed
+	// LAN deployments). The accepted risk mirrors the sync credential's identically named
+	// option: an unverified channel is a channel where the client secret can be read.
+	SkipTLSVerify bool `mapstructure:"skip_tls_verify"`
+}
+
 type CardDAVConfig struct {
 	// MaxResourceBytes bounds one vCard. It is also announced to clients as
 	// CARDDAV:max-resource-size so they learn the limit up front rather than by being
@@ -187,6 +228,11 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("auth.token_ttl", "1h")
 	v.SetDefault("auth.refresh_ttl", "168h")
 	v.SetDefault("auth.allow_registration", false)
+	v.SetDefault("oidc.display_name", "Single sign-on")
+	v.SetDefault("oidc.scopes", "openid profile email")
+	v.SetDefault("oidc.allow_provisioning", false)
+	v.SetDefault("oidc.allow_insecure_endpoint", false)
+	v.SetDefault("oidc.skip_tls_verify", false)
 	v.SetDefault("server.max_body_bytes", 32<<20)
 	v.SetDefault("server.max_import_bytes", 32<<20)
 	v.SetDefault("server.read_timeout", "30s")
@@ -310,6 +356,9 @@ func (c *Config) Validate() error {
 	if err := c.Auth.validate(); err != nil {
 		return err
 	}
+	if err := c.OIDC.validate(); err != nil {
+		return err
+	}
 	if err := c.Server.validate(); err != nil {
 		return err
 	}
@@ -394,6 +443,84 @@ func (a AuthConfig) validate() error {
 	if len(secret) < MinJWTSecretLen {
 		return fmt.Errorf("%w: auth.jwt_secret must be at least %d characters (got %d) — "+
 			"generate one with `openssl rand -hex 32`", ErrWeakJWTSecret, MinJWTSecretLen, len(secret))
+	}
+
+	return nil
+}
+
+// ErrInvalidOIDC flags an oidc section that cannot serve sign-in.
+var ErrInvalidOIDC = errors.New("invalid oidc configuration")
+
+// Armed reports whether OIDC sign-in is on: the feature is exactly the three values set
+// together. Everything downstream — service construction, route registration, the public
+// config block — keys off this, the same nil-gate the Google sync service uses.
+func (o OIDCConfig) Armed() bool {
+	return o.Issuer != "" && o.ClientID != "" && o.ClientSecret != ""
+}
+
+// validate enforces the all-three-or-none rule and the URL shapes. A half-configured
+// provider would otherwise register routes that can never complete a flow — the operator
+// sees the broken sign-in button, not the missing key.
+func (o OIDCConfig) validate() error {
+	issuer := strings.TrimSpace(o.Issuer)
+
+	if issuer == "" {
+		if o.ClientID != "" || o.ClientSecret != "" {
+			return fmt.Errorf("%w: oidc.client_id/oidc.client_secret are set but oidc.issuer is not — "+
+				"all three are required together, or none", ErrInvalidOIDC)
+		}
+		return nil
+	}
+
+	if o.ClientID == "" {
+		return fmt.Errorf("%w: oidc.issuer is set but oidc.client_id is not — all three are required together", ErrInvalidOIDC)
+	}
+	if o.ClientSecret == "" {
+		return fmt.Errorf("%w: oidc.issuer is set but oidc.client_secret is not — all three are required together", ErrInvalidOIDC)
+	}
+
+	u, err := url.Parse(issuer)
+	if err != nil {
+		return fmt.Errorf("%w: oidc.issuer is not a valid URL: %v", ErrInvalidOIDC, err)
+	}
+	if u.Host == "" {
+		return fmt.Errorf("%w: oidc.issuer must have a host", ErrInvalidOIDC)
+	}
+	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("%w: oidc.issuer must be a bare URL — no userinfo, query or fragment", ErrInvalidOIDC)
+	}
+	if u.Scheme != "https" && !o.AllowInsecureEndpoint {
+		return fmt.Errorf("%w: oidc.issuer scheme must be https (got %q) — set oidc.allow_insecure_endpoint "+
+			"deliberately for a plain-http LAN provider", ErrInvalidOIDC, u.Scheme)
+	}
+
+	if o.RedirectURL != "" {
+		u, err := url.Parse(o.RedirectURL)
+		if err != nil {
+			return fmt.Errorf("%w: oidc.redirect_url is not a valid URL: %v", ErrInvalidOIDC, err)
+		}
+		if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("%w: oidc.redirect_url must be an absolute http or https URL", ErrInvalidOIDC)
+		}
+		if u.User != nil || u.Fragment != "" {
+			return fmt.Errorf("%w: oidc.redirect_url must have no userinfo or fragment", ErrInvalidOIDC)
+		}
+	}
+
+	// A scope list without openid cannot produce an ID token, so the flow would run and
+	// then fail at verification with a message that names nothing the operator controls.
+	// openid is additionally always requested regardless; this check is the loud one.
+	scopes := strings.Fields(o.Scopes)
+	hasOpenID := false
+	for _, s := range scopes {
+		if s == "openid" {
+			hasOpenID = true
+			break
+		}
+	}
+	if !hasOpenID {
+		return fmt.Errorf("%w: oidc.scopes must include openid — without it no ID token is issued and "+
+			"sign-in cannot complete", ErrInvalidOIDC)
 	}
 
 	return nil

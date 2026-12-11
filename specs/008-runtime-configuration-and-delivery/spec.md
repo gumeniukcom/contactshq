@@ -408,7 +408,7 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
 - **FR-003**: Every environment-overridable key MUST be bound explicitly by name, because viper's
   automatic environment lookup only reaches keys it already knows about — the defect that once made
   `CHQ_AUTH_JWT_SECRET` and every `CHQ_GOOGLE_*` variable dead on env-only deployments
-  (`internal/config/config.go:32-58`, `:240-248`; 26 keys).
+  (`internal/config/config.go:32-58`, `:240-248`; 35 keys).
 - **FR-004**: A key that has a default MUST also have a binding entry, and a test MUST fail the
   build otherwise, naming the variable that would be ignored
   (`internal/config/env_binding_test.go:121-136`). Every bound key MUST additionally be proven to
@@ -439,6 +439,14 @@ silently ignored or unenforced is recorded under Known Divergences instead, not 
   message explaining that restore and import mutate contacts synchronously inside the request
   (`internal/config/config.go:357-360`, `internal/config/config_test.go:145-152`).
 - **FR-013**: `carddav.max_resource_bytes` MUST be positive (`internal/config/config.go:364-369`).
+- **FR-090**: The `oidc.*` section MUST be all-three-or-nothing: `oidc.issuer`,
+  `oidc.client_id` and `oidc.client_secret` set together arm OIDC sign-in (spec 011), and
+  any partial combination MUST refuse startup naming the missing key — a half-configured
+  provider would register routes that can never complete a flow. The issuer MUST be a bare
+  https URL with a host (plain http only behind `oidc.allow_insecure_endpoint`); the
+  scopes MUST include `openid`; every key MUST carry a `envBoundKeys` entry
+  (`internal/config/config.go:151-175,451-524`, `internal/config/env_binding_test.go`,
+  `internal/config/config_test.go`).
 - **FR-088**: A removed configuration key MUST NOT be ignored silently when the value left behind
   would have changed behaviour. `carddav.path_prefix` is the worked example: the CardDAV mount is
   now the constant `carddav.Prefix` (spec 004 FR-037), and a configuration file that still sets
@@ -1335,5 +1343,6 @@ tests that do not exist.
 | 2026-12-06 | unreleased | The two server-rendered pages load an embedded hand-written stylesheet from the same origin instead of Tailwind's CDN, per the maintainer's decision of 2026-08-11; added FR-089, enforced by three new tests in `internal/web/handler_test.go`. The class coverage is asserted, so a class added to a template without a rule fails the build. Closed the divergence "Both server-rendered pages load Tailwind from `https://cdn.tailwindcss.com`" and removed the matching admission from Assumptions. Line citations into `internal/web/handler.go` were moved to follow the edit. | — |
 | 2026-12-07 | unreleased | The frontend build no longer deletes the tracked `internal/web/static/spa/.gitkeep`: vite's `emptyOutDir` removed it on every build and the new `contacts-gitkeep` plugin in `web/vite.config.ts` restores it in `closeBundle`. A tracked deletion was what Go's VCS stamping saw, so every build after `make build-frontend` reported `vcs.modified=true` and every release binary up to and including v0.5.2 carried the module version `vX.Y.Z+dirty`. FR-067 extended and enforced by `web/vite.gitkeep.spec.ts`; `web/src/test/setup.ts` no longer assumes jsdom (a node-environment spec has no `window`). Three build files claimed. | — |
 | 2026-12-08 | unreleased | The MCP endpoint (spec 009) is mounted from this file, after recover and the request logger, behind `mcp.enabled` — default false, env-bound as `CHQ_MCP_ENABLED` with its `envBoundKeys` entry, a `mcp:` block in `configs/config.example.yaml` and `configs/config.docker.yaml`, a startup log line stating whether the mount happened, and a "MCP endpoint mounted and gated" step in the docker CI job. The body policy is carried by the SDK handler's request-body limit, set to the same 2 MiB value `apiBodyLimit` computes for JSON endpoints. | — |
+| 2026-12-11 | unreleased | The nine `oidc.*` keys land (spec 011, FR-090): issuer, client_id, client_secret, redirect_url, display_name, scopes, allow_provisioning, allow_insecure_endpoint, skip_tls_verify — every one in `envBoundKeys` (26→35 keys), with defaults for the five that have them, an `oidc:` block in `configs/config.yaml`, `configs/config.example.yaml` and `configs/config.docker.yaml`, and all-three-or-nothing validation with issuer/scope shape rules. Provisioning is governed by `oidc.allow_provisioning` alone, deliberately not by `auth.allow_registration`. | — |
 | 2026-12-08 | v0.6.0 | The release pipeline's own files no longer dirty the binaries: `.release-notes.md` and GoReleaser's `dist/` are gitignored, and both CI's Build job and the release workflow gained a "Binary reports a clean module version" step asserting `vcs.modified` is false. Three separate sources had shipped `vX.Y.Z+dirty` — the `.gitkeep` deletion (local and CI builds, fixed 2026-12-07), the unignored `.release-notes.md` and then GoReleaser's `dist/` (both release-only; v0.6.0 was cut three times, the first two dirty) — each fix was correct but each pipeline stage carried its own dirt. The assertions turn the fourth source into a failed build instead of a re-release. | — |
 | 2026-12-09 | unreleased | Release 1 of spec 010 lands its first four stages: the shadcn-admin token architecture in oklch with the brand layer and status tokens (the 84 accent-as-brand uses migrated to --brand); Google Fonts gone, system stack, pre-paint theme; shadcn-vue initialized with 22 primitive families on Reka UI; eight App* adapters rewritten on the primitives (Button, Card, Input, Badge, Modal, Toast/sonner, ConfirmDialog, Table, Pagination, SearchBar); the native-control sweep — every raw select and the settings checkboxes/inputs now render the primitives. `web/src/lib/utils.ts` (cn) claimed here; the primitive directories sit under the components/ui claim. | — |

@@ -52,6 +52,121 @@ func TestConfigValidateRejectsDefaultSecret(t *testing.T) {
 	}
 }
 
+func TestOIDCConfigValidate(t *testing.T) {
+	armed := OIDCConfig{
+		Issuer:       "https://id.example.com",
+		ClientID:     "contacts",
+		ClientSecret: "s3cret",
+		Scopes:       "openid profile email",
+	}
+
+	tests := []struct {
+		name    string
+		mutate  func(*OIDCConfig)
+		wantErr bool
+	}{
+		{name: "off entirely", mutate: func(o *OIDCConfig) {}, wantErr: false},
+		{name: "armed", mutate: func(o *OIDCConfig) {}, wantErr: false},
+		{name: "issuer with realm path", mutate: func(o *OIDCConfig) {
+			o.Issuer = "https://id.example.com/realms/master"
+		}, wantErr: false},
+		{
+			name:    "issuer without client id",
+			mutate:  func(o *OIDCConfig) { o.ClientID = "" },
+			wantErr: true,
+		},
+		{
+			name:    "issuer without client secret",
+			mutate:  func(o *OIDCConfig) { o.ClientSecret = "" },
+			wantErr: true,
+		},
+		{
+			name: "credentials without issuer",
+			mutate: func(o *OIDCConfig) {
+				o.Issuer, o.ClientID, o.ClientSecret = "", "contacts", "s3cret"
+			},
+			wantErr: true,
+		},
+		{
+			name:    "plain http issuer refused by default",
+			mutate:  func(o *OIDCConfig) { o.Issuer = "http://id.lan:3000" },
+			wantErr: true,
+		},
+		{
+			name: "plain http issuer with the explicit leniency",
+			mutate: func(o *OIDCConfig) {
+				o.Issuer = "http://id.lan:3000"
+				o.AllowInsecureEndpoint = true
+			},
+			wantErr: false,
+		},
+		{
+			name:    "issuer without host",
+			mutate:  func(o *OIDCConfig) { o.Issuer = "https:///" },
+			wantErr: true,
+		},
+		{
+			name:    "issuer with userinfo",
+			mutate:  func(o *OIDCConfig) { o.Issuer = "https://user:pass@id.example.com" },
+			wantErr: true,
+		},
+		{
+			name:    "issuer with query",
+			mutate:  func(o *OIDCConfig) { o.Issuer = "https://id.example.com?x=1" },
+			wantErr: true,
+		},
+		{
+			name:    "redirect url without host",
+			mutate:  func(o *OIDCConfig) { o.RedirectURL = "/api/v1/auth/oidc/callback" },
+			wantErr: true,
+		},
+		{
+			name:    "redirect url with fragment",
+			mutate:  func(o *OIDCConfig) { o.RedirectURL = "https://contacts.example.com/cb#frag" },
+			wantErr: true,
+		},
+		{
+			name:    "scopes without openid",
+			mutate:  func(o *OIDCConfig) { o.Scopes = "profile email" },
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			o := armed
+			tt.mutate(&o)
+
+			err := o.validate()
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("validate() = nil, want error")
+				}
+				if !errors.Is(err, ErrInvalidOIDC) {
+					t.Fatalf("validate() error = %v, want ErrInvalidOIDC", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("validate() = %v, want nil", err)
+			}
+		})
+	}
+}
+
+func TestOIDCConfigArmed(t *testing.T) {
+	if (OIDCConfig{}).Armed() {
+		t.Fatal("Armed() = true for the zero config, want false")
+	}
+	if (OIDCConfig{Issuer: "https://id.example.com"}).Armed() {
+		t.Fatal("Armed() = true for issuer-only, want false")
+	}
+	full := OIDCConfig{Issuer: "https://id.example.com", ClientID: "contacts", ClientSecret: "s3cret"}
+	if !full.Armed() {
+		t.Fatal("Armed() = false for the full config, want true")
+	}
+}
+
 func TestServerConfigValidate_TrustedProxies(t *testing.T) {
 	tests := []struct {
 		name    string

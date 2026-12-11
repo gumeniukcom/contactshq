@@ -49,6 +49,25 @@ google:
   client_secret: ""
   redirect_url: "http://localhost:8080/api/v1/auth/google/callback"
 
+# OpenID Connect sign-in (spec 011). All three of issuer, client_id and client_secret are
+# required together or the feature stays off. Register the callback URL
+#   <scheme>://<host>/api/v1/auth/oidc/callback
+# at the provider; redirect_url overrides the auto-detected value for fixed-domain
+# deployments. Env: CHQ_OIDC_ISSUER / CHQ_OIDC_CLIENT_ID / CHQ_OIDC_CLIENT_SECRET (+ the
+# rest of the keys with the same CHQ_OIDC_ prefix).
+oidc:
+  issuer: ""           # e.g. "https://id.example.com" (Pocket-ID, Authentik, Keycloak, Dex, Auth0, Okta)
+  client_id: ""
+  client_secret: ""
+  redirect_url: ""
+  display_name: "Single sign-on"
+  scopes: "openid profile email"   # must include openid
+  allow_provisioning: false        # first sign-in creates a passwordless account; never on an
+                                   # empty instance, never an administrator
+  allow_insecure_endpoint: false   # permit a plain-http issuer (LAN provider)
+  skip_tls_verify: false           # accept a self-signed provider certificate (accepted risk:
+                                   # the client secret crosses an unverified channel)
+
 carddav:
   # Largest single vCard a device may PUT through /dav, also announced to clients as
   # CARDDAV:max-resource-size so they learn it before uploading; a larger card is refused with

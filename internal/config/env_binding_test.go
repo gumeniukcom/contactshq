@@ -66,6 +66,17 @@ func testValueFor(t *testing.T, key string, field reflect.Value) (envValue strin
 	if key == "server.max_import_bytes" {
 		return "4321", "4321"
 	}
+	// The OIDC keys are cross-validated as a group (all-three-or-none, URL shapes, openid
+	// in scopes), so probes for them must be load-valid values.
+	if key == "oidc.issuer" {
+		return "https://id.example.com", "https://id.example.com"
+	}
+	if key == "oidc.redirect_url" {
+		return "https://contacts.example.com/api/v1/auth/oidc/callback", "https://contacts.example.com/api/v1/auth/oidc/callback"
+	}
+	if key == "oidc.scopes" {
+		return "openid profile", "openid profile"
+	}
 
 	switch field.Interface().(type) {
 	case time.Duration:
@@ -96,6 +107,14 @@ func TestEnvBinding_EveryBoundKeyReachesConfig(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			// A valid secret is a precondition for Load() returning at all.
 			t.Setenv(envVarFor("auth.jwt_secret"), validSecret)
+
+			// Probing any oidc.* key needs the rest of the group load-valid: the section is
+			// all-three-or-none, so a lone issuer probe would be refused as half-configured.
+			if strings.HasPrefix(key, "oidc.") {
+				t.Setenv(envVarFor("oidc.issuer"), "https://id.example.com")
+				t.Setenv(envVarFor("oidc.client_id"), "probe-client")
+				t.Setenv(envVarFor("oidc.client_secret"), "probe-secret")
+			}
 
 			var probe Config
 			field := fieldForKey(t, &probe, key)
