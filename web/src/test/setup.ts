@@ -27,17 +27,3 @@ function installLocalStorage() {
 if (typeof globalThis.localStorage?.getItem !== 'function') {
   installLocalStorage()
 }
-
-// reka-ui's useForwardExpose checks `instanceof Element` during component cleanup.
-// In CI, the jsdom globals can be torn down before the last pending component
-// unmount fires, producing an unhandled "Element is not defined" rejection that
-// fails the run even though every test passed. Pin the constructor so the check
-// never dereferences a global that teardown already took away.
-if (typeof window !== 'undefined' && window.Element) {
-  Object.defineProperty(globalThis, 'Element', {
-    value: window.Element,
-    configurable: false,
-    writable: false,
-    enumerable: false,
-  })
-}
