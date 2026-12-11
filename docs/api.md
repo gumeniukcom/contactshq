@@ -15,12 +15,19 @@ authoritative list.
 POST   /api/v1/auth/register
 POST   /api/v1/auth/login
 POST   /api/v1/auth/refresh
-GET    /api/v1/auth/config      (public: {"registration_open": bool})
+GET    /api/v1/auth/config      (public: {"registration_open": bool, "oidc": {...}?})
+POST   /api/v1/auth/oidc/start     (public: {"auth_url": "..."}; sets the flow cookie)
+GET    /api/v1/auth/oidc/callback  (public: the provider's redirect lands here; always 307)
+POST   /api/v1/auth/oidc/token     (public: {code} → the login response shape)
 
 GET    /api/v1/users/me
 PUT    /api/v1/users/me
-PUT    /api/v1/users/me/password
+PUT    /api/v1/users/me/password   (current password required iff one is set)
 DELETE /api/v1/users/me
+
+GET    /api/v1/auth/oidc/identities        (the caller's linked SSO sign-ins)
+POST   /api/v1/auth/oidc/link              (starts a link flow for the caller)
+DELETE /api/v1/auth/oidc/identities/:id    (409 when it is the last sign-in method)
 
 GET    /api/v1/contacts
 POST   /api/v1/contacts
@@ -104,6 +111,26 @@ CardDAV address book: /dav/{email}/addressbooks/contacts/
 
 Google sync is connected through the OAuth flow under `/api/v1/auth/google/*`, not through
 the sync endpoints.
+
+## Single sign-on (OIDC)
+
+Sign-in can be delegated to an OpenID Connect provider — Pocket-ID, Authentik, Keycloak,
+Dex, Zitadel, Auth0, Okta; see [configuration.md](configuration.md#single-sign-on-oidc)
+for the three keys that arm it. The flow: `POST /auth/oidc/start` returns the provider's
+authorization URL and sets a cookie binding the flow to that browser; the provider sends
+the browser back to `GET /auth/oidc/callback`, which always answers a 307 — to
+`/app/auth/callback?code=<one-time>` on success (the SPA exchanges the code at
+`POST /auth/oidc/token` for the same token pair password login returns), or to
+`/app/auth/callback?error=<code>` on failure. The error codes form a closed set
+(`state_invalid`, `cookie_missing`, `consent_refused`, `idp_unavailable`, `token_invalid`,
+`email_missing`, `email_unverified`, `email_taken`, `bootstrap_refused`, `not_linked`,
+`already_linked`, `code_invalid`, `signin_failed`) — never internal error text.
+
+Accounts are matched strictly on the provider's (issuer, subject) pair; email is never a
+match key. With `oidc.allow_provisioning` on, a first sign-in creates a passwordless
+account (never on an empty instance, never an administrator). Existing accounts link the
+provider from Settings → Single Sign-On; a provisioned account can set its first password
+from Settings → Password and unlink afterwards.
 
 ## Notes on the shape
 

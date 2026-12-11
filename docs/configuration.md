@@ -87,8 +87,41 @@ unless `CHQ_AUTH_ALLOW_REGISTRATION=true`.
 
 An administrator can add users at any time from **Admin → Users**, which goes through
 `POST /admin/users` and is unaffected by this setting. `GET /auth/config` reports
-`{"registration_open": bool}` without authentication, so you can check what an instance
-currently accepts.
+`{"registration_open": bool, "oidc": {...}?}` without authentication, so you can check what
+an instance currently accepts.
+
+## Single sign-on (OIDC)
+
+Sign-in can be delegated to an OpenID Connect provider — Pocket-ID, Authentik, Keycloak,
+Dex, Zitadel, Auth0, Okta. Three keys arm it, all three together or none:
+
+```bash
+CHQ_OIDC_ISSUER=https://id.example.com        # the issuer URL, exactly as the provider reports it
+CHQ_OIDC_CLIENT_ID=<from the provider>
+CHQ_OIDC_CLIENT_SECRET=<from the provider>
+```
+
+Register the callback URL at the provider: `<scheme>://<host>/api/v1/auth/oidc/callback`
+(derived from the request, honouring trusted proxies; `CHQ_OIDC_REDIRECT_URL` overrides it
+for fixed-domain deployments). On the provider, restrict who may sign in — Pocket-ID does
+it with per-client group allow-lists, Keycloak with client scopes; ContactsHQ runs no
+allow-list of its own.
+
+The remaining keys, with their defaults:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `oidc.display_name` | `Single sign-on` | the sign-in button's label |
+| `oidc.scopes` | `openid profile email` | must include `openid` |
+| `oidc.allow_provisioning` | `false` | a first sign-in creates a passwordless account. Independent of `auth.allow_registration` — the IdP's own gate is the trust boundary. Never applies to an empty instance (the first account stays local) and never creates an administrator |
+| `oidc.allow_insecure_endpoint` | `false` | permit a plain-http issuer (LAN provider) |
+| `oidc.skip_tls_verify` | `false` | accept a self-signed provider certificate. Accepted risk, the same as the sync credential's option: the client secret crosses an unverified channel. Prefer importing your CA |
+
+**The lockout warning**: turning SSO off, or changing the issuer identifier (a trailing
+slash is a different identity space), strands every account whose only credential was the
+provider link. The startup log warns with the count when that is about to happen; the
+recovery is `contactshq set-password <email>`, then sign in and relink. See
+[api.md](api.md#single-sign-on-oidc) for the flow itself.
 
 ## Schedules
 

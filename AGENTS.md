@@ -80,13 +80,23 @@ Every key needs an explicit entry in `envBoundKeys` (`internal/config/config.go`
 
 ## API
 
-This is a partial map, not a reference — `internal/handler/handler.go` registers 78 routes
+This is a partial map, not a reference — `internal/handler/handler.go` registers 84 routes
 (`grep -cE '\.(Get|Post|Put|Delete|Patch)\("' internal/handler/handler.go`),
 plus the `/dav` mount and the web routes in `internal/web/handler.go` and `cmd/server/main.go`.
 **Read `handler.go` before assuming a route's shape.** There is no generated API spec.
 
 All API endpoints live under `/api/v1/`:
 - **Auth** (public, rate-limited): `POST /auth/register`, `/auth/login`, `/auth/refresh`
+- **OIDC sign-in** (spec 011): public `POST /auth/oidc/start`, `GET /auth/oidc/callback`,
+  `POST /auth/oidc/token` (each in its own rate-limit bucket, all three before the JWT
+  barrier); protected `POST /auth/oidc/link`, `GET/DELETE /auth/oidc/identities/:id`. The
+  callback's redirects carry **only codes from a closed set** — never internal error text
+  (the Google callback's `err.Error()` habit is a wart 011 refused to inherit). The nonce
+  is this app's own constant-time check: go-oidc documents that it does NOT verify it, and
+  the ID token verifier gets its HTTP client through `oidc.ClientContext` — without it the
+  JWKS fetches fall back to `http.DefaultClient` with no timeout. The one-time exchange
+  code is browser-bound via a flow cookie and stored hashed; single-use is a conditional
+  write whose rows-affected is the gate, never a read-then-write.
 - `GET/PUT/DELETE /users/me`, `PUT /users/me/password`
 - **Contacts**: `GET/POST /contacts`, `GET/PUT/DELETE /contacts/:id`,
   `POST /contacts/bulk-delete`, `DELETE /contacts/` (all), `GET /contacts/facets`,

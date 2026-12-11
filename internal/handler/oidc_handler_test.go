@@ -304,7 +304,7 @@ func TestOIDC_ProviderUnreachableAtStartIs503(t *testing.T) {
 func TestOIDC_ConfigBlockPresentWhenArmed(t *testing.T) {
 	app := newOIDCApp(t, nil).app
 
-	status, body := getJSON(t, app, "/api/v1/auth/config")
+	status, body := getJSON(t, app, "/api/v1/auth/config", "")
 	require.Equal(t, http.StatusOK, status)
 	oidcBlock, ok := body["oidc"].(map[string]any)
 	require.True(t, ok, "oidc block missing: %v", body)
@@ -320,7 +320,7 @@ func TestOIDC_ConfigBlockAbsentWhenNotArmed(t *testing.T) {
 	// The nil-gate: a disarmed config yields no service and no block.
 	app := newRegistrationApp(t, false)
 
-	status, body := getJSON(t, app, "/api/v1/auth/config")
+	status, body := getJSON(t, app, "/api/v1/auth/config", "")
 	require.Equal(t, http.StatusOK, status)
 	assert.NotContains(t, body, "oidc")
 }
@@ -488,9 +488,13 @@ func keys(m map[string]any) []string {
 	return out
 }
 
-func getJSON(t *testing.T, app *fiber.App, path string) (int, map[string]any) {
+func getJSON(t *testing.T, app *fiber.App, path, token string) (int, map[string]any) {
 	t.Helper()
-	resp, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil), -1)
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := app.Test(req, -1)
 	require.NoError(t, err)
 	defer func() { _ = resp.Body.Close() }()
 	payload, err := io.ReadAll(resp.Body)
@@ -502,3 +506,78 @@ func getJSON(t *testing.T, app *fiber.App, path string) (int, map[string]any) {
 	return resp.StatusCode, out
 }
 
+func putJSON(t *testing.T, app *fiber.App, path, token string, body any) (int, map[string]any) {
+	t.Helper()
+	raw, err := json.Marshal(body)
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPut, path, bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := app.Test(req, -1)
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	payload, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	var out map[string]any
+	if len(payload) > 0 {
+		require.NoError(t, json.Unmarshal(payload, &out))
+	}
+	return resp.StatusCode, out
+}
+
+
+// The first-password rule over HTTP (spec 011, FR-024 / spec 001, FR-062): a
+// passwordless account sets its first password without a current one; once set, the
+// current password is required again.
+func TestUsersMePassword_FirstPasswordRule(t *testing.T) {
+	env := newOIDCApp(t, nil)
+	app, authService := env.app, env.authService
+	token := registerAndLogin(t, app, authService, "ada@example.com", "password123")
+	userID := userIDOf(t, authService, "ada@example.com")
+
+	// A passwordless account: linked via SSO, hash cleared.
+	env.linkOverService(t, userID)
+	env.setPasswordless(t, userID)
+
+	// First set: no current password needed.
+	status, body := putJSON(t, app, "/api/v1/users/me/password", token, map[string]string{
+		"new_password": "fresh-password-1",
+	})
+	require.Equal(t, http.StatusOK, status, "first set without current: %v", body)
+
+	// The password now exists and works.
+	_, err := authService.Login(context.Background(), "ada@example.com", "fresh-password-1")
+	require.NoError(t, err)
+
+	// Second change: the current password is required again.
+	status, body = putJSON(t, app, "/api/v1/users/me/password", token, map[string]string{
+		"new_password": "another-password-2",
+	})
+	require.Equal(t, http.StatusUnauthorized, status, "change without current: %v", body)
+
+	status, body = putJSON(t, app, "/api/v1/users/me/password", token, map[string]string{
+		"old_password": "fresh-password-1",
+		"new_password": "another-password-2",
+	})
+	require.Equal(t, http.StatusOK, status, "change with current: %v", body)
+}
+
+// has_password reaches the SPA through /users/me (spec 001, FR-063): the password page
+// and the unlink guard both key off it.
+func TestUsersMe_ReportsHasPassword(t *testing.T) {
+	env := newOIDCApp(t, nil)
+	app, authService := env.app, env.authService
+	token := registerAndLogin(t, app, authService, "ada@example.com", "password123")
+	userID := userIDOf(t, authService, "ada@example.com")
+
+	status, body := getJSON(t, app, "/api/v1/users/me", token)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, true, body["has_password"])
+
+	env.setPasswordless(t, userID)
+	status, body = getJSON(t, app, "/api/v1/users/me", token)
+	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, false, body["has_password"])
+}

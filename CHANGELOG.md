@@ -10,15 +10,24 @@ changes may appear in a minor release.
 
 ### Added
 
-- **Spec 011 drafted: OpenID Connect sign-in.** ContactsHQ becomes an OpenID Connect
-  relying party, so sign-in can be delegated to Pocket-ID or any certified provider
-  (Authentik, Keycloak, Dex, Auth0, Okta): Authorization Code + PKCE, identity matching
-  strictly on (issuer, subject), optional first-sign-in account creation behind
-  `oidc.allow_provisioning` (never on an empty instance, never an administrator),
-  explicit linking from settings, and a set-first-password path for provisioned accounts.
-  Spec-first: `specs/011-oidc-sign-in/` is drafted and five-role reviewed (architect,
-  critic, UX/UI, DevOps, SecOps); no code yet — implementation lands with sibling-spec
-  amendments to 001, 008 and 010.
+- **OpenID Connect sign-in (spec 011).** ContactsHQ is now an OIDC relying party: point it
+  at Pocket-ID, Authentik, Keycloak, Dex, Auth0 or Okta with `oidc.issuer`,
+  `oidc.client_id` and `oidc.client_secret` (env: `CHQ_OIDC_*`) and people sign in through
+  the provider — Authorization Code + PKCE, the same local JWT pair password login mints,
+  through the same mint point. Accounts match strictly on the provider's (issuer, subject)
+  pair; email is never a match key. Behind `oidc.allow_provisioning` (default off), a
+  first sign-in creates a passwordless account — never on an empty instance, never an
+  administrator; existing accounts link the provider in Settings → Single Sign-On, and a
+  passwordless account sets its first password from Settings → Password. The browser
+  never receives tokens in a URL: the callback hands it a one-time, browser-bound
+  exchange code (flow cookie, hashed at rest, single-use by conditional write) that the
+  SPA trades for the pair. Errors surface as one code from a closed set — never internal
+  text. Two new tables (`oidc_identities`, `oidc_flow_states`), six routes (three public
+  before the JWT barrier, each in its own rate-limit bucket), the SPA callback page, the
+  sign-in button and the SSO settings screen. New dependency: coreos/go-oidc v3
+  (go-jose/v4 v4.1.8 transitively; the required x/oauth2 was already pinned). Spec-first
+  end to end: `specs/011-oidc-sign-in/` drafted and five-role reviewed before any code,
+  with sibling amendments landing in specs 001, 008 and 010.
 
 ## [0.7.1] — 2026-12-11
 

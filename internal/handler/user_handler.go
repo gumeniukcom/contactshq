@@ -66,8 +66,12 @@ func (h *UserHandler) ChangePassword(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
 	}
 
-	if req.OldPassword == "" || req.NewPassword == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "old_password and new_password are required"})
+	// A passwordless account (provisioned via OIDC, the empty-hash marker) sets its FIRST
+	// password without a current one — the JWT already proves the session (spec 011,
+	// FR-024). The service knows whether a password exists; the handler only refuses an
+	// empty new password and lets the service decide about the old one.
+	if req.NewPassword == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "new_password is required"})
 	}
 
 	if len(req.NewPassword) < 8 {
