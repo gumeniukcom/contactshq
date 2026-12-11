@@ -1,14 +1,15 @@
 # Feature Specification: OpenID Connect Sign-In
 
 Kind: journey
-Status: draft
+Status: shipped
 Constitution: v1.1.0
 
 <!--
-  Spec-first feature: no code exists. Everything cited below as "planned" is written
-  without backticks and without test-name prefixes on purpose — the gate does not
-  resolve them until the implementation change claims them. Numbers for migrations are
-  placeholders; they are assigned at merge time like every number in this tree.
+  Spec-first feature: this spec was written, five-role reviewed and amended before any
+  code existed; the implementation landed in two stages and shipped with v0.8.0. The
+  planned-path convention (prose without backticks until the file exists) is why the
+  Code Paths claims grew in the same commits as the files. Migration numbers are merge-
+  time numbers like every number in this tree.
 -->
 
 The maintainer asked for Pocket-ID support "and other similar services". Two research
@@ -532,8 +533,7 @@ then sign in with it and then unlink the identity.
 
 ## Status
 
-draft — **both stages are complete on this branch** (backend, then the SPA); the spec
-stays `draft` until the release tags it shipped. The two stages, each shippable alone:
+shipped in v0.8.0 — both stages (backend, then the SPA). The two stages, each shippable alone:
 
 | Stage | Scope | Exit condition |
 |---|---|---|
