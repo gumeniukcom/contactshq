@@ -24,8 +24,8 @@
     <!-- Feature off: say so, offer nothing (spec 011, FR-030) -->
     <AppCard v-if="!configured">
       <p class="text-sm text-muted-foreground">
-        Single sign-on is not configured on this instance. The administrator can enable it
-        with an OpenID Connect provider (see the configuration documentation).
+        Single sign-on is not configured on this instance. The administrator can enable it with an OpenID
+        Connect provider (see the configuration documentation).
       </p>
     </AppCard>
 
@@ -34,7 +34,11 @@
       <AppCard v-if="identities.length > 0" class="mb-4">
         <h2 class="text-lg font-semibold text-foreground mb-4">Linked sign-ins</h2>
         <ul class="divide-y">
-          <li v-for="identity in identities" :key="identity.id" class="py-3 flex items-center justify-between gap-4">
+          <li
+            v-for="identity in identities"
+            :key="identity.id"
+            class="py-3 flex items-center justify-between gap-4"
+          >
             <div class="min-w-0">
               <p class="font-medium text-foreground truncate">{{ identity.display_name }}</p>
               <p class="text-sm text-muted-foreground truncate">
@@ -53,10 +57,7 @@
             </div>
           </li>
         </ul>
-        <p
-          v-if="lastIdentityHint"
-          class="mt-3 text-sm text-muted-foreground"
-        >
+        <p v-if="lastIdentityHint" class="mt-3 text-sm text-muted-foreground">
           {{ lastIdentityHint }}
         </p>
       </AppCard>
@@ -64,8 +65,8 @@
       <AppCard v-else>
         <h2 class="text-lg font-semibold text-foreground mb-2">No linked sign-ins</h2>
         <p class="text-sm text-muted-foreground mb-4">
-          Link your account to sign in with the provider. You will still be able to sign in
-          with your password.
+          Link your account to sign in with the provider. You will still be able to sign in with your
+          password.
         </p>
       </AppCard>
 

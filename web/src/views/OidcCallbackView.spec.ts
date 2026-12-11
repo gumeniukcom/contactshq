@@ -99,9 +99,7 @@ describe('OidcCallbackView — the exchange page', () => {
     const wrapper = mount(OidcCallbackView, { global: { plugins: [createPinia()] } })
     await flushPromises()
 
-    expect(wrapper.find('p[role="alert"]').text()).toContain(
-      'invalid or expired sign-in code',
-    )
+    expect(wrapper.find('p[role="alert"]').text()).toContain('invalid or expired sign-in code')
     expect(push).not.toHaveBeenCalledWith({ name: 'dashboard' })
   })
 

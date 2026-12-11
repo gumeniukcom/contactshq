@@ -9,8 +9,8 @@
         The same page becomes the ordinary change form once a password exists.
       -->
       <p v-if="!hasPassword" class="mb-4 text-sm text-muted-foreground">
-        Your account was created through single sign-on and has no password. Setting one
-        lets you sign in directly — and unlink your provider sign-in if you ever want to.
+        Your account was created through single sign-on and has no password. Setting one lets you sign in
+        directly — and unlink your provider sign-in if you ever want to.
       </p>
 
       <form class="space-y-4" @submit.prevent="handleChange">

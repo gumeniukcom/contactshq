@@ -47,12 +47,7 @@
               <span class="bg-card px-2 text-muted-foreground">or</span>
             </div>
           </div>
-          <AppButton
-            variant="outline"
-            class="w-full"
-            :loading="oidcLoading"
-            @click="handleOidcLogin"
-          >
+          <AppButton variant="outline" class="w-full" :loading="oidcLoading" @click="handleOidcLogin">
             Sign in with {{ oidcConfig.display_name }}
           </AppButton>
         </template>
