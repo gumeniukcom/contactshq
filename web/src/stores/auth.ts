@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { jwtDecode } from 'jwt-decode'
 import { login as apiLogin } from '@/api/auth'
+import { exchangeOidcCode as apiExchangeOidc } from '@/api/oidc'
 import { getMe } from '@/api/users'
 import { getApiError } from '@/api/client'
 import type { User, LoginInput } from '@/types'
@@ -39,6 +40,17 @@ export const useAuthStore = defineStore('auth', () => {
     await fetchUser()
   }
 
+  // The OIDC sign-in's second half (spec 011, FR-029): the callback page exchanges the
+  // one-time code for the same pair password login stores, through the same path — the
+  // session that comes out is indistinguishable.
+  async function exchangeOidcCode(code: string) {
+    const { data } = await apiExchangeOidc(code)
+    token.value = data.access_token
+    localStorage.setItem('access_token', data.access_token)
+    localStorage.setItem('refresh_token', data.refresh_token)
+    await fetchUser()
+  }
+
   async function fetchUser() {
     meError.value = ''
     try {
@@ -66,5 +78,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('refresh_token')
   }
 
-  return { user, token, meError, isAuthenticated, isAdmin, login, fetchUser, logout }
+  return { user, token, meError, isAuthenticated, isAdmin, login, exchangeOidcCode, fetchUser, logout }
 })

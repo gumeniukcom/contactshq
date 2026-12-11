@@ -31,9 +31,9 @@ function authenticatedRoutes(): string[] {
 const ERROR_PAGES = new Set(['/403', '/error'])
 
 describe('nav destinations', () => {
-  it('are the sixteen FR-008 groups and destinations, with unique paths', () => {
-    expect(NAV_DESTINATIONS.length).toBe(16)
-    expect(new Set(NAV_DESTINATIONS.map((d) => d.to)).size).toBe(16)
+  it('are the seventeen FR-008 groups and destinations, with unique paths', () => {
+    expect(NAV_DESTINATIONS.length).toBe(17)
+    expect(new Set(NAV_DESTINATIONS.map((d) => d.to)).size).toBe(17)
     expect(NAV_DESTINATIONS.filter((d) => d.adminOnly).map((d) => d.to)).toEqual(['/admin/users'])
   })
 

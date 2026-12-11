@@ -13,6 +13,14 @@ const router = createRouter({
       component: () => import('@/views/LoginView.vue'),
     },
     {
+      // The OIDC sign-in callback (spec 011, FR-029): the server 307s here with a
+      // one-time code after the provider round trip. Public like /login — the page
+      // itself performs the exchange.
+      path: '/auth/callback',
+      name: 'oidc-callback',
+      component: () => import('@/views/OidcCallbackView.vue'),
+    },
+    {
       path: '/',
       component: () => import('@/components/layout/AppLayout.vue'),
       meta: { requiresAuth: true },
@@ -135,6 +143,11 @@ const router = createRouter({
           path: 'settings/google',
           name: 'google-settings',
           component: () => import('@/views/settings/GoogleSettingsView.vue'),
+        },
+        {
+          path: 'settings/sso',
+          name: 'sso-settings',
+          component: () => import('@/views/settings/SsoSettingsView.vue'),
         },
         {
           path: 'admin/users',

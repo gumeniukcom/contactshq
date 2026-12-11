@@ -48,6 +48,7 @@ const ROUTES = [
   { path: '/settings/app-passwords', component: Dummy },
   { path: '/settings/setup', component: Dummy },
   { path: '/settings/google', component: Dummy },
+  { path: '/settings/sso', component: Dummy },
   { path: '/admin/users', component: Dummy },
 ]
 
@@ -124,7 +125,7 @@ describe('AppSidebar — FR-008, the navigation', () => {
     await mountShell('/contacts')
 
     const links = navLinks()
-    expect(links).toHaveLength(16)
+    expect(links).toHaveLength(17)
     for (const link of links) {
       expect(link.querySelector('svg')).not.toBeNull()
       expect((link.textContent ?? '').trim()).not.toBe('')
@@ -148,7 +149,7 @@ describe('AppSidebar — FR-008, the navigation', () => {
   it('shows no admin entry to an owner who is not an administrator', async () => {
     await mountShell('/contacts', 'user')
 
-    expect(navLinks()).toHaveLength(15)
+    expect(navLinks()).toHaveLength(16)
     expect(navLinks().some((l) => l.getAttribute('href') === '/admin/users')).toBe(false)
   })
 })

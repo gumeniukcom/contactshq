@@ -960,11 +960,12 @@ Neighbouring specs:
 10. **`GET /auth/config` is unauthenticated and unmetered.** It is registered before the JWT barrier
     and carries no rate limiter (`internal/handler/handler.go:91`), and each call runs a user count
     query when registration is closed (`internal/service/auth.go:96-105`).
-11. **The SPA never calls `/auth/config` and has no sign-up form.** `web/src/views/LoginView.vue`
-    offers only email and password, and no file under `web/src/` references `auth/config` or
-    `registration_open`. FR-006 is implemented and tested, but the behaviour it enables — hiding a
-    form that would `403` — is not observable in the shipped product; account creation happens
-    through the API or the admin screens. Whether the endpoint should stay is an open question.
+11. **The SPA reads `/auth/config` for the sign-in button, not for sign-up.** LoginView now
+    calls the endpoint (spec 011, FR-028): the `oidc` block it returns decides whether the
+    single-sign-on button renders. `registration_open` is still ignored — there is no sign-up
+    form, and account creation still happens through the API or the admin screens. The narrow
+    reading of the old divergence ("the endpoint is dead weight in the SPA") is closed; the
+    endpoint itself stays unmetered (divergence 10 above).
 12. **Email addresses are not validated for shape.** Registration checks only that the field is
     non-empty and the password is at least 8 characters
     (`internal/handler/auth_handler.go:55-61`); no format, MX or confirmation check exists anywhere.
@@ -1003,3 +1004,4 @@ Neighbouring specs:
 | 2026-12-09 | unreleased | FR-058 and FR-059 — the SPA stops two auth-surface lies, per spec 010 FR-026: a 401 from the login endpoint no longer enters the refresh detour (a wrong password was a refresh round trip and a redirect when a stale refresh token sat in storage), and a failed /users/me no longer silently logs the owner out — only the session actually being over does that; a server hiccup keeps the tokens, records the error and rethrows it, shown under the login form or toasted by the boot guard with a retry on the next navigation. Two tests in the claimed auth spec file plus two in the existing client spec. | — |
 | 2026-12-09 | unreleased | FR-059a — the admin users screen stops claiming refused changes happened, per spec 010 FR-026: a failed role change or deletion reports the server's message and reloads the table (the last-admin 409 used to leave the refused role on screen); a failed users list is an error with a retry, never "No users found". | — |
 | 2026-12-11 | unreleased | OpenID Connect sign-in (spec 011) lands on this spec's surfaces: FR-014's public-route exception list gains the three OIDC routes; FR-060–FR-064 added — the single token mint point the OIDC exchange shares, the empty-hash provisioned-account convention (password login answers the ordinary 401, never an admin), the first-password rule, `has_password` on `/users/me` with the `/auth/config` oidc block, and the three OIDC rate-limit buckets. `register`'s user-plus-address-book sequence is extracted and shared with provisioning so the two cannot drift. | — |
+| 2026-12-11 | unreleased | The OIDC SPA surfaces (spec 011, stage 2) land on this spec's files: LoginView renders the single sign-in button from `/auth/config`'s `oidc` block (top-level navigation, button absent when the block is) and the auth store gains `exchangeOidcCode`, storing the pair through the same path `login` uses; PasswordView renders "Set a Password" without a current-password field when `has_password` is false (FR-062's UI half). Known Divergence 11 rewritten: the SPA calls `/auth/config` now, for the button, and still has no sign-up form. | — |

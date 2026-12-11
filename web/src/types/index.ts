@@ -3,6 +3,9 @@ export interface User {
   email: string
   display_name: string
   role: string
+  // Computed at load: an empty hash means a provisioned account with no password
+  // (spec 011). The password page offers "set" rather than "change" when false.
+  has_password: boolean
   created_at: string
   updated_at: string
 }

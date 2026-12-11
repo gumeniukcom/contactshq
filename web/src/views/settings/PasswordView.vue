@@ -1,11 +1,34 @@
 <template>
   <div class="max-w-lg">
-    <PageHeader title="Change Password" />
+    <PageHeader :title="hasPassword ? 'Change Password' : 'Set a Password'" />
 
     <AppCard>
+      <!--
+        A provisioned account has no password (spec 011, FR-024): this is the "set a
+        password" form — no current-password field, because there is nothing to confirm.
+        The same page becomes the ordinary change form once a password exists.
+      -->
+      <p v-if="!hasPassword" class="mb-4 text-sm text-muted-foreground">
+        Your account was created through single sign-on and has no password. Setting one
+        lets you sign in directly — and unlink your provider sign-in if you ever want to.
+      </p>
+
       <form class="space-y-4" @submit.prevent="handleChange">
-        <AppInput v-model="form.old_password" label="Current Password" type="password" id="old_password" />
-        <AppInput v-model="form.new_password" label="New Password" type="password" id="new_password" />
+        <AppInput
+          v-if="hasPassword"
+          v-model="form.old_password"
+          label="Current Password"
+          type="password"
+          id="old_password"
+          autocomplete="current-password"
+        />
+        <AppInput
+          v-model="form.new_password"
+          :label="hasPassword ? 'New Password' : 'Password'"
+          type="password"
+          id="new_password"
+          autocomplete="new-password"
+        />
         <AppInput
           v-model="confirmPassword"
           label="Confirm New Password"
@@ -15,11 +38,13 @@
         />
 
         <div class="flex justify-end gap-3 pt-4">
-          <AppButton type="submit" :loading="loading">Change Password</AppButton>
+          <AppButton type="submit" :loading="loading">
+            {{ hasPassword ? 'Change Password' : 'Set Password' }}
+          </AppButton>
         </div>
 
         <p v-if="success" class="text-sm text-green-600 dark:text-green-400">
-          Password changed successfully.
+          {{ hasPassword ? 'Password changed successfully.' : 'Password set successfully.' }}
         </p>
         <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
       </form>
@@ -30,9 +55,16 @@
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
 import { changePassword } from '@/api/users'
+import { useAuthStore } from '@/stores/auth'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+
+const auth = useAuthStore()
+
+// Set vs change, from the server's own word (spec 011, FR-063 of spec 001): an account
+// provisioned through SSO has no password, so there is no current one to ask for.
+const hasPassword = computed(() => auth.user?.has_password ?? true)
 
 const loading = ref(false)
 const success = ref(false)

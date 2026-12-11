@@ -33,6 +33,30 @@
           />
           <AppButton type="submit" class="w-full" :loading="loading"> Sign In </AppButton>
         </form>
+
+        <!--
+          Single sign-on (spec 011, FR-028): one button per configured provider (one in
+          this release), rendered only when /auth/config carries the oidc block. The
+          click navigates the TOP-LEVEL window to the provider — a fetch-and-popup would
+          land the callback in a tab that never started the flow.
+        -->
+        <template v-if="oidcConfig">
+          <div class="relative my-4" aria-hidden="true">
+            <div class="absolute inset-0 flex items-center"><span class="w-full border-t" /></div>
+            <div class="relative flex justify-center text-xs uppercase">
+              <span class="bg-card px-2 text-muted-foreground">or</span>
+            </div>
+          </div>
+          <AppButton
+            variant="outline"
+            class="w-full"
+            :loading="oidcLoading"
+            @click="handleOidcLogin"
+          >
+            Sign in with {{ oidcConfig.display_name }}
+          </AppButton>
+        </template>
+
         <p
           v-if="error"
           role="alert"
@@ -46,10 +70,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { getApiError } from '@/api/client'
+import { getAuthConfig, startOidcLogin } from '@/api/oidc'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 
@@ -60,6 +85,32 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
+
+const oidcConfig = ref<{ display_name: string; allow_provisioning: boolean } | null>(null)
+const oidcLoading = ref(false)
+
+onMounted(async () => {
+  // The button appears only when the server says the feature is armed; a failed fetch
+  // leaves it hidden — a login page must never block on a status call.
+  try {
+    const { data } = await getAuthConfig()
+    oidcConfig.value = data.oidc ?? null
+  } catch {
+    oidcConfig.value = null
+  }
+})
+
+async function handleOidcLogin() {
+  error.value = ''
+  oidcLoading.value = true
+  try {
+    const { data } = await startOidcLogin()
+    window.location.assign(data.auth_url)
+  } catch (e: unknown) {
+    oidcLoading.value = false
+    error.value = getApiError(e, 'Failed to start single sign-on')
+  }
+}
 
 async function handleLogin() {
   error.value = ''

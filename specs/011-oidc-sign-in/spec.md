@@ -532,8 +532,8 @@ then sign in with it and then unlink the identity.
 
 ## Status
 
-draft — **stage 1 (the backend) is complete on this branch**; stage 2 (the SPA) is not.
-Planned as two stages, each shippable alone:
+draft — **both stages are complete on this branch** (backend, then the SPA); the spec
+stays `draft` until the release tags it shipped. The two stages, each shippable alone:
 
 | Stage | Scope | Exit condition |
 |---|---|---|
@@ -567,9 +567,12 @@ Owned by this spec (each claimed in the same change that added it):
 - `migrations/026_oidc_identities.down.sql`
 - `migrations/027_oidc_flow_states.up.sql`
 - `migrations/027_oidc_flow_states.down.sql`
-
-Still planned, claimed when they land (stage 2): web/src/api/oidc.ts,
-web/src/views/OidcCallbackView.vue, web/src/views/settings/SsoSettingsView.vue.
+- `web/src/api/oidc.ts`
+- `web/src/api/oidc.spec.ts`
+- `web/src/stores/auth.oidc.spec.ts`
+- `web/src/views/OidcCallbackView.vue`
+- `web/src/views/OidcCallbackView.spec.ts`
+- `web/src/views/settings/SsoSettingsView.vue`
 
 ## References
 

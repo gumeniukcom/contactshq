@@ -5,6 +5,7 @@ import {
   CopyIcon,
   DashboardIcon,
   DownloadIcon,
+  EnterIcon,
   ExclamationTriangleIcon,
   GlobeIcon,
   GroupIcon,
@@ -65,6 +66,7 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   },
   { to: '/settings/setup', label: 'Connect Devices', icon: MobileIcon, group: 'Settings' },
   { to: '/settings/google', label: 'Google', icon: GlobeIcon, group: 'Settings' },
+  { to: '/settings/sso', label: 'Single Sign-On', icon: EnterIcon, group: 'Settings' },
   { to: '/admin/users', label: 'Users', icon: GroupIcon, group: 'Admin', adminOnly: true },
 ]
 
