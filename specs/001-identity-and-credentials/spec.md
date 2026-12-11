@@ -386,9 +386,10 @@ the other down, and confirm from the stored rows that a second demotion is refus
   effect at the next refresh; a refresh for a deleted user MUST fail.
   (`internal/service/auth.go:194-209`)
 - **FR-014**: Every route under `/api/v1` except `/auth/register`, `/auth/login`, `/auth/refresh`,
-  `/auth/config` and the Google OAuth callback MUST require a valid `Authorization: Bearer` access
-  token and answer `401` otherwise. (`internal/handler/handler.go:84-100`,
-  `internal/handler/middleware/auth.go`)
+  `/auth/config`, the Google OAuth callback and the three OIDC public routes — `POST
+  /auth/oidc/start`, `GET /auth/oidc/callback`, `POST /auth/oidc/token` (spec 011) — MUST require
+  a valid `Authorization: Bearer` access token and answer `401` otherwise.
+  (`internal/handler/handler.go:84-113`, `internal/handler/middleware/auth.go`)
 - **FR-015**: `/api/v1/admin/*` MUST additionally require the `admin` role and answer `403`
   otherwise. (`internal/handler/handler.go:246`, `internal/handler/middleware/admin.go`)
 - **FR-016**: The server MUST refuse to start without a signing secret of at least 32 characters
@@ -585,6 +586,35 @@ the other down, and confirm from the stored rows that a second demotion is refus
   policy, so one mount's verdict cannot satisfy another's)
 - **Failure record (in-memory)** — count, first-failure time, blocked-until, keyed by client
   address. Process-local, capped at 1024 addresses. (`internal/authn/throttle.go:36-42`)
+
+
+**OpenID Connect sign-in (spec 011) — the surfaces this spec owns**
+
+- **FR-060**: Token pairs MUST be minted in exactly one place. Password login and the OIDC
+  sign-in exchange both call `AuthService.GenerateTokenPair` — there is no second signing
+  point, so every pair carries the same claims, the same lifetimes and the same revocation
+  semantics (rotate the secret, kill every session, SSO sessions included).
+  (`internal/service/auth.go:186-199`)
+- **FR-061**: An account provisioned through OIDC MUST have an empty stored password hash;
+  password sign-in on such an account MUST answer the ordinary invalid-credentials `401`
+  (verification of any password against an empty hash fails), and account creation through
+  `CreateProvisionedUser` MUST never assign the admin role — the bootstrap administrator
+  remains a local registration (FR-001/FR-002). (`internal/service/auth.go:202-237`,
+  `internal/service/auth_test.go`)
+- **FR-062**: `PUT /users/me/password` MUST require the current password exactly when a
+  password is stored: an account with an empty hash sets its FIRST password without one —
+  the JWT already proves the session — and once a password exists the old rule applies
+  unchanged. (`internal/service/user.go:106-133`)
+- **FR-063**: `GET /users/me` MUST report `has_password`, computed at load from the stored
+  hash, so the interface can offer "set a password" rather than "change password" and the
+  last-identity unlink guard can pre-warn. `GET /auth/config` MUST carry the `oidc` block —
+  display name and provisioning state, nothing else — exactly when the OIDC service is
+  armed, and nothing about it when it is not. (`internal/domain/user.go:29-42`,
+  `internal/service/user.go:63-72`, `internal/handler/auth_handler.go:89-104`)
+- **FR-064**: The three OIDC public routes MUST sit in their own rate-limit buckets
+  (start 10/min/IP, callback 20/min/IP, exchange 10/min/IP; link shares start's), so an
+  OIDC spray cannot lock the register+login bucket that FR-038's credential limit guards.
+  (`internal/handler/middleware/ratelimit.go:28-41`)
 
 ## Success Criteria *(mandatory)*
 
@@ -972,3 +1002,4 @@ Neighbouring specs:
 | 2026-12-06 | unreleased | Password hashing on the API is now bounded to four concurrent computations, with a five-second wait and a `503` with `Retry-After` for a request that does not get a turn; added FR-057 and SC-012, enforced by eleven new tests in `internal/hashcap`, `internal/service` and `internal/handler`. The bound lives in `hashPassword` and `verifyPassword`, so every route that hashes has it. Closed the divergence "The API login path has no argon2 concurrency cap" and renumbered those after it. `AppPasswordService.Verify`, which had no caller, now reports a hashing error instead of reading it as no match. Line citations into the seven files this changed were moved to follow the edit. | — |
 | 2026-12-09 | unreleased | FR-058 and FR-059 — the SPA stops two auth-surface lies, per spec 010 FR-026: a 401 from the login endpoint no longer enters the refresh detour (a wrong password was a refresh round trip and a redirect when a stale refresh token sat in storage), and a failed /users/me no longer silently logs the owner out — only the session actually being over does that; a server hiccup keeps the tokens, records the error and rethrows it, shown under the login form or toasted by the boot guard with a retry on the next navigation. Two tests in the claimed auth spec file plus two in the existing client spec. | — |
 | 2026-12-09 | unreleased | FR-059a — the admin users screen stops claiming refused changes happened, per spec 010 FR-026: a failed role change or deletion reports the server's message and reloads the table (the last-admin 409 used to leave the refused role on screen); a failed users list is an error with a retry, never "No users found". | — |
+| 2026-12-11 | unreleased | OpenID Connect sign-in (spec 011) lands on this spec's surfaces: FR-014's public-route exception list gains the three OIDC routes; FR-060–FR-064 added — the single token mint point the OIDC exchange shares, the empty-hash provisioned-account convention (password login answers the ordinary 401, never an admin), the first-password rule, `has_password` on `/users/me` with the `/auth/config` oidc block, and the three OIDC rate-limit buckets. `register`'s user-plus-address-book sequence is extracted and shared with provisioning so the two cannot drift. | — |

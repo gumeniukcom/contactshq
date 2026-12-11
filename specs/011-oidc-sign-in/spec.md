@@ -532,7 +532,8 @@ then sign in with it and then unlink the identity.
 
 ## Status
 
-draft — nothing is implemented. Planned as two stages, each shippable alone:
+draft — **stage 1 (the backend) is complete on this branch**; stage 2 (the SPA) is not.
+Planned as two stages, each shippable alone:
 
 | Stage | Scope | Exit condition |
 |---|---|---|
