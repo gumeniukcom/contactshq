@@ -359,11 +359,13 @@ then sign in with it and then unlink the identity.
   argument is written down: the role decision reads a user count that must exceed zero
   for provisioning to proceed at all, so no interleaving of a concurrent registration can
   turn a provisioned account into the first account.
-- **FR-018**: Provisioning MUST require an `email` claim, trimmed and case-folded exactly
-  as registration normalises email, and MUST refuse when `email_verified` is present and
-  `false`; an email already claimed by an existing account MUST be refused with a message
-  that points at password sign-in and linking — never by creating a second account,
-  renaming either account, or silently taking the existing one over.
+- **FR-018**: Provisioning MUST require an `email` claim, trimmed and lower-cased — a
+  deliberately stricter boundary than registration's, which stores the email exactly as
+  typed — because a case-variant claim must not slip past the email uniqueness check; and
+  MUST refuse when `email_verified` is present and `false`; an email already claimed by an
+  existing account MUST be refused with a message that points at password sign-in and
+  linking — never by creating a second account, renaming either account, or silently
+  taking the existing one over.
 - **FR-019**: A provisioned account MUST have no usable password — the stored hash is
   empty and password sign-in MUST answer the ordinary invalid-credentials `401` — and
   otherwise MUST behave exactly like a registered account: default address book, facets,
@@ -677,3 +679,4 @@ backticked:
 |------|-----|--------|----------|
 | 2026-12-11 | unreleased | Initial draft. Five-role reviewed (architect, critic, UX/UI, DevOps, SecOps) before writing; the zero-users provisioning refusal and the no-email-matching rule are the review's load-bearing outputs. | — |
 | 2026-12-11 | unreleased | Review round folded in: nonce verification is explicitly this application's (go-oidc does not check it); the redirect URI gained a config key, a derivation rule and storage in the flow row; linking refuses cross-account conflicts instead of upserting; the exchange code is browser-bound via a flow cookie and stored hashed; single-use became a conditional-write property at both consumptions; the callback error contract became a closed code set with a message table (internal text never enters a redirect); `oidc.redirect_url` and `oidc.skip_tls_verify` keys added; startup arming and lockout logging added; spec 001's FR-014 public-route list added to the amendment plan. | — |
+| 2026-12-11 | unreleased | Planning correction: FR-018's email normalisation no longer claims parity with registration, because registration normalises nothing — the claim is trimmed and lower-cased as a deliberately stricter boundary than registration's. | — |
