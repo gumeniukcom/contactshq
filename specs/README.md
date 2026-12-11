@@ -82,7 +82,7 @@ discovered it.**
 stops being true. Run it alone with `make specs`; CI runs it inside `go test ./...`.
 
 It checks that every path git would keep under `cmd/`, `internal/`, `migrations/`, `web/src/`,
-`.specify/` or `.claude/` is owned by exactly one spec or listed in `UNCLAIMED.md`; that no dense
+`.specify/`, `.claude/` or `.agents/` is owned by exactly one spec or listed in `UNCLAIMED.md`; that no dense
 tree is claimed bare; that claims are literal paths (a `{up,down}.sql` brace once hid fourteen
 migrations); that every claim matches at least one path git would keep, wherever it sits; that
 every spec keeps the house shape and is written in English; that every test named in

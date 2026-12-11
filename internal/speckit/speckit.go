@@ -54,6 +54,7 @@ var auditedPrefixes = []string{
 	"web/src/",
 	".specify/",
 	".claude/",
+	".agents/",
 }
 
 // backtickPath matches the `path/like/this` tokens the templates use for every path and test
@@ -226,7 +227,7 @@ func (s spec) claims() []string {
 // covers reports whether a claim owns a given file.
 //
 // Three forms are accepted, in the order a reader would expect: an exact path, a shell-style
-// pattern within one segment (`.claude/skills/speckit-*/SKILL.md`), and a directory prefix.
+// pattern within one segment (`.agents/skills/speckit-*/SKILL.md`), and a directory prefix.
 // A "directory" is a claim ending in "/" or "/**", or one whose last segment has no extension —
 // that last form is a convenience the specs already use (`internal/vcard`), not a licence for
 // the dense trees, which are refused separately.

@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 uses [Semantic Versioning](https://semver.org/). While the major version is `0`, breaking
 changes may appear in a minor release.
 
+## [Unreleased]
+
+### Changed
+
+- **The `/speckit-*` skills live in `.agents/skills/` now, with a symlink per skill left in
+  `.claude/skills/`.** `.agents/skills/` is the Agent Skills interop directory that Codex,
+  Gemini CLI, Copilot, Cursor and OpenCode read natively; Claude Code does not read it, but
+  follows the symlinks. The spec ownership gate audits `.agents/` the way it audits `.claude/`.
+
 ## [0.7.0] — 2026-12-10
 
 ### Changed

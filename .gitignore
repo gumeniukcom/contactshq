@@ -52,18 +52,24 @@ internal/web/static/spa/*
 # the third source of vX.Y.Z+dirty releases, and the one only the release pipeline hit.
 dist/
 
-# spec-kit ships the /speckit-* skills into .claude/skills/, and those are shared
-# tooling that MUST be committed. A user-level core.excludesFile commonly ignores
-# `**/.claude/` wholesale; a repo .gitignore outranks it, so re-include the directory
-# here. Git cannot re-include a path under an excluded DIRECTORY — hence `.claude/*`
-# with a star rather than a trailing slash, or no negation below it can ever fire.
+# The /speckit-* skills live in .agents/skills/ — the Agent Skills interop directory that
+# Codex, Gemini CLI, Copilot, Cursor and OpenCode all read — and are shared tooling that
+# MUST be committed. Claude Code does not read .agents/, so .claude/skills/ holds a symlink
+# per skill pointing back at the real folder. A user-level core.excludesFile commonly
+# ignores `**/.claude/` or `**/.agents/` wholesale; a repo .gitignore outranks it, so both
+# directories are re-included here. Git cannot re-include a path under an excluded
+# DIRECTORY — hence `.claude/*` with a star rather than a trailing slash, or no negation
+# below it can ever fire.
 #
-# Allowlist, not denylist: everything under .claude/ is ignored and skills/ is named
-# back in. Tools keep inventing new session state in there (settings.local.json,
+# Allowlist, not denylist: everything under both directories is ignored and skills/ is
+# named back in. Tools keep inventing new session state in .claude/ (settings.local.json,
 # scheduled_tasks.lock, ...) and an enumeration would leak the next one into a commit.
 !.claude/
 .claude/*
 !.claude/skills/
+!.agents/
+.agents/*
+!.agents/skills/
 
 # spec-kit session state: create-new-feature.sh writes .specify/feature.json on nearly
 # every /speckit-* invocation. Committing it hands every contributor someone else's

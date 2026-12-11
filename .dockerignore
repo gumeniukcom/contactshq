@@ -11,6 +11,7 @@ configs/config.yaml
 .github
 .gitignore
 .claude
+.agents
 .serena
 .goreleaser.yaml
 # Spec-driven development artefacts: documentation, never inputs to the build.

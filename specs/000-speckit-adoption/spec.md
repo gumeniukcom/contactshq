@@ -279,11 +279,14 @@ resolver prefers it over the upstream copy.
   `here: true`, `ai: claude`, `ai_skills: true`, `feature_numbering: sequential`
   (`.specify/init-options.json`), and `invoke_separator` `-` — hence `/speckit-plan`, not
   `/speckit.plan` (`.specify/integration.json`).
-- **FR-015**: Command surface: ten skills at `.claude/skills/speckit-*/SKILL.md`, each invoked
-  as `/speckit-<verb>`. Verified on disk, all ten carrying exactly one `SKILL.md`: `analyze`,
-  `checklist`, `clarify`, `constitution`, `converge`, `implement`, `plan`, `specify`, `tasks`,
-  `taskstoissues`. Two of these (`converge`, `taskstoissues`) are beyond the upstream set,
-  which is why the count is ten and not eight. [unblocked by FR-021]
+- **FR-015**: Command surface: ten skills at `.agents/skills/speckit-*/SKILL.md`, each invoked
+  as `/speckit-<verb>`. `.claude/skills/` carries one symlink per skill pointing back at the
+  real folder, because Claude Code — unlike Codex, Gemini CLI, Copilot, Cursor and OpenCode —
+  does not read `.agents/`, but does follow a symlinked skill directory. Verified on disk, all
+  ten carrying exactly one `SKILL.md`: `analyze`, `checklist`, `clarify`, `constitution`,
+  `converge`, `implement`, `plan`, `specify`, `tasks`, `taskstoissues`. Two of these
+  (`converge`, `taskstoissues`) are beyond the upstream set, which is why the count is ten and
+  not eight. [unblocked by FR-021]
 - **FR-016**: Session state MUST live in `.specify/feature.json` and MUST be treated as
   per-machine. A spec MUST be selected with `make specs-use <slug>` before every
   `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-checklist` or
@@ -320,15 +323,19 @@ resolver prefers it over the upstream copy.
   `readNewPassword:214`, which belong to the auth domain.
 - **FR-021**: `.gitignore` MUST stop excluding the committed command skills. At `23a167c` line
   48 was a bare `.claude/`, which ignored the entire directory and made the skills
-  uncommittable. Satisfied by an allowlist — `!.claude/`, `.claude/*`, `!.claude/skills/`
-  (`.gitignore:60-62`) — written with a star rather than a trailing slash because Git
-  cannot re-include a path under an excluded directory.
+  uncommittable. Satisfied by an allowlist written twice — once for `.claude/` and once for
+  `.agents/`, where the skills actually live: `!.claude/`, `.claude/*`, `!.claude/skills/`,
+  `!.agents/`, `.agents/*`, `!.agents/skills/` (`.gitignore:67-72`) — with a star rather than
+  a trailing slash because Git cannot re-include a path under an excluded directory, and as an
+  allowlist rather than an enumeration because `.claude/` keeps accumulating per-tool session
+  state that must never be committed.
 - **FR-022**: `.dockerignore` MUST exclude `specs/` and `.specify/` from the build context.
   `Dockerfile:20` is `COPY . .`, and the build context does not honour `.gitignore`; this is
   the same hole that once leaked `configs/config.yaml` into the image (`.dockerignore:1-5`).
   Satisfied: `.dockerignore:16-18` excludes both under the comment
   "Spec-driven development artefacts: documentation, never inputs to the build", beside the
-  existing `.git`, `.github`, `.gitignore`, `.claude`, `.serena` block.
+  existing `.git`, `.github`, `.gitignore`, `.claude`, `.agents`, `.serena` block — the skills
+  are tooling for agents, never inputs to the image, whichever directory they sit in.
 - **FR-023**: `AGENTS.md` MUST point an agent at `specs/README.md` before it edits code, or
   the tree is invisible to the readers it was written for. The pointer sits directly under the
   one-line description, above every other section, and states what `AGENTS.md` is *not* — the
@@ -449,7 +456,8 @@ and `b8b65d4` (the backlog and the UNCLAIMED.md parser fix), on top of `v0.4.0`.
 - `.specify/` — `memory/constitution.md` (v1.0.0), `templates/`,
   `templates/overrides/spec-template.md`, `scripts/bash/`, `init-options.json`,
   `integration.json` (FR-007, FR-014, FR-017, FR-025)
-- `.claude/skills/speckit-*/SKILL.md` — all ten (FR-015)
+- `.agents/skills/speckit-*/SKILL.md` — all ten, with a symlink per skill back in
+  `.claude/skills/` (FR-015)
 - `specs/000-speckit-adoption/spec.md` and the eight product specs `001`–`008` (FR-024)
 - The `.gitignore` allowlist (FR-021) and the `.dockerignore` exclusions (FR-022)
 - `specs/UNCLAIMED.md`
@@ -495,16 +503,9 @@ Owned by this spec:
 - `.specify/workflows/workflow-registry.json`
 - `.specify/workflows/speckit/workflow.yml`
 - `.specify/memory/.constitution-template.json`
-- `.claude/skills/speckit-analyze/SKILL.md`
-- `.claude/skills/speckit-checklist/SKILL.md`
-- `.claude/skills/speckit-clarify/SKILL.md`
-- `.claude/skills/speckit-constitution/SKILL.md`
-- `.claude/skills/speckit-converge/SKILL.md`
-- `.claude/skills/speckit-implement/SKILL.md`
-- `.claude/skills/speckit-plan/SKILL.md`
-- `.claude/skills/speckit-specify/SKILL.md`
-- `.claude/skills/speckit-tasks/SKILL.md`
-- `.claude/skills/speckit-taskstoissues/SKILL.md`
+- `.claude/skills/speckit-*` — the ten symlinks, one per skill, pointing back at the real
+  folders in `.agents/skills/` so Claude Code can find them (FR-015)
+- `.agents/skills/speckit-*/SKILL.md` — the ten real skill folders (FR-015)
 - `internal/speckit/`
 
 ## References
@@ -515,8 +516,8 @@ Touched by this spec, owned elsewhere:
 - `cmd/server/cli.go` — FR-020, same
 - `internal/carddav/server.go` — FR-018, same
 - `Makefile` — FR-011 and FR-016 add `specs-*` targets
-- `.gitignore` — FR-021 adds the `.claude/skills` allowlist
-- `.dockerignore` — FR-022 adds `specs` and `.specify`
+- `.gitignore` — FR-021 adds the `.claude/skills` and `.agents/skills` allowlists
+- `.dockerignore` — FR-022 adds `specs`, `.specify` and `.agents`
 - `AGENTS.md` — FR-023 adds the pointer to `specs/README.md`
 
 ## Enforced By
@@ -584,12 +585,12 @@ review-only conventions, because a gap is what they are:
   `internal/carddav/server.go` and `cmd/server/cli.go`, 33 citations across four specs pointed
   past the end of the file they named, 24 of them in spec 001. Either the citations drop their
   line numbers or the gate learns to read them; neither has happened.
-- **Coverage is bounded by six prefixes.** `auditedPrefixes` in `internal/speckit/speckit.go`
-  is `cmd/`, `internal/`, `migrations/`, `web/src/`, `.specify/` and `.claude/`. A tracked file
-  outside them — `web/package.json`, `configs/`, `.githooks/` — is never asked for an owner, and
-  a claim out there is held to name a path that exists (FR-026) but not to be the only claimant:
-  `TestNoPathIsClaimedTwice` looks for overlapping claims of different shapes among audited
-  files only.
+- **Coverage is bounded by seven prefixes.** `auditedPrefixes` in `internal/speckit/speckit.go`
+  is `cmd/`, `internal/`, `migrations/`, `web/src/`, `.specify/`, `.claude/` and `.agents/`. A
+  tracked file outside them — `web/package.json`, `configs/`, `.githooks/` — is never asked for
+  an owner, and a claim out there is held to name a path that exists (FR-026) but not to be the
+  only claimant: `TestNoPathIsClaimedTwice` looks for overlapping claims of different shapes
+  among audited files only.
 - **Shared files have no owner this model can express.** `Makefile`, `.gitignore`,
   `.dockerignore` and `AGENTS.md` are each amended by this feature and owned by whichever spec
   owns build and release. Ownership granularity is the path, so the lines this feature
@@ -619,6 +620,7 @@ review-only conventions, because a gap is what they are:
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-11 | unreleased | The ten `/speckit-*` skills moved to `.agents/skills/` — the Agent Skills interop directory that Codex, Gemini CLI, Copilot, Cursor and OpenCode read natively — and `.claude/skills/` keeps one symlink per skill, because Claude Code does not read `.agents/` but follows a symlinked skill directory. FR-015 and FR-021 re-worded for both locations, FR-022's `.dockerignore` block gains `.agents`, the audit surface gains the `.agents/` prefix (the six-prefix divergence is now seven), and `## Code Paths` claims the pattern in both places. `.specify/integrations/claude.manifest.json` is untouched: it is spec-kit's own record of what it wrote on 2026-07-31, not a claim about where files sit now — a future `speckit` upgrade would reinstall into `.claude/skills/` and show up as a diff against the symlinks. | — |
 | 2026-12-06 | unreleased | A one-line `CLAUDE.md` is back, containing `@AGENTS.md` and nothing else. Claude Code older than v2.1.277 reads no `AGENTS.md` and starts without a warning when a project has none of the file it does read; the import is the supported bridge. `AGENTS.md` remains the only file with content: OpenCode ignores a `CLAUDE.md` beside an `AGENTS.md`, and current Claude Code follows the import, so nothing is loaded twice. `.gitignore` re-includes the shim, because a user-level ignore commonly hides `**/CLAUDE.md`. | — |
 | 2026-12-06 | unreleased | `CLAUDE.md` renamed to `AGENTS.md` — the cross-tool filename, and the one OpenCode reads natively; Claude Code reads it from v2.1.277 when no `CLAUDE.md` is present. The content did not change. FR-023 and every present-tense citation in the tree now name `AGENTS.md`; a row that records what an earlier commit did keeps the name that commit used. The constitution's "Where a fact lives" table follows the rename, and its version line moves to v1.0.1. | — |
 | 2026-12-06 | unreleased | Added FR-026 and SC-011: a `## Code Paths` claim must match a path git would keep, in any spec and at any status. The gate had only ever walked from files to claims, so `internal/web/static/spa/.gitkeep` was deleted in `c5172ac` while spec 008 kept claiming it, a fresh clone did not compile, and every check passed. Removed the eight divergences this spec still carried after they had closed — the tree unenforced, nothing committed, the dense-tree list unchecked, two `.specify/` directories unclaimed, the splits deferred, the `CLAUDE.md` pointer missing, no way to select a spec, no `tasks.md` — and the eleven `[present, uncommitted]` markers; each is recorded in `## Status` or in the 2026-08-11 row below. Recorded two gaps found on the way: `path:line` citations nothing checks, and coverage bounded by six prefixes. | — |
