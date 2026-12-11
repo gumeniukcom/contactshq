@@ -42,6 +42,13 @@ changes may appear in a minor release.
 - **The sign-in card** is 360px, and the server's refusal is one alert with `role=alert`
   below the button, not a field error.
 
+### Changed (Release 4 — the rest of the console)
+
+- **Every screen's title row comes from one PageHeader** (title, description, actions
+  slot), replacing the 25 hand-rolled h1 rows. The screens were already re-clothed by
+  the native-control sweep, the error states, and the axe pass — this is the last
+  structural piece. The frozen flows (FR-025) keep their existing headers.
+
 ### Fixed
 
 - **The document title and focus were dead on every fresh page load.** The watch that

@@ -884,11 +884,13 @@ sequenceDiagram
 
 ## Status
 
-draft, in implementation — Releases 1, 2, 3 and the dashboard and sign-in of Release 4
-are complete on `spec/010-web-shell`, unmerged. The per-screen re-clothing PRs of
-Release 4 remain open (each a PR of two days or less, on request). The delivery plan
-is a sequence of releases, each shippable in a week or less, because this project
-ships in bursts:
+complete on `spec/010-web-shell`, unmerged: Releases 1, 2, 3 and 4 — the shell and
+design system, the contacts list on the table kit with the contact view, the contact
+form's states and guards, the dashboard, the sign-in, and the per-screen re-clothing
+(PageHeader on every screen, the native controls already swept in stage 4, the error
+states already landed with the FR-026 fixes, the axe pass already clean). The frozen
+flows (FR-025) are untouched. Ready to merge and tag. The delivery plan was a
+sequence of releases, each shippable in a week or less:
 
 | Release | Scope | Exit condition | Est. |
 |---|---|---|---|
@@ -951,6 +953,8 @@ Owned by this spec:
 - `web/src/components/contacts/contact-draft.ts`
 - `web/src/components/contacts/contact-draft.spec.ts`
 - `web/src/components/contacts/use-form-guard.ts`
+  `PageHeader.vue` (FR-010's one title row for every screen — title, description,
+  actions slot) lives under `components/ui/`, already claimed by directory.
 
 Spec 008 withdrew FR-075 to FR-086 as labelled cross-references — each restated here
 (FR-008 to FR-014) or, for the two that were always spec 001's in disguise
@@ -1093,5 +1097,6 @@ spec's.
 | 2026-12-10 | unreleased | The lock flows and the axe scan landed as the E2E job and `make e2e`: five flows (sign-in, GEO round-trip, merge, conflict resolution, replace-restore) against the built binary with one worker, no retries, one shared login, and a mock CardDAV provider; the axe scan covers all 25 authenticated routes in both themes. Driving it clean fixed what the scan found: the avatar palette and the success token were below 4.5:1, the merge and conflict screens' tinted panels muted their secondary text into failure, and a sweep for unregistered components found five views that had been silently rendering broken custom elements for want of an import — the conflicts status filter, the backup retention field, both pipeline forms' name fields, the Google step's account select and the contact form's email/phone value fields (amended in specs 002, 005 and 006). | — |
 | 2026-12-10 | unreleased | The ownership transfer completed: spec 008 withdrew FR-075 to FR-086 as labelled cross-references and the shell paths moved into this spec's Code Paths. Release 1's scope is complete — awaiting merge and tag. | — |
 | 2026-12-10 | unreleased | Release 2: the contacts list on the table kit and the contact view. FR-015/FR-016 land as `components/contacts/list-state.ts` (claimed here — the kit; the screen stays 002's) with `view=table\|cards` in the URL amending 002 FR-044; FR-017 lands as the store's request sequence; FR-018 lands as the bulk bar's Export cap; FR-019 lands as the row actions menu and the name-as-link, amending 002 FR-045; FR-020's headers are keyboard-sortable buttons with `aria-sort`; FR-021's skeletons wait 300ms; the contact view re-clothes to the hero + Details/About layout of the diagram with Delete in the overflow menu. | — |
+| 2026-12-11 | unreleased | Release 4's per-screen re-clothing closed: FR-010's PageHeader (title, description, actions slot) replaces the 25 hand-rolled h1 rows; the screens were already re-clothed by the native-control sweep (stage 4), the error states (FR-026), and the axe pass — PageHeader is the last structural piece. The frozen flows (FR-025) keep their headers. | — |
 | 2026-12-11 | unreleased | Release 4 (dashboard and sign-in): the dashboard takes the diagram's four cards (contacts, duplicates, last backup, sync pipelines) with per-card skeletons, per-card failures dropping the card, and a Refresh that refetches everything; "Recently updated" lists five contacts by `updated_at` as links, and "Needs attention" links duplicates, conflicts, failed sync runs and alarming backups. Every figure comes from an existing endpoint — no new one was introduced. The sign-in card is 360px with the server's message as a role=alert below the button, not a field error. The SC-007 e2e learned `expect.poll`: the scroll restore lands in a rAF after the rows render, and the old assertion could read before the frame. | — |
 | 2026-12-10 | unreleased | Release 3: the contact form's states and guards. FR-022 lands as `form-rules.ts` (blur-checked, below the field, `aria-invalid`/`aria-describedby`) and the one-alert server error with focus moved to it — the toast channel is no longer doubled; the form's sections take the diagram's order with a sticky Cancel/Save footer and no danger-coloured control. FR-023 lands as `use-form-guard.ts` (route-leave asks park the navigation in a promise; tab close asks through beforeunload) and `contact-draft.ts` (the sessionStorage draft, keyed by contact id, offered on return). The ConfirmDialog became fully controlled while making the guard work: Reka's `update:open` fires a frame after a dialog closes (the Presence exit), and that ghost answer was cancelling the next dialog's question; only a person's explicit events — Cancel, the action button, Escape — leave it now, and outside clicks are refused because the click that opens a guard dialog lands outside it. | — |

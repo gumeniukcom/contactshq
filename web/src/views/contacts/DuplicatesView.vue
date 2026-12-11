@@ -35,15 +35,7 @@
     </AppCard>
 
     <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-foreground">
-        Potential Duplicates
-        <span
-          v-if="total > 0"
-          class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 dark:bg-orange-500/20 text-orange-800 dark:text-orange-300"
-        >
-          {{ total }}
-        </span>
-      </h1>
+      <PageHeader title="Potential Duplicates" />
       <div class="flex gap-2">
         <Select v-model="statusFilter">
           <SelectTrigger class="w-[130px]" aria-label="Filter by status">
@@ -214,6 +206,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import DuplicateSummary from '@/components/contacts/DuplicateSummary.vue'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import ScheduleInput from '@/components/ui/ScheduleInput.vue'
 import { DEDUP_PRESETS } from '@/utils/cron'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'

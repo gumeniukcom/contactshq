@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-2xl">
     <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-foreground">Edit Contact</h1>
+      <PageHeader title="Edit Contact" />
     </div>
 
     <AppCard>
@@ -59,6 +59,7 @@ import { getContact } from '@/api/contacts'
 import { useContactsStore } from '@/stores/contacts'
 import type { Contact } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ContactForm from '@/components/contacts/ContactForm.vue'

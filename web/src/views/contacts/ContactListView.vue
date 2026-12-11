@@ -1,24 +1,22 @@
 <template>
   <div>
     <!-- Header -->
-    <div class="flex items-center justify-between mb-6">
-      <div class="flex items-center gap-3">
-        <h1 class="text-2xl font-bold text-foreground">Contacts</h1>
-        <span
-          v-if="store.total > 0"
-          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-foreground"
-        >
-          {{ store.total.toLocaleString() }}
-        </span>
-      </div>
-      <div class="flex items-center gap-3">
+    <PageHeader>
+      Contacts
+      <span
+        v-if="store.total > 0"
+        class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-foreground align-middle"
+      >
+        {{ store.total.toLocaleString() }}
+      </span>
+      <template #actions>
         <ViewToggle :model-value="state.view" @update:model-value="update({ view: $event })" />
         <AppButton variant="danger" @click="showDeleteAll = true">Delete All</AppButton>
         <RouterLink to="/contacts/new">
           <AppButton>Add Contact</AppButton>
         </RouterLink>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- Search + Filters -->
     <div class="space-y-3 mb-4">
@@ -217,6 +215,7 @@ import { useContactsStore } from '@/stores/contacts'
 import type { Contact } from '@/types'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import AppModal from '@/components/ui/AppModal.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import SearchBar from '@/components/ui/SearchBar.vue'

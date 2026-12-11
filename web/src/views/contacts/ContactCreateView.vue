@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-2xl">
-    <h1 class="text-2xl font-bold text-foreground mb-6">Create Contact</h1>
+    <PageHeader title="Create Contact" />
     <AppCard>
       <!-- The draft the leave guard or the tab-close guard wrote (FR-023):
            offered, not applied. -->
@@ -46,6 +46,7 @@ import { useContactsStore } from '@/stores/contacts'
 import { getApiError } from '@/api/client'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ContactForm from '@/components/contacts/ContactForm.vue'
 import { clearContactDraft, loadContactDraft, type ContactDraft } from '@/components/contacts/contact-draft'

@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-2xl">
-    <h1 class="text-2xl font-bold text-foreground mb-6">Import Contacts</h1>
+    <PageHeader title="Import Contacts" />
 
     <div class="flex gap-2 mb-6">
       <button

@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-2xl">
-    <h1 class="text-2xl font-bold text-foreground mb-6">Create Pipeline</h1>
+    <PageHeader title="Create Pipeline" />
 
     <AppCard>
       <form class="space-y-4" @submit.prevent="handleCreate">
@@ -122,6 +122,7 @@ import { createPipeline } from '@/api/pipelines'
 import { listCredentials } from '@/api/credentials'
 import type { PipelineStep, Credential } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'

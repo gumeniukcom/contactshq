@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-2xl">
-    <h1 class="text-2xl font-bold text-foreground mb-2">App Passwords</h1>
+    <PageHeader title="App Passwords" />
     <p class="text-muted-foreground mb-6">
       Create app-specific passwords for CardDAV clients (iPhone, macOS Contacts, Thunderbird). These are
       separate from your main password and can be revoked individually.
@@ -82,6 +82,7 @@ import { ref, onMounted } from 'vue'
 import { listAppPasswords, createAppPassword, deleteAppPassword } from '@/api/app-passwords'
 import type { AppPassword } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { formatDateTime } from '@/utils/date'

@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-3xl space-y-6">
     <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-foreground">Credentials</h1>
+      <PageHeader title="Credentials" />
       <AppButton @click="openAdd">+ Add Credential</AppButton>
     </div>
 

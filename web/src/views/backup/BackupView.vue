@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-3xl space-y-6">
-    <h1 class="text-2xl font-bold text-foreground">Backup</h1>
+    <PageHeader title="Backup" />
 
     <!--
       One honest line about whether backups are working. Without it a scheduled backup can

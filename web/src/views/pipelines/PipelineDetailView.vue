@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-2xl">
     <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-foreground">Edit Pipeline</h1>
+      <PageHeader title="Edit Pipeline" />
       <AppButton variant="secondary" @click="handleTrigger" :loading="triggering"> Trigger Now </AppButton>
     </div>
 
@@ -128,6 +128,7 @@ import { getPipeline, updatePipeline, triggerPipeline } from '@/api/pipelines'
 import { listCredentials } from '@/api/credentials'
 import type { PipelineStep, Credential } from '@/types'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'

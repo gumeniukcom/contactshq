@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-lg">
-    <h1 class="text-2xl font-bold text-foreground mb-6">Create User</h1>
+    <PageHeader title="Create User" />
 
     <AppCard>
       <form class="space-y-4" @submit.prevent="handleCreate">

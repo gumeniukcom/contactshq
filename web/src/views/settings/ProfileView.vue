@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-lg">
-    <h1 class="text-2xl font-bold text-foreground mb-6">Profile</h1>
+    <PageHeader title="Profile" />
 
     <AppCard>
       <form class="space-y-4" @submit.prevent="handleSave">

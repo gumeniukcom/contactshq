@@ -1,15 +1,7 @@
 <template>
   <div class="max-w-3xl">
     <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-foreground">
-        Sync Conflicts
-        <span
-          v-if="total > 0"
-          class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-500/20 text-red-800 dark:text-red-300"
-        >
-          {{ total }}
-        </span>
-      </h1>
+      <PageHeader title="Sync Conflicts" />
       <div class="flex gap-2">
         <Select v-model="statusFilter">
           <SelectTrigger class="w-[130px]" aria-label="Filter by status">
@@ -116,6 +108,7 @@ import { getApiError } from '@/api/client'
 import { useSidebarCountsStore } from '@/stores/sidebarCounts'
 import type { SyncConflict, FieldDiff } from '@/types'
 import AppButton from '@/components/ui/AppButton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatDateTime } from '@/utils/date'
 

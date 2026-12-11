@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-2xl">
-    <h1 class="text-2xl font-bold text-foreground mb-6">Google Contacts</h1>
+    <PageHeader title="Google Contacts" />
 
     <!-- Loading -->
     <div v-if="loading" class="text-muted-foreground">Loading...</div>

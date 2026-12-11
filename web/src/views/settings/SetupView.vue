@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-3xl">
-    <h1 class="text-2xl font-bold text-foreground mb-2">Connect Your Devices</h1>
+    <PageHeader title="Connect Your Devices" />
     <p class="text-muted-foreground mb-6">
       Sync your contacts with phones, tablets, and desktop apps using CardDAV.
     </p>
@@ -121,6 +121,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useToast } from '@/composables/useToast'
 import { getApiError } from '@/api/client'

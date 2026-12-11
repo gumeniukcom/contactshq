@@ -1,11 +1,12 @@
 <template>
   <div>
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-foreground">Users</h1>
-      <RouterLink to="/admin/users/new">
-        <AppButton>Create User</AppButton>
-      </RouterLink>
-    </div>
+    <PageHeader title="Users">
+      <template #actions>
+        <RouterLink to="/admin/users/new">
+          <AppButton>Create User</AppButton>
+        </RouterLink>
+      </template>
+    </PageHeader>
 
     <AppCard>
       <div v-if="loadError" class="text-center py-8">

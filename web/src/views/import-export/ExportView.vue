@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-2xl">
-    <h1 class="text-2xl font-bold text-foreground mb-6">Export Contacts</h1>
+    <PageHeader title="Export Contacts" />
 
     <AppCard>
       <p class="text-sm text-muted-foreground mb-6">

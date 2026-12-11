@@ -1,9 +1,10 @@
 <template>
   <div>
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-foreground">Dashboard</h1>
-      <AppButton variant="secondary" size="sm" :loading="anyLoading" @click="loadAll"> Refresh </AppButton>
-    </div>
+    <PageHeader title="Dashboard">
+      <template #actions>
+        <AppButton variant="secondary" size="sm" :loading="anyLoading" @click="loadAll"> Refresh </AppButton>
+      </template>
+    </PageHeader>
 
     <!-- Four cards in a row at 1280, two at 1024, one below. Every figure comes
          from an existing endpoint, and a card whose data is unavailable is
@@ -140,6 +141,7 @@ import { countConflicts, listSyncHistory } from '@/api/sync'
 import { listPipelines } from '@/api/pipelines'
 import { getBackupStatus } from '@/api/backup'
 import AppCard from '@/components/ui/AppCard.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ContactAvatar from '@/components/contacts/ContactAvatar.vue'
 import { formatAgo, formatSize } from '@/utils/format'

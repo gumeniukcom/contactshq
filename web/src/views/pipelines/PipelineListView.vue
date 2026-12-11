@@ -1,11 +1,12 @@
 <template>
   <div>
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-foreground">Pipelines</h1>
-      <RouterLink to="/pipelines/new">
-        <AppButton>Create Pipeline</AppButton>
-      </RouterLink>
-    </div>
+    <PageHeader title="Pipelines">
+      <template #actions>
+        <RouterLink to="/pipelines/new">
+          <AppButton>Create Pipeline</AppButton>
+        </RouterLink>
+      </template>
+    </PageHeader>
 
     <AppCard>
       <div v-if="loadError" class="text-center py-8">

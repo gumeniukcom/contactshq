@@ -1,6 +1,6 @@
 <template>
   <div class="max-w-2xl space-y-6">
-    <h1 class="text-2xl font-bold text-foreground">Sync</h1>
+    <PageHeader title="Sync" />
 
     <!-- Connected providers -->
     <AppCard>
