@@ -11,6 +11,20 @@ export default [
     files: ['e2e/**/*.mjs'],
     languageOptions: { globals: { process: 'readonly', console: 'readonly', Buffer: 'readonly' } },
   },
+  // scripts/ is plain Node (process, fetch, URL) that drives a browser through
+  // Playwright, so page.evaluate callbacks reference browser globals directly.
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
+        localStorage: 'readonly',
+      },
+    },
+  },
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
   ...vueTsEslintConfig(),

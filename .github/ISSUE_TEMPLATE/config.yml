@@ -1,0 +1,7 @@
+contact_links:
+  - name: Documentation
+    url: https://github.com/gumeniukcom/contactshq/tree/master/docs
+    about: Installation, configuration, sync, backups, CardDAV clients, the operator's guide.
+  - name: Security report
+    url: https://github.com/gumeniukcom/contactshq/security
+    about: Report a vulnerability privately — never in a public issue.

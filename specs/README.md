@@ -69,8 +69,10 @@ Exactly three values, because a fourth would be invented per-author and mean not
 and it is not restated here — two copies of an anti-duplication rule would be a joke at its own
 expense. In outline: the constitution owns rules that constrain future work, specs own what a
 capability must do and where it diverges, `AGENTS.md` owns traps for an agent editing the repo,
-`README.md` owns what an operator must know, `docs/` owns deep explanation of one subsystem, and
-`CHANGELOG.md` owns what changed in a release.
+`README.md` owns what an operator must know, `docs/` owns deep explanation of one subsystem,
+`CHANGELOG.md` owns what changed in a release, and the four community files own their own
+questions: `CONTRIBUTING.md` how a change lands, `SECURITY.md` how a vulnerability is reported,
+`SUPPORT.md` where a question goes, `CODE_OF_CONDUCT.md` what is expected of participants.
 
 Where the same fact legitimately appears twice, the constitution names which copy is
 authoritative: **the code wins, and whichever document was wrong is fixed in the same change that

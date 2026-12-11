@@ -8,6 +8,19 @@ changes may appear in a minor release.
 
 ## [Unreleased]
 
+### Added
+
+- **A documentation set under `docs/`**: an index plus installation, configuration,
+  CardDAV clients, backups, duplicates, MCP, administration and API pages, joining the
+  existing sync and reverse-proxy pages. The README is now the front door — quickstart,
+  feature tour, screenshots generated from a demo instance (`node scripts/screenshots.mjs`
+  from `web/`, never real data) — with the operational depth it carried moved to the pages
+  it links to.
+- **Community files**: `CONTRIBUTING.md` (the spec-first workflow a contributor follows,
+  the gates, the migration rules), `SECURITY.md` (reporting channels, scope, documented
+  accepted risk), `SUPPORT.md`, `CODE_OF_CONDUCT.md`, and issue/PR templates under
+  `.github/`.
+
 ### Changed
 
 - **The `/speckit-*` skills live in `.agents/skills/` now, with a symlink per skill left in

@@ -89,6 +89,10 @@ Duplication that drifts is how documentation dies. Each fact has exactly one own
 | `README.md` | What an operator must know to run and upgrade it | Internal design rationale |
 | `docs/*.md` | Deep explanation of one subsystem | Anything a spec already states normatively |
 | `CHANGELOG.md` | What changed in a release, and what breaks | Present-tense behaviour |
+| `CONTRIBUTING.md` | How a change is built, gated and landed in this repo | Anything a spec states normatively |
+| `SECURITY.md` | How to report a security problem, and what is in scope | Vulnerability details — they stay private |
+| `SUPPORT.md` | Where a question of each kind should go | Answers — those live in `docs/` and the specs |
+| `CODE_OF_CONDUCT.md` | The conduct expected of participants | Technical rules of any kind |
 
 When these conflict, the code wins, and whichever document was wrong gets fixed in the same
 change that discovered it.
@@ -106,4 +110,4 @@ behaviour the code does not have, the principle is the bug report.
 Amendments are recorded in the table of the spec they affect and in this file's version line.
 A principle may be removed — but only explicitly, never by quietly ceasing to follow it.
 
-**Version**: 1.0.1 | **Ratified**: 2026-08-07 | **Last Amended**: 2026-12-06
+**Version**: 1.1.0 | **Ratified**: 2026-08-07 | **Last Amended**: 2026-12-11

@@ -207,16 +207,20 @@ resolver prefers it over the upstream copy.
 - **FR-002**: `specs/README.md` MUST carry a document-ownership table assigning exactly one
   primary home to each kind of statement. The constitution already carries the authoritative
   copy of this table (`.specify/memory/constitution.md`, "Where a fact lives"); `specs/README.md`
-  points at it rather than restating it. The six surfaces and their roles:
+  points at it rather than restating it. The ten surfaces and their roles:
 
   | Document | Owns | Verified |
   |---|---|---|
   | `.specify/memory/constitution.md` | Non-negotiable engineering rules that outrank any single spec | exists; seven principles, "Where a fact lives", "Language", "Governance" |
   | `specs/NNN-*/spec.md` | What one domain does and why, plus its `## Code Paths` ownership claim | exists; `000`–`008` |
-  | `README.md` | How an operator installs, configures and runs the system | exists; `## Getting started`, `## Configuration`, `## Development`, `## Testing` |
-  | `docs/*.md` | Deep operational explanation of one subsystem | exists; `docs/sync.md`, `docs/reverse-proxy.md` |
-  | `CHANGELOG.md` | What changed in each release, and what breaks | exists; `[0.4.0]`, `[0.3.0]`, `[0.2.0]`, `[0.1.0]` |
+  | `README.md` | The front door an operator lands on: install in three commands, the feature tour, screenshots, links into `docs/` | exists; `## Getting started`, `## Documentation`, `## Development` |
+  | `docs/*.md` | Deep operational explanation of one subsystem | exists; `docs/sync.md`, `docs/reverse-proxy.md` and the nine pages of the v0.7.0-era restructure with an index |
+  | `CHANGELOG.md` | What changed in each release, and what breaks | exists; `[0.7.0]`, `[0.6.0]`, `[0.5.0]`, `[0.4.0]`, `[0.3.0]`, `[0.2.0]`, `[0.1.0]` |
   | `AGENTS.md` | Conventions and gotchas an agent must know before editing | exists; "Conventions & gotchas" |
+  | `CONTRIBUTING.md` | How a change is built, gated and landed in this repo | exists; spec-first workflow, gates, migration rules |
+  | `SECURITY.md` | How to report a security problem, and what is in scope | exists; supported versions, reporting channels |
+  | `SUPPORT.md` | Where a question of each kind should go | exists; the routing table |
+  | `CODE_OF_CONDUCT.md` | The conduct expected of participants | exists; reporting address |
 
 - **FR-003**: Where the same fact appears in two documents, the table MUST name which copy is
   authoritative. Satisfied in the constitution ("When these conflict, the code wins, and
@@ -620,6 +624,7 @@ review-only conventions, because a gap is what they are:
 
 | Date | Tag | Change | Issue/PR |
 |------|-----|--------|----------|
+| 2026-12-11 | unreleased | Documentation restructure. `README.md` is now the front door — three-command quickstart, feature tour, screenshots from a demo instance, an index into `docs/` — and the operational depth it carried moved to `docs/`: an index plus installation, configuration, CardDAV clients, backups, duplicates, MCP, administration and API pages, joining the existing `sync.md` and `reverse-proxy.md`. Four community files were added: `CONTRIBUTING.md` (the spec-first workflow a contributor follows), `SECURITY.md`, `SUPPORT.md` and `CODE_OF_CONDUCT.md`, with issue and PR templates under `.github/`. The constitution's "Where a fact lives" table gains a row per new surface (v1.1.0), and FR-002's restated copy and its Verified column follow: the README's `## Configuration` and `## Testing` sections are now pages in `docs/` and sections of `CONTRIBUTING.md`, which is what the Verified column said they were. | — |
 | 2026-12-11 | unreleased | The ten `/speckit-*` skills moved to `.agents/skills/` — the Agent Skills interop directory that Codex, Gemini CLI, Copilot, Cursor and OpenCode read natively — and `.claude/skills/` keeps one symlink per skill, because Claude Code does not read `.agents/` but follows a symlinked skill directory. FR-015 and FR-021 re-worded for both locations, FR-022's `.dockerignore` block gains `.agents`, the audit surface gains the `.agents/` prefix (the six-prefix divergence is now seven), and `## Code Paths` claims the pattern in both places. `.specify/integrations/claude.manifest.json` is untouched: it is spec-kit's own record of what it wrote on 2026-07-31, not a claim about where files sit now — a future `speckit` upgrade would reinstall into `.claude/skills/` and show up as a diff against the symlinks. | — |
 | 2026-12-06 | unreleased | A one-line `CLAUDE.md` is back, containing `@AGENTS.md` and nothing else. Claude Code older than v2.1.277 reads no `AGENTS.md` and starts without a warning when a project has none of the file it does read; the import is the supported bridge. `AGENTS.md` remains the only file with content: OpenCode ignores a `CLAUDE.md` beside an `AGENTS.md`, and current Claude Code follows the import, so nothing is loaded twice. `.gitignore` re-includes the shim, because a user-level ignore commonly hides `**/CLAUDE.md`. | — |
 | 2026-12-06 | unreleased | `CLAUDE.md` renamed to `AGENTS.md` — the cross-tool filename, and the one OpenCode reads natively; Claude Code reads it from v2.1.277 when no `CLAUDE.md` is present. The content did not change. FR-023 and every present-tense citation in the tree now name `AGENTS.md`; a row that records what an earlier commit did keeps the name that commit used. The constitution's "Where a fact lives" table follows the rename, and its version line moves to v1.0.1. | — |
