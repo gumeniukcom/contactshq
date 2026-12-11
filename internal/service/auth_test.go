@@ -250,3 +250,62 @@ func (m *mockUserRepo) CountByRole(_ context.Context, role string) (int, error) 
 	}
 	return count, nil
 }
+
+// The empty stored hash is the marker of a provisioned account (spec 011, FR-017/FR-019):
+// password login on such an account must answer the ordinary invalid-credentials refusal,
+// not an error and not a success. The convention stands on verifyPassword rejecting the
+// empty string before any comparison.
+func TestVerifyPassword_EmptyHashAlwaysFails(t *testing.T) {
+	ok, err := verifyPassword(t.Context(), "anything", "")
+	if err != nil {
+		t.Fatalf("verifyPassword against empty hash returned error %v, want nil — the caller must read this as a mismatch, not a 500", err)
+	}
+	if ok {
+		t.Fatal("verifyPassword against empty hash = true, want false")
+	}
+}
+
+func TestLogin_ProvisionedAccountRefusesPasswordLogin(t *testing.T) {
+	repo := &mockUserRepo{byID: map[string]*domain.User{}, byEmail: map[string]*domain.User{}}
+	svc := NewAuthService(repo, &mockAddressBookRepo{}, config.AuthConfig{
+		JWTSecret:  "0123456789abcdef0123456789abcdef",
+		TokenTTL:   time.Hour,
+		RefreshTTL: 24 * time.Hour,
+	})
+
+	_, err := svc.CreateProvisionedUser(t.Context(), "grace@example.com", "Grace")
+	if err != nil {
+		t.Fatalf("CreateProvisionedUser: %v", err)
+	}
+
+	_, err = svc.Login(t.Context(), "grace@example.com", "password123")
+	if !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("Login on a provisioned account = %v, want ErrInvalidCredentials", err)
+	}
+}
+
+func TestCreateProvisionedUser_NeverAdminAndCarriesAddressBook(t *testing.T) {
+	repo := &mockUserRepo{byID: map[string]*domain.User{}, byEmail: map[string]*domain.User{}}
+	abRepo := &mockAddressBookRepo{}
+	svc := NewAuthService(repo, abRepo, config.AuthConfig{
+		JWTSecret:  "0123456789abcdef0123456789abcdef",
+		TokenTTL:   time.Hour,
+		RefreshTTL: 24 * time.Hour,
+	})
+
+	// Even on an empty instance the provisioned role is user: the bootstrap
+	// administrator is a local registration (spec 001, FR-001/FR-002; spec 011, FR-017).
+	user, err := svc.CreateProvisionedUser(t.Context(), "grace@example.com", "Grace")
+	if err != nil {
+		t.Fatalf("CreateProvisionedUser: %v", err)
+	}
+	if user.Role != RoleUser {
+		t.Fatalf("provisioned role = %q, want %q", user.Role, RoleUser)
+	}
+	if user.PasswordHash != "" {
+		t.Fatalf("provisioned hash = %q, want empty", user.PasswordHash)
+	}
+	if abRepo.created != 1 {
+		t.Fatalf("provisioned account created %d address books, want 1", abRepo.created)
+	}
+}

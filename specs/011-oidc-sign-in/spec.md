@@ -551,21 +551,24 @@ to choose.
 
 ## Code Paths
 
-Nothing below exists yet; each item becomes a backticked claim in the same change that
-adds the file, per the gate's rule. Planned owners for this spec:
+Owned by this spec (each claimed in the same change that added it):
 
-- internal/service/oidc.go — discovery, flow, exchange, provisioning, linking
-- internal/service/oidc_test.go
-- internal/handler/oidc_handler.go — start, callback, token, identities, link, unlink
-- internal/handler/oidc_handler_test.go — over the real router with a stub provider
-- internal/domain/oidc.go — the identity and flow-state entities
-- internal/repository/bun_oidc_identity.go
-- internal/repository/bun_oidc_flow_state.go
-- migrations/0NN_oidc_identities.up.sql and its .down.sql pair
-- migrations/0NN_oidc_flow_states.up.sql and its .down.sql pair (numbers at merge time)
-- web/src/api/oidc.ts
-- web/src/views/OidcCallbackView.vue
-- web/src/views/settings/SsoSettingsView.vue
+- `internal/service/oidc.go` — discovery, flow, exchange, provisioning, linking
+- `internal/service/oidc_test.go`
+- `internal/handler/oidc_handler.go` — start, callback, token, identities, link, unlink
+- `internal/handler/oidc_handler_test.go` — over the real router with the stub provider
+- `internal/domain/oidc.go` — the identity and flow-state entities
+- `internal/repository/bun_oidc_identity.go`
+- `internal/repository/bun_oidc_flow_state.go`
+- `internal/oidctest/provider.go` — the controllable stub IdP both test suites drive
+  (a non-test package on purpose: the handler suite needs the same protocol surface)
+- `migrations/026_oidc_identities.up.sql`
+- `migrations/026_oidc_identities.down.sql`
+- `migrations/027_oidc_flow_states.up.sql`
+- `migrations/027_oidc_flow_states.down.sql`
+
+Still planned, claimed when they land (stage 2): web/src/api/oidc.ts,
+web/src/views/OidcCallbackView.vue, web/src/views/settings/SsoSettingsView.vue.
 
 ## References
 

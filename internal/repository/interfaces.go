@@ -95,6 +95,31 @@ type ProviderConnectionRepository interface {
 	SetConnected(ctx context.Context, id string, connected bool) error
 }
 
+// OIDCIdentityRepository persists the durable (issuer, subject) → account links. Create
+// returns ErrIdentityConflict when the pair already exists — the unique constraint is
+// the anti-takeover rule and the service never re-points a link.
+type OIDCIdentityRepository interface {
+	Create(ctx context.Context, i *domain.OIDCIdentity) error
+	GetByIssuerSubject(ctx context.Context, issuer, subject string) (*domain.OIDCIdentity, error)
+	GetByID(ctx context.Context, id string) (*domain.OIDCIdentity, error)
+	ListByUser(ctx context.Context, userID string) ([]*domain.OIDCIdentity, error)
+	Delete(ctx context.Context, id, userID string) error
+	CountPasswordlessOnly(ctx context.Context) (int, error)
+}
+
+// OIDCFlowStateRepository persists the transient sign-in/link negotiation. The bool
+// returns are rows-affected converted to won/lost: every consumption is a conditional
+// write, never a read followed by a write (spec 011, FR-014).
+type OIDCFlowStateRepository interface {
+	Create(ctx context.Context, s *domain.OIDCFlowState) error
+	Get(ctx context.Context, id string) (*domain.OIDCFlowState, error)
+	GetByExchangeCode(ctx context.Context, codeHash string) (*domain.OIDCFlowState, error)
+	TransitionToExchange(ctx context.Context, id, codeHash, userID string, expiresAt time.Time) (bool, error)
+	DeleteCAS(ctx context.Context, id, codeVerifier string) (bool, error)
+	DeleteByExchangeCode(ctx context.Context, codeHash string) (bool, error)
+	PurgeExpired(ctx context.Context, now time.Time) error
+}
+
 type SyncStateRepository interface {
 	Create(ctx context.Context, state *domain.SyncState) error
 	GetByRemoteID(ctx context.Context, userID, providerType, remoteID string) (*domain.SyncState, error)

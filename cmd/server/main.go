@@ -126,6 +126,26 @@ func main() {
 	// Google OAuth
 	googleOAuth := service.NewGoogleOAuthService(cfg.Google, providerConnRepo)
 
+	// OIDC sign-in (spec 011). Constructed only when the three values are set together —
+	// the same nil-gate the Google service uses; every route and the /auth/config block
+	// key off the nil-ness. Discovery is lazy, so nothing here touches the network.
+	var oidcService *service.OIDCService
+	if cfg.OIDC.Armed() {
+		oidcRepo := repository.NewBunOIDCIdentityRepository(db)
+		oidcFlowRepo := repository.NewBunOIDCFlowStateRepository(db)
+		oidcService = service.NewOIDCService(cfg.OIDC, authService, userRepo, oidcRepo, oidcFlowRepo)
+		logger.Info("oidc sign-in enabled",
+			zap.String("issuer", cfg.OIDC.Issuer),
+			zap.Bool("provisioning", cfg.OIDC.AllowProvisioning))
+	} else if n, err := repository.NewBunOIDCIdentityRepository(db).CountPasswordlessOnly(context.Background()); err == nil && n > 0 {
+		// Turning SSO off (or changing the issuer identifier) strands exactly these
+		// accounts: their only credential is the link the feature just lost. Say so at
+		// boot, where the operator still sees it, rather than at the first support call.
+		logger.Warn("oidc sign-in is not configured, but users exist whose only credential is an OIDC identity",
+			zap.Int("affected_users", n),
+			zap.String("recovery", "contactshq set-password <email>"))
+	}
+
 	// Sync engine & pipeline orchestrator
 	syncEngine := chqsync.NewEngineWithAllRepos(syncRepo, syncRunRepo, syncConflictRepo, logger).
 		WithCursorStore(syncCursorRepo)
@@ -263,6 +283,7 @@ func main() {
 		DedupSettingsRepo: dedupSettingsRepo,
 		Scheduler:         sched,
 		GoogleOAuth:       googleOAuth,
+		OIDC:              oidcService,
 		AppPassword:       appPwService,
 		SyncConflict:      syncConflictService,
 		DB:                db,

@@ -11,10 +11,19 @@ import (
 
 type AuthHandler struct {
 	authService *service.AuthService
+	// oidc is nil unless OIDC sign-in is armed; /auth/config then carries the public
+	// block the login page renders its SSO button from (spec 011, FR-028).
+	oidc *service.OIDCService
 }
 
 func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 	return &AuthHandler{authService: authService}
+}
+
+// WithOIDC attaches the OIDC service whose public config /auth/config reports.
+func (h *AuthHandler) WithOIDC(svc *service.OIDCService) *AuthHandler {
+	h.oidc = svc
+	return h
 }
 
 type registerRequest struct {
@@ -86,7 +95,13 @@ func (h *AuthHandler) Config(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to read config"})
 	}
-	return c.JSON(fiber.Map{"registration_open": open})
+	resp := fiber.Map{"registration_open": open}
+	// The oidc block appears exactly when the feature is armed: display name and
+	// provisioning state, nothing else — no issuer URL, no client ID (spec 011, FR-028).
+	if h.oidc != nil {
+		resp["oidc"] = h.oidc.PublicConfig()
+	}
+	return c.JSON(resp)
 }
 
 func (h *AuthHandler) Login(c *fiber.Ctx) error {

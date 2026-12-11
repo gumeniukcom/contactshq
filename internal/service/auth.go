@@ -149,14 +149,7 @@ func (s *AuthService) register(ctx context.Context, email, password, displayName
 		return nil, err
 	}
 
-	ab := &domain.AddressBook{
-		ID:        uuid.New().String(),
-		UserID:    user.ID,
-		Name:      "Contacts",
-		CreatedAt: now,
-		UpdatedAt: now,
-	}
-	if err := s.abRepo.Create(ctx, ab); err != nil {
+	if err := s.createDefaultAddressBook(ctx, user.ID, now); err != nil {
 		return nil, err
 	}
 
@@ -189,6 +182,54 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (*Token
 	}
 
 	return s.generateTokenPair(user)
+}
+
+// GenerateTokenPair mints a pair for an authenticated user. Exported for the OIDC
+// sign-in exchange (spec 011, FR-013): the pair it hands out is minted by exactly the
+// same code path password login uses — one signing point, one token shape, one set of
+// lifetimes. There is no second mint.
+func (s *AuthService) GenerateTokenPair(user *domain.User) (*TokenPair, error) {
+	return s.generateTokenPair(user)
+}
+
+// CreateProvisionedUser creates a passwordless account for a first-time OIDC sign-in
+// (spec 011, FR-017/FR-019): the same user-plus-address-book sequence register runs,
+// with an empty password hash (password login then always fails — verifyPassword
+// rejects the empty stored hash before any comparison) and the role pinned to user.
+// The registration policy is deliberately not consulted: provisioning is gated by
+// oidc.allow_provisioning and the provider, and the zero-instance bootstrap refusal has
+// already happened in the caller. This method never assigns the admin role.
+func (s *AuthService) CreateProvisionedUser(ctx context.Context, email, displayName string) (*domain.User, error) {
+	now := time.Now()
+	user := &domain.User{
+		ID:           uuid.New().String(),
+		Email:        email,
+		PasswordHash: "",
+		DisplayName:  displayName,
+		Role:         RoleUser,
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+	if err := s.userRepo.Create(ctx, user); err != nil {
+		return nil, err
+	}
+	if err := s.createDefaultAddressBook(ctx, user.ID, now); err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+// createDefaultAddressBook is the address-book half of account creation, shared by
+// register and provisioning so the two sequences cannot drift.
+func (s *AuthService) createDefaultAddressBook(ctx context.Context, userID string, now time.Time) error {
+	ab := &domain.AddressBook{
+		ID:        uuid.New().String(),
+		UserID:    userID,
+		Name:      "Contacts",
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	return s.abRepo.Create(ctx, ab)
 }
 
 func (s *AuthService) RefreshToken(ctx context.Context, refreshTokenStr string) (*TokenPair, error) {

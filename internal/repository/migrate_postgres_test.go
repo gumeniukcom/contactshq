@@ -69,6 +69,8 @@ var expectedTables = []string{
 	"contact_urls",
 	"contacts",
 	"merge_log",
+	"oidc_flow_states",
+	"oidc_identities",
 	"pipeline_steps",
 	"pipelines",
 	"potential_duplicates",

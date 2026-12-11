@@ -24,6 +24,19 @@ const (
 	// them at once and spend five times the budget of CPU and memory; the point is to bound
 	// the total, not each door into it.
 	ExpensiveOpRateLimit = 5
+
+	// OIDCStartRateLimit covers POST /auth/oidc/start and /auth/oidc/link: each creates a
+	// transient flow row and (on first use) runs provider discovery. Its own bucket, so
+	// an OIDC spray cannot lock the password-login bucket that register and login share.
+	OIDCStartRateLimit = 10
+
+	// OIDCCallbackRateLimit covers the provider redirect target: the browser hits it
+	// once per sign-in and twice on a double-submit, so it is a little wider than start.
+	OIDCCallbackRateLimit = 20
+
+	// OIDCExchangeRateLimit covers POST /auth/oidc/token — one call per completed
+	// sign-in, and the door an invalid-code script would knock on.
+	OIDCExchangeRateLimit = 10
 )
 
 // RateLimiter throttles a route by client IP over a one-minute window.

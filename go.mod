@@ -4,8 +4,10 @@ go 1.27.5
 
 require (
 	github.com/adhocore/gronx v1.20.1
+	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/emersion/go-vcard v0.0.0-20241024213814-c9703dde27ff
 	github.com/go-co-op/gocron/v2 v2.19.1
+	github.com/go-jose/go-jose/v4 v4.1.8
 	github.com/gofiber/fiber/v2 v2.52.12
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0

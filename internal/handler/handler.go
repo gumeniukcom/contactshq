@@ -43,6 +43,7 @@ type Services struct {
 	DedupSettingsRepo repository.UserDedupSettingsRepository
 	Scheduler         *worker.Scheduler
 	GoogleOAuth       *service.GoogleOAuthService
+	OIDC              *service.OIDCService
 	AppPassword       *service.AppPasswordService
 	SyncConflict      *service.SyncConflictService
 
@@ -62,7 +63,7 @@ type Services struct {
 }
 
 func Register(app *fiber.App, svc Services) {
-	authHandler := NewAuthHandler(svc.Auth)
+	authHandler := NewAuthHandler(svc.Auth).WithOIDC(svc.OIDC)
 	userHandler := NewUserHandler(svc.User)
 	contactHandler := NewContactHandler(svc.Contact)
 	adminHandler := NewAdminHandler(svc.User)
@@ -94,6 +95,18 @@ func Register(app *fiber.App, svc Services) {
 	if svc.GoogleOAuth != nil {
 		googleHandler := NewGoogleHandler(svc.GoogleOAuth, svc.ProviderConnRepo)
 		auth.Get("/google/callback", googleHandler.Callback)
+	}
+
+	// OIDC sign-in (spec 011). The three public routes sit before the JWT barrier with
+	// the other credential routes: /start and /token are the SPA's unauthenticated entry
+	// points, and /callback is where the provider's browser redirect lands. Each gets its
+	// own rate-limit bucket — an OIDC spray must not lock the password-login bucket.
+	if svc.OIDC != nil {
+		oidcHandler := NewOIDCHandler(svc.OIDC, svc.Auth, svc.Logger)
+		oidcStartLimit := middleware.RateLimiter(middleware.OIDCStartRateLimit)
+		auth.Post("/oidc/start", oidcStartLimit, oidcHandler.Start)
+		auth.Get("/oidc/callback", middleware.RateLimiter(middleware.OIDCCallbackRateLimit), oidcHandler.Callback)
+		auth.Post("/oidc/token", middleware.RateLimiter(middleware.OIDCExchangeRateLimit), oidcHandler.Exchange)
 	}
 
 	// Protected routes
@@ -194,6 +207,16 @@ func Register(app *fiber.App, svc Services) {
 		googleGroup.Post("/init", googleHandler.InitAuth)
 		googleGroup.Get("/status", googleHandler.Status)
 		googleGroup.Delete("/disconnect", googleHandler.Disconnect)
+	}
+
+	// OIDC linking and identity management (protected, spec 011)
+	if svc.OIDC != nil {
+		oidcHandler := NewOIDCHandler(svc.OIDC, svc.Auth, svc.Logger)
+		oidcLinkLimit := middleware.RateLimiter(middleware.OIDCStartRateLimit)
+		oidcGroup := protected.Group("/auth/oidc")
+		oidcGroup.Post("/link", oidcLinkLimit, oidcHandler.Link)
+		oidcGroup.Get("/identities", oidcHandler.Identities)
+		oidcGroup.Delete("/identities/:id", oidcHandler.Unlink)
 	}
 
 	// Sync

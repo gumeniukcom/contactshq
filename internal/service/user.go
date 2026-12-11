@@ -68,6 +68,7 @@ func (s *UserService) GetByID(ctx context.Context, id string) (*domain.User, err
 	if user == nil {
 		return nil, ErrUserNotFound
 	}
+	user.ComputeHasPassword()
 	return user, nil
 }
 
@@ -112,12 +113,19 @@ func (s *UserService) ChangePassword(ctx context.Context, id, oldPassword, newPa
 		return ErrUserNotFound
 	}
 
-	ok, err := verifyPassword(ctx, oldPassword, user.PasswordHash)
-	if err != nil {
-		return fmt.Errorf("verify old password: %w", err)
-	}
-	if !ok {
-		return ErrInvalidCredentials
+	// A passwordless account (provisioned via OIDC — the empty hash is the marker) sets
+	// its FIRST password without presenting a current one: the JWT already proves the
+	// session (spec 011, FR-024). Once a password exists, the old rule stands.
+	// Verifying any password against an empty hash always fails — that is the same
+	// property that keeps password login impossible for these accounts.
+	if user.PasswordHash != "" {
+		ok, err := verifyPassword(ctx, oldPassword, user.PasswordHash)
+		if err != nil {
+			return fmt.Errorf("verify old password: %w", err)
+		}
+		if !ok {
+			return ErrInvalidCredentials
+		}
 	}
 
 	hash, err := hashPassword(ctx, newPassword)
