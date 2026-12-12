@@ -315,6 +315,11 @@ left alone because nothing here touched the remote side.
   resolves nothing outside `docs/`: links from a page to repo files outside the directory
   must be absolute GitHub URLs, and the build fails on dead relative links — the only link
   checker this tree has, which is also why broken cross-page links surface at build time.
+  `npm run build` also runs `docs/scripts/postbuild.mjs`, which emits `llms.txt`,
+  `llms-full.txt` and the `.md` twin of every page from the docs/ sources, and rewrites the
+  content div to `<article>`. A new page must be added to the postbuild index AND the
+  sidebar in the same change — the script fails the build when they disagree, so the
+  llms.txt index cannot drift from the tree.
 - **Duplicate detection reads child tables through `ListDedupValues`**, two narrow
   `(contact_id, value)` projections — never a relation load and never a join. The detector was
   rewritten for scale and the numbers are load-bearing: 10k contacts run at ~11 ms / 7.3 MB

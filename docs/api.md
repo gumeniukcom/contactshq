@@ -9,7 +9,10 @@ connectity, version, schema version and queue depth (see
 [administration.md](administration.md#health)).
 
 This is a map, not a generated reference — `internal/handler/handler.go` registers the
-authoritative list.
+authoritative list. The worked examples below cover the calls most integrations start
+with; [authentication.md](authentication.md) covers the three credential mechanisms and
+the rate-limit buckets, and [errors.md](errors.md) lists every status and code you can
+get back.
 
 ```
 POST   /api/v1/auth/register
@@ -110,7 +113,119 @@ CardDAV address book: /dav/{email}/addressbooks/contacts/
 ```
 
 Google sync is connected through the OAuth flow under `/api/v1/auth/google/*`, not through
-the sync endpoints.
+the sync endpoints. Pipeline step `direction` values `pull`/`push`/`bidirectional` are
+**deprecated** aliases — they still parse, but `import`/`export`/`two_way` are the
+documented names.
+
+## Conventions
+
+- **Versioning**: every endpoint is versioned in the URL path — `/api/v1/…`. A breaking
+  change will come as `/api/v2/`, never as a silent change under `v1`.
+- **Authentication**: `Authorization: Bearer <access_token>`; the token comes from
+  `POST /auth/login` or the OIDC flow and lives 1 hour (see
+  [authentication.md](authentication.md)).
+- **Errors**: always `{"error": "…"}` — see [errors.md](errors.md) for the status codes.
+- **Content type**: request bodies are `application/json` (imports and the vCard export
+  excepted — they are file uploads/downloads).
+- **Lists** paginate with `limit`/`offset` and answer
+  `{"contacts": [...], "total": <int>, "limit": <int>, "offset": <int>}`.
+
+Listing parameters (`GET /contacts` and every list endpoint that documents them):
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `limit` | int | no | Page size, 1–200, default 50 (invalid values fall back to 50) |
+| `offset` | int | no | Skip count, default 0 |
+| `q` | string | no | Free-text search over names, email, phone, organisation, note |
+| `sort_by` | string | no | Sort field, default `name` |
+| `sort_dir` | string | no | `asc` (default) or `desc` |
+| `org` | string | no | Filter by organisation |
+| `category` | string | no | Filter by category, comma-separated for several |
+| `has_email` | bool | no | Only contacts with (or without) an email: `true`/`1` |
+| `has_phone` | bool | no | Only contacts with (or without) a phone: `true`/`1` |
+
+## Worked examples
+
+Sign in and list a page of contacts (curl):
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"ada@example.com","password":"correct horse battery staple"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+
+curl -s 'http://localhost:8080/api/v1/contacts?limit=20&offset=0&sort_by=name&q=gravatar' \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+The same calls in Python — no SDK exists; `requests` against the JSON API is the supported
+integration path:
+
+```python
+import requests
+
+base = "http://localhost:8080/api/v1"
+
+resp = requests.post(
+    f"{base}/auth/login",
+    json={"email": "ada@example.com", "password": "correct horse battery staple"},
+)
+access_token = resp.json()["access_token"]
+
+session = requests.Session()
+session.headers["Authorization"] = f"Bearer {access_token}"
+
+page = session.get(
+    f"{base}/contacts",
+    params={"limit": 20, "offset": 0, "sort_by": "name", "q": "gravatar"},
+).json()
+print(page["total"], [c["first_name"] for c in page["contacts"]])
+```
+
+Create a contact — the `fields` object covers the projected properties (names, email,
+phone, organisation, categories, note, dates; the full set is what the web form submits):
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/contacts \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+        "fields": {
+          "first_name": "Grace",
+          "last_name": "Hopper",
+          "email": "grace@example.org",
+          "org": "US Navy",
+          "categories": [" pioneers", "computing"]
+        }
+      }'
+```
+
+The answer is the stored contact, its `id`, and the derived `etag`:
+
+```json
+{
+  "id": "6a9d3f1e-…",
+  "etag": "\"b0391f…\"",
+  "first_name": "Grace",
+  "last_name": "Hopper",
+  "email": "grace@example.org",
+  "org": "US Navy",
+  "categories": ["pioneers", "computing"]
+}
+```
+
+Update it — `PUT /contacts/:id` **replaces** the properties the `fields` object covers
+(see [Notes on the shape](#notes-on-the-shape)); fetch the current state first, modify,
+then submit the whole object:
+
+```bash
+curl -s -X PUT http://localhost:8080/api/v1/contacts/6a9d3f1e-… \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{ "fields": { "first_name": "Grace", "last_name": "Hopper",
+                    "email": "grace@navy.mil", "org": "US Navy",
+                    "categories": ["pioneers", "computing"] } }'
+```
 
 ## Single sign-on (OIDC)
 

@@ -94,6 +94,9 @@ vCard repair, schedules in UTC, log request-ids — is
 |---|---|
 | [docs/installation.md](docs/installation.md) | Compose, the release binary, source builds, upgrading |
 | [docs/configuration.md](docs/configuration.md) | Every setting and limit, sign-up policy, single sign-on |
+| [docs/authentication.md](docs/authentication.md) | JWT pairs, OIDC sign-in, app passwords; rate limits |
+| [docs/errors.md](docs/errors.md) | Every HTTP status and OIDC error code, and what to do |
+| [docs/glossary.md](docs/glossary.md) | The vocabulary of the address book, CardDAV and the sync engine |
 | [docs/carddav-clients.md](docs/carddav-clients.md) | iOS, macOS, Thunderbird; app passwords; the iOS profile |
 | [docs/sync.md](docs/sync.md) | Pipelines, conflicts, incremental sync, endpoint safeguards |
 | [docs/backups.md](docs/backups.md) | Schedules, restore modes, retention, backup health |

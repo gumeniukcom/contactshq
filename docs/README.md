@@ -14,6 +14,9 @@ where the details live; it is also published as a searchable site —
 |---|---|
 | [installation.md](installation.md) | Docker Compose, the release binary, building from source, upgrading |
 | [configuration.md](configuration.md) | Every setting: YAML, environment variables, limits, sign-up policy, single sign-on |
+| [authentication.md](authentication.md) | The three credential mechanisms: JWT pairs, OIDC sign-in, app passwords; rate limits |
+| [errors.md](errors.md) | Every HTTP status the API returns and what to do about it; the OIDC error codes |
+| [glossary.md](glossary.md) | The vocabulary of the address book, CardDAV and the sync engine |
 | [carddav-clients.md](carddav-clients.md) | Connecting iPhone, macOS and Thunderbird; app passwords; the iOS profile |
 | [sync.md](sync.md) | How the sync engine works: pipelines, conflicts, incremental sync, safeguards |
 | [backups.md](backups.md) | Backup schedules, restore modes, retention, how to know backups work |

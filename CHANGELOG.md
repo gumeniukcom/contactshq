@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 uses [Semantic Versioning](https://semver.org/). While the major version is `0`, breaking
 changes may appear in a minor release.
 
+## [Unreleased]
+
+### Added
+
+- Agent-friendly surfaces for the documentation site: `llms.txt` and `llms-full.txt`
+  generated at build time from the same sources, a Markdown twin of every page,
+  `sitemap.xml`, `robots.txt` with an explicit AI-crawler policy (allowed), canonical and
+  OpenGraph metadata, JSON-LD, per-page keywords, and the page prose wrapped in
+  `<article>`. The postbuild script fails when a page and the llms.txt index disagree, so
+  the index cannot drift.
+- Four documentation pages: **Authentication & Rate Limits** (the three credential
+  mechanisms and the real per-IP buckets, previously only in code comments), an
+  **Error Reference** (every HTTP status the handlers return plus the closed OIDC
+  error-code set), a **Glossary**, and a **License** page — the documentation prose is
+  declared CC BY 4.0 while the code stays Elastic License 2.0, which is what makes the
+  stated AI-scraping policy a license rather than a wish.
+- Worked examples in `docs/api.md`: conventions, the listing-parameter table, and
+  curl + Python end-to-end snippets; the legacy pipeline `direction` aliases
+  (`pull`/`push`/`bidirectional`) are now marked deprecated where they still parse.
+
 ## [0.8.1] — 2026-12-12
 
 ### Added
