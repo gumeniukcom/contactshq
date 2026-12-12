@@ -44,6 +44,11 @@ internal/web/static/spa/*
 /contactshq.db-shm
 /contactshq.db-wal
 
+# Documentation site (the VitePress build output docs/.vitepress/dist/ is already
+# covered by the global dist/ rule above)
+docs/node_modules/
+docs/.vitepress/cache/
+
 # Dev tools
 .serena/
 .release-notes.md

@@ -88,6 +88,7 @@ Duplication that drifts is how documentation dies. Each fact has exactly one own
 | `AGENTS.md` | Orientation and traps for an agent editing this repo | Full behavioural specification |
 | `README.md` | What an operator must know to run and upgrade it | Internal design rationale |
 | `docs/*.md` | Deep explanation of one subsystem | Anything a spec already states normatively |
+| the docs site (`docs/.vitepress/`, `docs/package.json`, `.github/workflows/docs.yml`) | The published rendering of `docs/*.md` — navigation, search and dark mode around them | A second home for any fact: the site states nothing `docs/` does not |
 | `CHANGELOG.md` | What changed in a release, and what breaks | Present-tense behaviour |
 | `CONTRIBUTING.md` | How a change is built, gated and landed in this repo | Anything a spec states normatively |
 | `SECURITY.md` | How to report a security problem, and what is in scope | Vulnerability details — they stay private |
@@ -110,4 +111,4 @@ behaviour the code does not have, the principle is the bug report.
 Amendments are recorded in the table of the spec they affect and in this file's version line.
 A principle may be removed — but only explicitly, never by quietly ceasing to follow it.
 
-**Version**: 1.1.0 | **Ratified**: 2026-08-07 | **Last Amended**: 2026-12-11
+**Version**: 1.2.0 | **Ratified**: 2026-08-07 | **Last Amended**: 2026-12-12

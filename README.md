@@ -103,6 +103,10 @@ vCard repair, schedules in UTC, log request-ids — is
 | [docs/api.md](docs/api.md) | The REST surface under `/api/v1/` |
 | [docs/reverse-proxy.md](docs/reverse-proxy.md) | TLS termination with Caddy or nginx |
 
+The same pages are published as a searchable site —
+<https://gumeniukcom.github.io/contactshq/> — with navigation, local search and dark mode,
+rebuilt whenever `docs/` changes.
+
 ## Tech stack
 
 **Backend** — Go (patch pinned in `go.mod`), [Fiber v2](https://github.com/gofiber/fiber),

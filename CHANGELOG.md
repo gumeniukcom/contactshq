@@ -8,6 +8,13 @@ changes may appear in a minor release.
 
 ## [Unreleased]
 
+### Added
+
+- A published documentation site: the `docs/` pages rendered by VitePress — navigation, local
+  search, dark mode, edit links — and deployed to GitHub Pages on every push to master that
+  touches `docs/`, at <https://gumeniukcom.github.io/contactshq/>. The site is a rendering
+  of `docs/`, never a second home for a fact (constitution, "Where a fact lives", v1.2.0).
+
 ### Changed
 
 - README.md refreshed for the v0.8.0-era front door: single sign-on joins the feature tour,

@@ -307,6 +307,14 @@ left alone because nothing here touched the remote side.
   not pass through `newErrorHandler` — `internal/server.go` echoes the error text — so the usual
   "never return an internal error's text" rule does not apply there and messages must be written
   with that in mind.
+- **The docs site is a rendering, not a home for facts.** `docs/*.md` is published to GitHub
+  Pages by VitePress: `docs/.vitepress/config.ts`, `docs/package.json` (a **second npm
+  context** — build with `cd docs && npm run build`, never from `web/`), deployed by
+  `.github/workflows/docs.yml` on pushes that touch `docs/`. The site must never state
+  anything `docs/` does not — the constitution's "Where a fact lives" row for it. VitePress
+  resolves nothing outside `docs/`: links from a page to repo files outside the directory
+  must be absolute GitHub URLs, and the build fails on dead relative links — the only link
+  checker this tree has, which is also why broken cross-page links surface at build time.
 - **Duplicate detection reads child tables through `ListDedupValues`**, two narrow
   `(contact_id, value)` projections — never a relation load and never a join. The detector was
   rewritten for scale and the numbers are load-bearing: 10k contacts run at ~11 ms / 7.3 MB

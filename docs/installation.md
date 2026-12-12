@@ -68,7 +68,7 @@ client IPs and `X-Request-Id` pass through correctly.
 
 ## Upgrading
 
-1. Read [CHANGELOG.md](../CHANGELOG.md) — it lists what changed *and what to check before
+1. Read [CHANGELOG.md](https://github.com/gumeniukcom/contactshq/blob/master/CHANGELOG.md) — it lists what changed *and what to check before
    upgrading*; entries call out configuration or schema changes explicitly.
 2. Take a backup. Schema migrations are **forward-only**: `.down.sql` files exist but nothing
    applies them, so the way back from a migration is a database restore, not a rollback.
