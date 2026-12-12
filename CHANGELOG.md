@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 uses [Semantic Versioning](https://semver.org/). While the major version is `0`, breaking
 changes may appear in a minor release.
 
+## [Unreleased]
+
+### Changed
+
+- README.md refreshed for the v0.8.0-era front door: single sign-on joins the feature tour,
+  the hardcoded release version is gone (the release badge is the live source of it), the
+  web-UI and tech-stack sections collapsed to a fraction of their length, and
+  docs/installation.md takes the release version as a variable instead of naming 0.7.0 in
+  the curl example.
+
 ## [0.8.0] — 2026-12-11
 
 ### Added

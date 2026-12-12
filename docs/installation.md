@@ -32,8 +32,10 @@ for `linux/amd64` and `linux/arm64`, with checksums. The binary embeds the web U
 is nothing else to deploy.
 
 ```bash
-curl -LO https://github.com/gumeniukcom/contactshq/releases/latest/download/contactshq_0.7.0_linux_amd64.tar.gz
-tar xzf contactshq_0.7.0_linux_amd64.tar.gz
+# Check the releases page for the current version.
+VERSION=0.8.0
+curl -LO "https://github.com/gumeniukcom/contactshq/releases/download/v${VERSION}/contactshq_${VERSION}_linux_amd64.tar.gz"
+tar xzf "contactshq_${VERSION}_linux_amd64.tar.gz"
 
 export CHQ_AUTH_JWT_SECRET="$(openssl rand -hex 32)"
 ./contactshq

@@ -1,8 +1,8 @@
 # ContactsHQ
 
 A self-hosted contact management hub with a CardDAV server, multi-provider sync engine, and
-a modern web UI. Designed to be the single source of truth for all your contacts — no
-matter where they originally live.
+a modern web UI — the single source of truth for all your contacts, no matter where they
+originally live.
 
 [![Release](https://img.shields.io/github/v/release/gumeniukcom/contactshq?style=flat-square&color=indigo)](https://github.com/gumeniukcom/contactshq/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/gumeniukcom/contactshq/ci.yml?branch=master&style=flat-square)](https://github.com/gumeniukcom/contactshq/actions/workflows/ci.yml)
@@ -10,8 +10,8 @@ matter where they originally live.
 [![License: Elastic 2.0](https://img.shields.io/badge/license-Elastic%20License%202.0-blue?style=flat-square)](LICENSE)
 
 One Go binary with the Vue app embedded, SQLite or PostgreSQL behind it — nothing else to
-deploy. The current release is **v0.7.0**; [CHANGELOG.md](CHANGELOG.md) lists what changed
-and what to check before upgrading.
+deploy. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release and what to check
+before upgrading.
 
 | Dashboard | Contacts |
 |---|---|
@@ -23,39 +23,32 @@ The screenshots are generated from a throwaway instance with demo data —
 
 ## What it does
 
-- **Centralized address book** — store and manage all contacts in one place with full vCard
-  4.0 support (names, emails, phones, addresses, IMs, URLs, categories, dates, and more)
-- **CardDAV server** — expose your contacts as a standard CardDAV endpoint, compatible with
-  macOS Contacts, iOS, Thunderbird, and any CardDAV client; supports CTag and RFC 6578
-  collection sync, so clients fetch only what changed
+- **Centralized address book** — full vCard 4.0 support: names, emails, phones, addresses,
+  IMs, URLs, categories, dates, and more
+- **CardDAV server** — a standard endpoint for macOS Contacts, iOS, Thunderbird and any
+  CardDAV client, with CTag and RFC 6578 collection sync so devices fetch only what changed
   ([connecting devices](docs/carddav-clients.md))
 - **Sync pipelines** — move contacts between external providers (Fastmail, iCloud,
   Nextcloud, Google) and your address book on a schedule or on demand; each step is an
   import, an export, or a two-way sync ([how it works](docs/sync.md))
-- **Incremental sync** — providers that support it (Google via a sync token, CardDAV via
-  RFC 6578) send only what changed since the last run; exports write conditionally so a
-  concurrent edit becomes a conflict rather than being overwritten
-- **Three-way merge** — when a contact is modified both locally and on a remote source, the
-  engine merges changes field-by-field automatically; unresolvable conflicts are queued for
-  manual review
-- **Conflict resolution UI** — inspect field-level diffs between base/local/remote versions
-  and resolve each field individually; when a conflict has no diff attributable to a single
-  property, whole-card actions are offered instead
-- **Duplicate detection & merging** — pairs are found by a shared email address or a
-  normalised phone number, each pair says which one it matched on, and the merge resolves
-  the result value by value with a 30-day undo history
-  ([details](docs/duplicates.md))
-- **Import / Export** — import vCard (.vcf) and CSV files; export to vCard, CSV, or JSON
-- **Backup & restore** — scheduled or on-demand backups with optional gzip compression,
-  configurable retention, and merge/replace restore modes
-  ([details](docs/backups.md))
-- **QR codes** — generate a QR code for any contact (vCard payload, scannable by phones)
+- **Incremental sync & three-way merge** — providers that support it send only what changed
+  since the last run; concurrent edits merge field-by-field, and unresolvable conflicts
+  queue for review instead of being overwritten
+- **Conflict resolution UI** — inspect field-level diffs between base/local/remote and
+  resolve each field individually
+- **Duplicate detection & merging** — pairs matched by a shared email or a normalised
+  phone, merged value by value, with a 30-day undo history ([details](docs/duplicates.md))
+- **Import / export** — vCard (.vcf) and CSV in; vCard, CSV, or JSON out
+- **Backup & restore** — scheduled or on-demand, optional gzip, configurable retention,
+  merge/replace restore modes ([details](docs/backups.md))
+- **QR codes** — a scannable vCard payload for any contact
+- **Single sign-on (OpenID Connect)** — sign in through Pocket-ID, Authentik, Keycloak,
+  Dex, Auth0, or Okta; accounts match strictly on the provider's (issuer, subject) pair —
+  never on an email the provider asserts
 - **AI assistant access (MCP)** — an optional Model Context Protocol endpoint lets tools
-  such as Claude Code search and edit your contacts, off by default
-  ([details](docs/mcp.md))
-- **Multi-user** — each user has an isolated address book; the first registered account is
-  the administrator
-- **Self-hosted** — runs as a single binary or via Docker Compose with PostgreSQL
+  such as Claude Code search and edit your contacts, off by default ([details](docs/mcp.md))
+- **Multi-user & self-hosted** — isolated address books per user, the first registered
+  account is the administrator, and it all runs as a single binary or via Docker Compose
 
 ## Getting started
 
@@ -74,27 +67,25 @@ The app will be available at `http://localhost:8080`. The first account you regi
 the administrator; public sign-up is closed by default, and an administrator adds users from
 **Admin → Users**.
 
-Prebuilt binaries and building from source are covered in
-[docs/installation.md](docs/installation.md). Every setting — YAML keys, `CHQ_`
-environment variables, limits, the sign-up policy — is documented in
-[docs/configuration.md](docs/configuration.md).
+To let people sign in through an OpenID Connect provider, add the three `CHQ_OIDC_*` keys —
+along with every other setting (YAML keys, `CHQ_` environment variables, limits, the
+sign-up policy) — that's [docs/configuration.md](docs/configuration.md).
 
-HTTPS is required for mobile CardDAV clients; see
-[docs/reverse-proxy.md](docs/reverse-proxy.md) for Caddy and nginx setups.
+Prebuilt binaries and building from source are covered in
+[docs/installation.md](docs/installation.md). HTTPS is required for mobile CardDAV clients;
+see [docs/reverse-proxy.md](docs/reverse-proxy.md) for Caddy and nginx setups.
 
 ## The web UI
 
-The console (every screen you see after signing in) is built Vue-first on
-[shadcn-vue](https://www.shadcn-vue.com/) / [Reka UI](https://reka-ui.com/) primitives over
-oklch design tokens, after the shadcn-admin layout: a grouped sidebar with pending-count
-badges, a working dark theme applied before first paint, skeletons while data loads, and
-error states that say what failed instead of pretending it succeeded. The URL is the state
-of the contacts screen — filters, search, page and sort survive a refresh and the back
-button. `prefers-reduced-motion` disables every remaining transition, and the screens carry
-no serious or critical axe violations in either theme.
+Built Vue-first on [shadcn-vue](https://www.shadcn-vue.com/) / [Reka UI](https://reka-ui.com/)
+primitives over oklch design tokens: a grouped sidebar with pending-count badges, a dark
+theme applied before first paint, skeletons while data loads, and the URL as the state of
+the contacts screen — filters, search, page and sort survive a refresh. No serious or
+critical axe violations in either theme, and `prefers-reduced-motion` disables every
+remaining transition.
 
-Forgotten password, no administrator left, session revocation, vCard repair, schedules in
-UTC, log request-ids — the operator's guide is
+The operator's guide — forgotten passwords, no administrator left, session revocation,
+vCard repair, schedules in UTC, log request-ids — is
 [docs/administration.md](docs/administration.md).
 
 ## Documentation
@@ -102,7 +93,7 @@ UTC, log request-ids — the operator's guide is
 | Page | Covers |
 |---|---|
 | [docs/installation.md](docs/installation.md) | Compose, the release binary, source builds, upgrading |
-| [docs/configuration.md](docs/configuration.md) | Every setting and limit, sign-up policy |
+| [docs/configuration.md](docs/configuration.md) | Every setting and limit, sign-up policy, single sign-on |
 | [docs/carddav-clients.md](docs/carddav-clients.md) | iOS, macOS, Thunderbird; app passwords; the iOS profile |
 | [docs/sync.md](docs/sync.md) | Pipelines, conflicts, incremental sync, endpoint safeguards |
 | [docs/backups.md](docs/backups.md) | Schedules, restore modes, retention, backup health |
@@ -114,34 +105,18 @@ UTC, log request-ids — the operator's guide is
 
 ## Tech stack
 
-### Backend
-| Component | Technology |
-|---|---|
-| Language | Go (patch pinned in `go.mod`) |
-| HTTP framework | [Fiber v2](https://github.com/gofiber/fiber) |
-| ORM | [Bun](https://bun.uptrace.dev) |
-| Database | SQLite (development) / PostgreSQL 16 (production) |
-| CardDAV server | [go-webdav](https://github.com/gumeniukcom/go-webdav) — a fork of emersion/go-webdav carrying two patches (raw stored bytes served verbatim, a sync-collection deleted-response fix) |
-| vCard parsing | [go-vcard](https://github.com/emersion/go-vcard) — with a per-property encoder owned by `internal/vcard` |
-| Authentication | JWT (golang-jwt/jwt v5) + Argon2id password hashing |
-| Configuration | [Viper](https://github.com/spf13/viper) (YAML + env vars) |
-| Scheduler | [gocron v2](https://github.com/go-co-op/gocron) |
-| Logging | [zap](https://github.com/uber-go/zap) |
-| Migrations | Embedded SQL, applied transactionally at startup |
+**Backend** — Go (patch pinned in `go.mod`), [Fiber v2](https://github.com/gofiber/fiber),
+[Bun](https://bun.uptrace.dev), SQLite (development) / PostgreSQL 16 (production), a
+[go-webdav fork](https://github.com/gumeniukcom/go-webdav) for CardDAV,
+[go-vcard](https://github.com/emersion/go-vcard) behind a per-property encoder, JWT +
+Argon2id, [Viper](https://github.com/spf13/viper),
+[gocron v2](https://github.com/go-co-op/gocron), [zap](https://github.com/uber-go/zap),
+[go-oidc](https://github.com/coreos/go-oidc) for sign-in. Migrations are embedded SQL,
+applied transactionally at startup.
 
-### Frontend
-| Component | Technology |
-|---|---|
-| Framework | Vue 3 (Composition API) |
-| Build tool | Vite |
-| Styling | Tailwind CSS v4, shadcn-vue on Reka UI |
-| State management | Pinia |
-| Routing | Vue Router |
-| HTTP client | Axios |
-| Language | TypeScript |
-
-The SPA is embedded into the Go binary via `go:embed` and served directly from the server —
-no separate frontend deployment needed.
+**Frontend** — Vue 3 (Composition API), TypeScript, Vite, Tailwind CSS v4, shadcn-vue on
+Reka UI, Pinia, Axios. The SPA is embedded into the Go binary via `go:embed` and served
+directly from the server — no separate frontend deployment needed.
 
 ## Development
 

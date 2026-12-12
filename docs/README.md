@@ -7,7 +7,7 @@ where the details live.
 | Page | What it covers |
 |---|---|
 | [installation.md](installation.md) | Docker Compose, the release binary, building from source, upgrading |
-| [configuration.md](configuration.md) | Every setting: YAML, environment variables, limits, sign-up policy |
+| [configuration.md](configuration.md) | Every setting: YAML, environment variables, limits, sign-up policy, single sign-on |
 | [carddav-clients.md](carddav-clients.md) | Connecting iPhone, macOS and Thunderbird; app passwords; the iOS profile |
 | [sync.md](sync.md) | How the sync engine works: pipelines, conflicts, incremental sync, safeguards |
 | [backups.md](backups.md) | Backup schedules, restore modes, retention, how to know backups work |
