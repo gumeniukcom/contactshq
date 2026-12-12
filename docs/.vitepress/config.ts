@@ -21,7 +21,7 @@ const socialCard = siteRoot + 'social-card.png'
 // Per-page keywords for <meta name="keywords"> and JSON-LD. Machine-consumer
 // taxonomies, stated here rather than in the pages: the pages are human prose.
 const keywords: Record<string, string> = {
-  'README.md': 'contactshq, contacts, carddav, documentation, self-hosted',
+  'index.md': 'contactshq, contacts, carddav, documentation, self-hosted',
   'installation.md': 'installation, docker compose, binary, upgrade, self-hosted',
   'configuration.md': 'configuration, environment variables, yaml, limits, oidc, single sign-on',
   'reverse-proxy.md': 'https, reverse proxy, caddy, nginx, tls, carddav',
@@ -39,7 +39,9 @@ const keywords: Record<string, string> = {
 }
 
 function pageUrl(relativePath: string): string {
-  if (relativePath === 'README.md') return '/'
+  // After the README.md → index.md rewrite, the home page's relativePath is
+  // 'index.md' — its canonical URL is the site root, not /index.
+  if (relativePath === 'index.md' || relativePath === 'README.md') return '/'
   return '/' + relativePath.replace(/\.md$/, '')
 }
 
@@ -86,9 +88,10 @@ export default defineConfig({
     ]
 
     // JSON-LD: the homepage describes the application, every other page is a
-    // dated TechArticle. Both carry the keyword taxonomy.
-    const jsonLd =
-      relativePath === 'README.md'
+    // dated TechArticle. Both carry the keyword taxonomy. The homepage is
+    // 'index.md' after the README.md rewrite.
+    const isHome = relativePath === 'index.md' || relativePath === 'README.md'
+    const jsonLd = isHome
         ? {
             '@context': 'https://schema.org',
             '@type': 'WebApplication',

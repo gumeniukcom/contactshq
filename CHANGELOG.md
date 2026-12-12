@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 uses [Semantic Versioning](https://semver.org/). While the major version is `0`, breaking
 changes may appear in a minor release.
 
+## [Unreleased]
+
+### Fixed
+
+- The documentation site's homepage declared its canonical URL as `/contactshq/index`
+  and described itself as a `TechArticle` — after the `README.md` → `index.md` rewrite,
+  `relativePath` is `index.md`, which the transform did not account for. The canonical is
+  the site root now, and the homepage carries the `WebApplication` JSON-LD (plus the right
+  keywords and `og:url`).
+
 ## [0.8.2] — 2026-12-12
 
 ### Added
